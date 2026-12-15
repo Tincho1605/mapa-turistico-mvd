@@ -1,0 +1,308 @@
+[
+ {
+  "tipo": "comisaria",
+  "nombre": "Seccional 1",
+  "direccion": "25 de Mayo 238 Entre Perez Castellanos y Maciel",
+  "telefono": "20302404",
+  "lat": -34.907549,
+  "lon": -56.210731,
+  "fuente": "Ministerio del Interior – Comisarías (catalogodatos.gub.uy)"
+ },
+ {
+  "tipo": "comisaria",
+  "nombre": "Seccional 2",
+  "direccion": "Zelmar Michelini 1176 Entre Canelones y Maldonado",
+  "telefono": "20302302",
+  "lat": -34.9091,
+  "lon": -56.189858,
+  "fuente": "Ministerio del Interior – Comisarías (catalogodatos.gub.uy)"
+ },
+ {
+  "tipo": "comisaria",
+  "nombre": "Seccional 3",
+  "direccion": "Paysandu 1230 Entre yi y Cuareim",
+  "telefono": "20302303",
+  "lat": -34.90204,
+  "lon": -56.190143,
+  "fuente": "Ministerio del Interior – Comisarías (catalogodatos.gub.uy)"
+ },
+ {
+  "tipo": "comisaria",
+  "nombre": "Seccional 4",
+  "direccion": "Miguelete 1973 Entre Inca y Democracia",
+  "telefono": "20302304",
+  "lat": -34.893272,
+  "lon": -56.177014,
+  "fuente": "Ministerio del Interior – Comisarías (catalogodatos.gub.uy)"
+ },
+ {
+  "tipo": "comisaria",
+  "nombre": "Seccional 5",
+  "direccion": "Juaquin de Salterain 1221",
+  "telefono": "20302305",
+  "lat": -34.906709,
+  "lon": -56.169799,
+  "fuente": "Ministerio del Interior – Comisarías (catalogodatos.gub.uy)"
+ },
+ {
+  "tipo": "comisaria",
+  "nombre": "Seccional 6",
+  "direccion": "Agraciada 2473 Entre Cuareim y Tajes",
+  "telefono": "20302306",
+  "lat": -34.886228,
+  "lon": -56.19196,
+  "fuente": "Ministerio del Interior – Comisarías (catalogodatos.gub.uy)"
+ },
+ {
+  "tipo": "comisaria",
+  "nombre": "Seccional 7",
+  "direccion": "Felix Olmedo 3670 Entre Valentin Gomez y Joaquin Pereira",
+  "telefono": "20302307",
+  "lat": -34.864301,
+  "lon": -56.208985,
+  "fuente": "Ministerio del Interior – Comisarías (catalogodatos.gub.uy)"
+ },
+ {
+  "tipo": "comisaria",
+  "nombre": "Seccional 12",
+  "direccion": "Millan 3946 Casi Pierre Fossey",
+  "telefono": "20302312",
+  "lat": -34.85466,
+  "lon": -56.19699,
+  "fuente": "Ministerio del Interior – Comisarías (catalogodatos.gub.uy)"
+ },
+ {
+  "tipo": "comisaria",
+  "nombre": "Seccional 8",
+  "direccion": "Millan 4491 Entre Waterloo y Eduardo Pondal",
+  "telefono": "20302308",
+  "lat": -34.842413,
+  "lon": -56.208528,
+  "fuente": "Ministerio del Interior – Comisarías (catalogodatos.gub.uy)"
+ },
+ {
+  "tipo": "comisaria",
+  "nombre": "Seccional 9",
+  "direccion": "Estadio Centenario - Tribuna Colombes",
+  "telefono": "20302309",
+  "lat": -34.893009,
+  "lon": -56.153641,
+  "fuente": "Ministerio del Interior – Comisarías (catalogodatos.gub.uy)"
+ },
+ {
+  "tipo": "comisaria",
+  "nombre": "Seccional 10",
+  "direccion": "Gabriel Pereyra 3020 Esquina Libertad",
+  "telefono": "20302310",
+  "lat": -34.90683,
+  "lon": -56.15029,
+  "fuente": "Ministerio del Interior – Comisarías (catalogodatos.gub.uy)"
+ },
+ {
+  "tipo": "comisaria",
+  "nombre": "Seccional 11",
+  "direccion": "Velsen 4607 Entre Pilcomayo y Almeria",
+  "telefono": "20302311",
+  "lat": -34.893407,
+  "lon": -56.11087,
+  "fuente": "Ministerio del Interior – Comisarías (catalogodatos.gub.uy)"
+ },
+ {
+  "tipo": "comisaria",
+  "nombre": "Seccional 13",
+  "direccion": "Cufre Esquina Boulevard Artigas",
+  "telefono": "20302313",
+  "lat": -34.869992,
+  "lon": -56.171381,
+  "fuente": "Ministerio del Interior – Comisarías (catalogodatos.gub.uy)"
+ },
+ {
+  "tipo": "comisaria",
+  "nombre": "Seccional 14",
+  "direccion": "Avenida Italia 5569",
+  "telefono": "20302314",
+  "lat": -34.883715,
+  "lon": -56.091459,
+  "fuente": "Ministerio del Interior – Comisarías (catalogodatos.gub.uy)"
+ },
+ {
+  "tipo": "comisaria",
+  "nombre": "Seccional 15",
+  "direccion": "8 de Octubre 3720 Entre Gobernador Viana y Jose Serrato",
+  "telefono": "20302315",
+  "lat": -34.875599,
+  "lon": -56.141494,
+  "fuente": "Ministerio del Interior – Comisarías (catalogodatos.gub.uy)"
+ },
+ {
+  "tipo": "comisaria",
+  "nombre": "Seccional 16",
+  "direccion": "Carreras Nacionales 3407 Esquina Alberto Calamet",
+  "telefono": "20302316",
+  "lat": -34.850937,
+  "lon": -56.143365,
+  "fuente": "Ministerio del Interior – Comisarías (catalogodatos.gub.uy)"
+ },
+ {
+  "tipo": "comisaria",
+  "nombre": "Seccional 18",
+  "direccion": "Gianino Castiglioni 7509 (camino Maldonado km 16)",
+  "telefono": "20302318",
+  "lat": -34.800704,
+  "lon": -56.087017,
+  "fuente": "Ministerio del Interior – Comisarías (catalogodatos.gub.uy)"
+ },
+ {
+  "tipo": "comisaria",
+  "nombre": "Seccional 17",
+  "direccion": "Aparicio Saravia S/n Entre Burgues y Martirine",
+  "telefono": "20302317",
+  "lat": -34.836004,
+  "lon": -56.173207,
+  "fuente": "Ministerio del Interior – Comisarías (catalogodatos.gub.uy)"
+ },
+ {
+  "tipo": "comisaria",
+  "nombre": "Seccional 19",
+  "direccion": "Carlos Maria Ramirez 181 Entre Vicente Basagoity y Carlos de la Vega",
+  "telefono": "20302319",
+  "lat": -34.856963,
+  "lon": -56.224758,
+  "fuente": "Ministerio del Interior – Comisarías (catalogodatos.gub.uy)"
+ },
+ {
+  "tipo": "comisaria",
+  "nombre": "Seccional 20",
+  "direccion": "Luis Batlle Berres 150 Entre la Guardia y Yuqueri",
+  "telefono": "20302320",
+  "lat": -34.788733,
+  "lon": -56.353477,
+  "fuente": "Ministerio del Interior – Comisarías (catalogodatos.gub.uy)"
+ },
+ {
+  "tipo": "comisaria",
+  "nombre": "Seccional 21",
+  "direccion": "Alberico Passadore 1937 Entre Camino Besnes e Irigoyen y Plaza Vidiella",
+  "telefono": "20302321",
+  "lat": -34.804786,
+  "lon": -56.221215,
+  "fuente": "Ministerio del Interior – Comisarías (catalogodatos.gub.uy)"
+ },
+ {
+  "tipo": "comisaria",
+  "nombre": "Seccional 22",
+  "direccion": "Camino Melilla 6347 Entre Camino Las Tortolitas y Camino Guirapita",
+  "telefono": "20302322",
+  "lat": -34.79887,
+  "lon": -56.256671,
+  "fuente": "Ministerio del Interior – Comisarías (catalogodatos.gub.uy)"
+ },
+ {
+  "tipo": "comisaria",
+  "nombre": "Seccional 23",
+  "direccion": "Luis Batlle Berres 6527",
+  "telefono": "20302323",
+  "lat": -34.837099,
+  "lon": -56.269716,
+  "fuente": "Ministerio del Interior – Comisarías (catalogodatos.gub.uy)"
+ },
+ {
+  "tipo": "comisaria",
+  "nombre": "Seccional 24",
+  "direccion": "Prusia 1895 Esquina Rio de Janeiro",
+  "telefono": "20302324",
+  "lat": -34.887198,
+  "lon": -56.253099,
+  "fuente": "Ministerio del Interior – Comisarías (catalogodatos.gub.uy)"
+ },
+ {
+  "tipo": "comisaria",
+  "nombre": "Seccional 25",
+  "direccion": "Susana Pintos S/n Esquina Camino Maldonado",
+  "telefono": "20302325",
+  "lat": -34.837019,
+  "lon": -56.116402,
+  "fuente": "Ministerio del Interior – Comisarías (catalogodatos.gub.uy)"
+ },
+ {
+  "tipo": "hospital",
+  "nombre": "Hospital Maciel",
+  "direccion": "25 de Mayo 174 esq. Maciel",
+  "telefono": "29153000",
+  "lat": -34.908,
+  "lon": -56.212,
+  "fuente": "ASSE – Unidades asistenciales (catalogodatos.gub.uy)"
+ },
+ {
+  "tipo": "hospital",
+  "nombre": "Hospital de Clinicas",
+  "direccion": "Avda. Italia S/N esq. Gral. Las Heras",
+  "telefono": "08001953",
+  "lat": -34.89086,
+  "lon": -56.15193,
+  "fuente": "ASSE – Unidades asistenciales (catalogodatos.gub.uy)"
+ },
+ {
+  "tipo": "hospital",
+  "nombre": "Hospital Pasteur",
+  "direccion": "Larravide 2458 esq. Jose Cabrera",
+  "telefono": "25088131",
+  "lat": -34.875,
+  "lon": -56.138,
+  "fuente": "ASSE – Unidades asistenciales (catalogodatos.gub.uy)"
+ },
+ {
+  "tipo": "hospital",
+  "nombre": "Hospital Saint Bois",
+  "direccion": "Fauquet 6358 esq. Guanahany",
+  "telefono": "23228080",
+  "lat": -34.79214,
+  "lon": -56.24267,
+  "fuente": "ASSE – Unidades asistenciales (catalogodatos.gub.uy)"
+ },
+ {
+  "tipo": "hospital",
+  "nombre": "Hospital de la Mujer",
+  "direccion": "Bvar. Artigas 1550 esq. Dr. Gaston Ramon",
+  "telefono": "",
+  "lat": -34.8992,
+  "lon": -56.16415,
+  "fuente": "ASSE – Unidades asistenciales (catalogodatos.gub.uy)"
+ },
+ {
+  "tipo": "hospital",
+  "nombre": "Hospital Del Cerro",
+  "direccion": "Santin Carlos Rossi 4340 esq. Pedro Castellino",
+  "telefono": "",
+  "lat": -34.87357,
+  "lon": -56.25236,
+  "fuente": "ASSE – Unidades asistenciales (catalogodatos.gub.uy)"
+ },
+ {
+  "tipo": "hospital",
+  "nombre": "Hospital Pediatrico",
+  "direccion": "Bvar. Artigas 1550 esq. Francisco Canaro",
+  "telefono": "",
+  "lat": -34.89887,
+  "lon": -56.16423,
+  "fuente": "ASSE – Unidades asistenciales (catalogodatos.gub.uy)"
+ },
+ {
+  "tipo": "hospital",
+  "nombre": "Instituto de Ortopedia y Traumatologia",
+  "direccion": "de Herrera, Dr. Luis Alberto 3326 esq. Varela, Jose Pedro",
+  "telefono": "24830487",
+  "lat": -34.869,
+  "lon": -56.167,
+  "fuente": "ASSE – Unidades asistenciales (catalogodatos.gub.uy)"
+ },
+ {
+  "tipo": "hospital",
+  "nombre": "Hospital Español",
+  "direccion": "Garibaldi 1729 esq. Rocha",
+  "telefono": "22097899",
+  "lat": -34.87536,
+  "lon": -56.18166,
+  "fuente": "ASSE – Unidades asistenciales (catalogodatos.gub.uy)"
+ }
+]

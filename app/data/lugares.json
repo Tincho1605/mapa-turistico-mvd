@@ -1,0 +1,101 @@
+[
+ {
+  "id": "plaza_independencia",
+  "nombre": "Plaza Independencia",
+  "lat": -34.9065,
+  "lon": -56.19975,
+  "codigo_barrio": 1,
+  "barrio": "Ciudad Vieja",
+  "fuente": "Wikidata Q2099121"
+ },
+ {
+  "id": "mercado_puerto",
+  "nombre": "Mercado del Puerto",
+  "lat": -34.905673,
+  "lon": -56.211784,
+  "codigo_barrio": 1,
+  "barrio": "Ciudad Vieja",
+  "fuente": "Wikidata Q1921137"
+ },
+ {
+  "id": "av_18_julio",
+  "nombre": "Avenida 18 de Julio",
+  "lat": -34.906,
+  "lon": -56.1926,
+  "codigo_barrio": 2,
+  "barrio": "Centro",
+  "fuente": "Wikidata Q790443"
+ },
+ {
+  "id": "tristan_narvaja",
+  "nombre": "Feria de Tristán Narvaja",
+  "lat": -34.9027953,
+  "lon": -56.1769811,
+  "codigo_barrio": 4,
+  "barrio": "Cordón",
+  "fuente": "OpenStreetMap (calle Tristán Narvaja, tramo peatonal)"
+ },
+ {
+  "id": "palacio_legislativo",
+  "nombre": "Palacio Legislativo",
+  "lat": -34.89106944,
+  "lon": -56.18726111,
+  "codigo_barrio": 41,
+  "barrio": "Aguada",
+  "fuente": "Wikidata Q283417"
+ },
+ {
+  "id": "parque_rodo",
+  "nombre": "Parque Rodó",
+  "lat": -34.913527777,
+  "lon": -56.16725,
+  "codigo_barrio": 7,
+  "barrio": "Punta Carretas",
+  "fuente": "Wikidata Q984511"
+ },
+ {
+  "id": "faro_punta_carretas",
+  "nombre": "Faro de Punta Carretas",
+  "lat": -34.9352356,
+  "lon": -56.1605457,
+  "codigo_barrio": 7,
+  "barrio": "Punta Carretas",
+  "fuente": "OpenStreetMap (man_made=lighthouse)"
+ },
+ {
+  "id": "rambla_pocitos",
+  "nombre": "Rambla de Pocitos",
+  "lat": -34.9145565,
+  "lon": -56.1477433,
+  "codigo_barrio": 8,
+  "barrio": "Pocitos",
+  "fuente": "OpenStreetMap (Playa Pocitos)"
+ },
+ {
+  "id": "estadio_centenario",
+  "nombre": "Estadio Centenario",
+  "lat": -34.894444,
+  "lon": -56.152778,
+  "codigo_barrio": 10,
+  "barrio": "Pque. Batlle, V. Dolores",
+  "fuente": "Wikidata Q498245"
+ },
+ {
+  "id": "prado",
+  "nombre": "Prado",
+  "lat": -34.863888888,
+  "lon": -56.2025,
+  "codigo_barrio": 39,
+  "barrio": "Prado, Nueva Savona",
+  "fuente": "Wikidata Q389478"
+ },
+ {
+  "id": "terminal_tres_cruces",
+  "nombre": "Terminal Tres Cruces",
+  "lat": -34.89418566,
+  "lon": -56.16667986,
+  "codigo_barrio": 50,
+  "barrio": "Tres Cruces",
+  "fuente": "Wikidata Q1657397"
+ }
+]

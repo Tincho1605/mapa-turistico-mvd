@@ -1,0 +1,7 @@
+datos_raw/
+geo_raw/
+extra/
+salida/
+__pycache__/
+*.zip
+*.rar
