@@ -1,6 +1,6 @@
 // Service worker: guarda la interfaz y los datos para abrir rápido y sin conexión.
 // No guarda las imágenes del mapa (política de uso de OpenStreetMap) ni pedidos a terceros.
-const VERSION = "dmvd-v2-1";
+const VERSION = "dmvd-v2-2";
 const BASE = ["./", "index.html", "css/app.css", "js/app.js", "js/util.js", "js/i18n.js", "js/i18n_seguridad.js", "js/seguridad.js",
   "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css", "vendor/markercluster/leaflet.markercluster.js", "vendor/markercluster/MarkerCluster.css",
   "fonts/inter-latin.woff2", "manifest.webmanifest", "img/icono-192.png",

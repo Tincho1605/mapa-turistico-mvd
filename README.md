@@ -22,7 +22,7 @@ Se usa desde el navegador del celular, sin instalar nada ni registrarse, y se pu
 app/            la web que se publica (estática): index.html, css/, js/, data/, img/, vendor/, fonts/, sw.js
 backend/        backend opcional, sin dependencias, para APIs de la Intendencia (transporte y playas en tiempo real)
 scripts/        scripts de Python que generan app/data/
-curado/         textos propios verificados: destacados («¿Por qué visitar?»), barrios y recorridos
+curado/         textos propios verificados: destacados («¿Por qué visitar?»), barrios, recorridos (con su foto de portada) y fotos descartadas
 tests/          pruebas funcionales (Playwright), de seguridad y del backend
 render.yaml     configuración de Render (cabeceras de seguridad)
 ```
@@ -33,9 +33,22 @@ render.yaml     configuración de Render (cabeceras de seguridad)
 pip install -r requirements.txt
 python3 scripts/bajar_wikidata.py datos/wikidata_mvd.json
 python3 scripts/construir_lugares.py --fuentes datos/fuentes --wikidata datos/wikidata_mvd.json --pbf datos/uruguay-latest.osm.pbf
+python3 scripts/enriquecer_lugares.py --wikidata datos/wikidata_mvd.json --pbf datos/uruguay-latest.osm.pbf --cache datos/cache_enriquecer.json
 python3 scripts/construir_recorridos.py
 bash tests/correr_todo.sh
 ```
+
+`enriquecer_lugares.py` (segunda pasada) no inventa nada; solo agrega lo que una fuente identificable dice:
+
+- une lugares repetidos entre fuentes (a menos de 50 m y con un nombre contenido en el otro; reglas conservadoras);
+- agrega «Historia y contexto»: las primeras frases del artículo de Wikipedia enlazado desde Wikidata (CC BY-SA 4.0, con enlace);
+- avisa cuando Wikipedia dice que el lugar cambió de uso o dejó de funcionar («fue un museo…»);
+- toma el sitio web oficial de Wikidata (P856) si OSM o la Intendencia no lo traen;
+- baja fotos de Wikimedia Commons (una por lugar, nunca la misma en dos lugares). Las que no muestran el lugar como es hoy se descartan a mano en `curado/fotos_descartadas.json`;
+- pone una dirección aproximada («Sobre calle X») con la calle más cercana de OpenStreetMap cuando no hay dirección;
+- anota la fecha de cada fuente en `meta.fuentes_fecha`.
+
+Wikimedia limita mucho las consultas: la caché (`--cache`) guarda lo consultado y `--sin-red` reconstruye sin internet.
 
 La carpeta `datos/fuentes` lleva:
 

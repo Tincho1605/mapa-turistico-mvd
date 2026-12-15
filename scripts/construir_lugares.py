@@ -46,9 +46,13 @@ def dist(a, b):
 def leer_shp(shp):
     """Los shapefiles de la IM vienen en UTF-8 pero cortado a 254 bytes: se leen como latin1 y se reparan."""
     g = gpd.read_file(shp, encoding="latin1")
+    def rep(v):
+        if not isinstance(v, str): return v
+        try: return v.encode("latin1").decode("utf-8", "ignore")
+        except UnicodeEncodeError: return v  # ya venía bien decodificado
     for c in g.columns:
-        if g[c].dtype == object and c != "geometry":
-            g[c] = g[c].map(lambda v: v.encode("latin1").decode("utf-8", "ignore") if isinstance(v, str) else v)
+        if c != "geometry" and not pd.api.types.is_numeric_dtype(g[c]):  # pandas 3 usa dtype «str», no «object»
+            g[c] = g[c].map(rep)
     return g
 
 def dentro(lat, lon): return BBOX[0] < lon < BBOX[2] and BBOX[1] < lat < BBOX[3]
@@ -406,7 +410,7 @@ def construir_paradas(shp, out):
         s["l"].add(str(r["DESC_LINEA"]).strip())
     lst = [dict(v, l=sorted(v["l"], key=lambda x: (len(x), x))) for v in paradas.values() if dentro(v["lat"], v["lon"])]
     json.dump({"fuente": "Intendencia de Montevideo – Transporte colectivo: paradas", "url": "https://ckan.montevideo.gub.uy/dataset/transporte-colectivo-paradas-puntos-de-control-y-recorridos-de-omnibus",
-               "verificado": HOY, "paradas": lst}, open(out, "w"), ensure_ascii=False, separators=(",", ":"))
+               "verificado": HOY, "fecha_fuente": "2023-02-27", "paradas": lst}, open(out, "w"), ensure_ascii=False, separators=(",", ":"))
     print("Paradas:", len(lst))
 
 # ---------- salida ----------

@@ -6,11 +6,63 @@ export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ESC[c]);
 export const fmt = (s, o = {}) => String(s).replace(/\{(\w+)\}/g, (_, k) => (o[k] ?? ""));
 
 // Solo se aceptan enlaces http(s) y tel: (evita javascript:, data:, etc.)
+// Solo URLs absolutas: un valor vacío o relativo NO se resuelve contra el dominio de la app
+// (antes «undefined» terminaba mostrando el propio sitio como si fuera la web del lugar).
 export function urlSegura(u) {
+  if (typeof u !== "string" || !/^https?:\/\//i.test(u.trim())) return null;
   try {
-    const x = new URL(String(u), location.href);
-    return ["https:", "http:"].includes(x.protocol) ? x.href : null;
+    const x = new URL(u.trim());
+    return ["https:", "http:"].includes(x.protocol) && x.hostname.includes(".") ? x.href : null;
   } catch { return null; }
+}
+
+// Horario publicado en OpenStreetMap (opening_hours). Entiende la forma más común
+// («Mo-Fr 09:00-18:00; Sa 10:00-14:00», «24/7», «Tu-Su 12:00-15:00,20:00-24:00», «Su off»).
+// Devuelve true / false, o null si el horario usa algo que no sabemos leer con seguridad.
+const DIAS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+export function leerHorario(oh) {
+  if (typeof oh !== "string" || !oh.trim() || oh.length > 300 || /["()]|sunrise|sunset|week|\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b|SH|\+|easter|\[/i.test(oh)) return null;
+  if (oh.trim() === "24/7") return Array.from({ length: 7 }, () => [[0, 1440]]);
+  const sem = Array.from({ length: 7 }, () => null);
+  for (let regla of oh.split(";").map((x) => x.trim()).filter(Boolean)) {
+    regla = regla.replace(/\s*,?\s*PH(\s+(off|closed))?\b/g, "").replace(/^,/, "").trim();   // los feriados se ignoran
+    if (!regla) continue;
+    const m = regla.match(/^((?:[A-Z][a-z](?:-[A-Z][a-z])?)(?:\s*,\s*[A-Z][a-z](?:-[A-Z][a-z])?)*)?\s*(.*)$/);
+    if (!m) return null;
+    let dias = [0, 1, 2, 3, 4, 5, 6];
+    if (m[1]) {
+      dias = [];
+      for (const parte of m[1].split(",").map((x) => x.trim())) {
+        const [a, b] = parte.split("-").map((x) => DIAS.indexOf(x));
+        if (a < 0 || (b !== undefined && b < 0)) return null;
+        if (b === undefined) dias.push(a); else for (let i = a; ; i = (i + 1) % 7) { dias.push(i); if (i === b) break; }
+      }
+    }
+    const resto = m[2].trim();
+    let tramos;
+    if (/^(off|closed)$/i.test(resto)) tramos = [];
+    else if (resto === "24/7" || resto === "00:00-24:00") tramos = [[0, 1440]];
+    else {
+      tramos = [];
+      for (const r of resto.split(",").map((x) => x.trim())) {
+        const t = r.match(/^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$/);
+        if (!t) return null;
+        const ini = +t[1] * 60 + +t[2]; let fin = +t[3] * 60 + +t[4];
+        if (ini > 1440 || fin > 1440 + 600) return null;
+        if (fin <= ini) fin += 1440;                       // pasa la medianoche
+        tramos.push([ini, fin]);
+      }
+    }
+    dias.forEach((d) => { sem[d] = tramos; });
+  }
+  return sem.map((x) => x || []);
+}
+export function abiertoAhora(oh, fecha = new Date()) {
+  const sem = leerHorario(oh); if (!sem) return null;
+  const d = (fecha.getDay() + 6) % 7, min = fecha.getHours() * 60 + fecha.getMinutes();
+  if (sem[d].some(([a, b]) => min >= a && min < b)) return true;
+  const ant = sem[(d + 6) % 7];
+  return ant.some(([a, b]) => b > 1440 && min + 1440 < b);
 }
 export const telSeguro = (t) => { const n = String(t || "").replace(/[^\d+]/g, ""); return n.length >= 7 ? "tel:" + n : null; };
 

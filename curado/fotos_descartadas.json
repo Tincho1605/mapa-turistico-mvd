@@ -1,0 +1,11 @@
+{
+ "_nota": "Fotos de Wikimedia que no muestran el lugar como es hoy o muestran otra cosa. El script de enriquecimiento no las usa.",
+ "descartadas": {
+  "File:Playa Malvin - 08099FMHGE (cropped).tif": "foto histórica en blanco y negro",
+  "File:Playa La Mulata - 01363FMHGE (cropped).tif": "foto histórica en blanco y negro",
+  "File:ABN 10721.jpg": "foto antigua del hospital",
+  "File:Estadio pocitos partido futbol 1921.jpg": "foto de 1921 de un estadio que ya no existe",
+  "File:Museo Zorrilla.jpg": "muestra la casa-museo, no el monumento",
+  "File:Fumagacion en bocas de tormenta en parques y plazas - 20230519dicimouyap0107.jpg": "foto de una tarea municipal, no del lugar"
+ }
+}

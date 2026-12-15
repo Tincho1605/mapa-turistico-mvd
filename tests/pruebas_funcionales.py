@@ -66,7 +66,7 @@ with sync_playwright() as p:
 
     # 4. Ficha completa
     txt = pg.locator("#panelCuerpo").inner_text()
-    ok("ficha: por qué visitar, accesibilidad, fuente y verificación", all(s in txt for s in ["¿Por qué visitar este lugar?", "Accesibilidad", "Fuente", "Verificado"]))
+    ok("ficha: por qué visitar, accesibilidad, web, fuente y fecha de consulta", all(s in txt for s in ["¿Por qué visitar este lugar?", "Accesibilidad", "Sitio web", "Fuente", "Consultado el"]))
     ok("ficha: foto con autor y licencia", pg.locator(".foto figcaption").count() == 1 and "CC" in pg.locator(".foto figcaption").inner_text())
     ok("ficha: botón Cómo llegar a Google Maps", "google.com/maps" in pg.locator(".acciones a").first.get_attribute("href"))
     pg.wait_for_timeout(1500)

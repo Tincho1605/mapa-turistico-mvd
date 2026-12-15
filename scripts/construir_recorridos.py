@@ -28,7 +28,8 @@ def main():
         ids = [por_dest[d]["id"] for d in r["paradas"] if d in por_dest]
         pts = [(por_dest[d]["lat"], por_dest[d]["lon"]) for d in r["paradas"] if d in por_dest]
         calc = ruta(pts, r["modo"]); time.sleep(2)
-        salida.append({"id": r["id"], "nombre": r["nombre"], "modo": r["modo"], "intereses": r["intereses"], "lugares": ids, **calc})
+        salida.append({"id": r["id"], "nombre": r["nombre"], "modo": r["modo"], "intereses": r["intereses"], "lugares": ids,
+                       "portada": por_dest[r["portada"]]["id"] if r.get("portada") in por_dest else None, **calc})
         print(r["id"], len(ids), "paradas,", calc["distancia_m"], "m,", round(calc["duracion_s"] / 60), "min")
     json.dump({"motor": "OSRM en routing.openstreetmap.de (FOSSGIS), datos © OpenStreetMap", "calculado": time.strftime("%Y-%m-%d"),
                "recorridos": salida}, open(os.path.join(RAIZ, "app", "data", "recorridos.json"), "w"), ensure_ascii=False, separators=(",", ":"))

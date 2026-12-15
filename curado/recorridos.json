@@ -24,7 +24,8 @@
    "historia",
    "fotografia",
    "gratis"
-  ]
+  ],
+  "portada": "palacio_salvo"
  },
  {
   "id": "rambla_pocitos",
@@ -44,7 +45,8 @@
    "playas",
    "romantico",
    "fotografia"
-  ]
+  ],
+  "portada": "playa_pocitos"
  },
  {
   "id": "prado",
@@ -63,7 +65,8 @@
    "historia",
    "familia",
    "naturaleza"
-  ]
+  ],
+  "portada": "rosedal"
  },
  {
   "id": "parque_rodo",
@@ -82,7 +85,8 @@
    "familia",
    "playas",
    "cultura"
-  ]
+  ],
+  "portada": "parque_rodo"
  },
  {
   "id": "gastronomico",
@@ -99,7 +103,8 @@
   ],
   "intereses": [
    "gastronomia"
-  ]
+  ],
+  "portada": "mercado_puerto"
  },
  {
   "id": "cultural",
@@ -119,7 +124,8 @@
   "intereses": [
    "cultura",
    "historia"
-  ]
+  ],
+  "portada": "teatro_solis"
  },
  {
   "id": "futbolero",
@@ -136,7 +142,8 @@
   ],
   "intereses": [
    "experiencias"
-  ]
+  ],
+  "portada": "estadio_centenario"
  },
  {
   "id": "gratis",
@@ -156,6 +163,7 @@
    "gratis",
    "economico",
    "historia"
-  ]
+  ],
+  "portada": "plaza_matriz"
  }
 ]

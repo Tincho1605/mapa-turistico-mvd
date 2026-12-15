@@ -60,9 +60,17 @@
   </button>
 </div>
 <div class="panel-capas" id="panelCapas" hidden>
-  <label class="interruptor"><input type="checkbox" id="chkSeg"><span data-t="capaSeg">Información de seguridad</span></label>
-  <label class="interruptor"><input type="checkbox" id="chkParadas"><span data-t="capaParadas">Paradas de ómnibus</span></label>
+  <label class="interruptor"><input type="checkbox" id="chkSeg" autocomplete="off"><span data-t="capaSeg">Información de seguridad</span></label>
+  <label class="interruptor"><input type="checkbox" id="chkParadas" autocomplete="off"><span data-t="capaParadas">Paradas de ómnibus</span></label>
   <p class="nota" id="notaParadas" hidden data-t="zoomParadas"></p>
+  <div class="leyenda-grupos">
+    <b data-t="comoLeer">Cómo leer el mapa</b>
+    <div class="muestras">
+      <div class="cluster gen" aria-hidden="true">24</div>
+      <div class="cluster dona" aria-hidden="true"><svg viewBox="0 0 40 40"><circle class="seg c-gastronomia" cx="20" cy="20" r="16" stroke-width="6" stroke-dasharray="50 50.53" transform="rotate(-90 20 20)"/><circle class="seg c-cultura" cx="20" cy="20" r="16" stroke-width="6" stroke-dasharray="30 70.53" stroke-dashoffset="-50" transform="rotate(-90 20 20)"/><circle class="seg c-turismo" cx="20" cy="20" r="16" stroke-width="6" stroke-dasharray="20.53 80" stroke-dashoffset="-80" transform="rotate(-90 20 20)"/></svg><span>12</span></div>
+    </div>
+    <p class="nota" data-t="leyendaGrupos"></p>
+  </div>
 </div>
 <div class="leyenda-seg" id="leyendaSeg" hidden></div>
 
