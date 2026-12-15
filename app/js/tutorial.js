@@ -118,8 +118,9 @@ export function abrir(op) {
         <span class="opcion sel">${esc(T.s[4].tiempo)}</span><span class="opcion sel">${esc(T.s[4].int)}</span><span class="opcion sel">${esc(T.s[4].modo)}</span></div>
       <ol class="tut-lista">${T.s[4].g.map((x) => `<li>${esc(x)}</li>`).join("")}</ol></div>`,
     // 6. capas: interruptores REALES (los mismos del panel de capas)
-    () => `<div class="tut-capas"><p class="tut-nota">${esc(T.s[5].combinar)} ${esc(T.s[5].aplica)}</p>
-      <div class="capas-serv" id="tutCapas">${op.htmlCapas()}</div>
+    // (los interruptores van antes de la nota para que en el celular se vean sin desplazar)
+    () => `<div class="tut-capas"><div class="capas-serv" id="tutCapas">${op.htmlCapas()}</div>
+      <p class="tut-nota">${esc(T.s[5].combinar)} ${esc(T.s[5].aplica)}</p>
       <button type="button" class="btn sec ancho" data-accion="restablecerCapas">${esc(T.s[5].reset)}</button></div>`,
     // 7. final
     () => `<div class="tut-ilus tut-portada"><svg class="tut-logo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#0f2a3d"/><path d="M18 33l9 9 19-20" fill="none" stroke="#f4b942" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>

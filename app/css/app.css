@@ -410,7 +410,7 @@ svg.tut-logo { width: 72px; height: 72px; stroke: none; }
 @media (max-width: 599px) {
   .tut-caja { left: 0; right: 0; bottom: 0; top: auto; transform: none; width: 100%; max-height: calc(100dvh - 16px); border-radius: 22px 22px 0 0; padding: 10px 16px calc(14px + env(safe-area-inset-bottom)); }
   .tut-diapo h2 { font-size: 22px; } .tut-desc { font-size: 16.5px; }
-  .tutorial.modo-capas .tut-caja { max-height: 60dvh; }
+  .tutorial.modo-capas .tut-caja { max-height: 66dvh; }
 }
 @media (min-width: 900px) { .tutorial.modo-capas .tut-caja { left: auto; right: 20px; top: auto; bottom: 20px; transform: none; width: 440px; max-height: calc(100dvh - 100px); } }
 @media (prefers-reduced-motion: reduce) { .tut-mano { animation: none; } }
