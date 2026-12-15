@@ -5,3 +5,5 @@ pyogrio
 shapely
 openpyxl
 odfpy
+osmium
+Pillow

@@ -1,0 +1,161 @@
+[
+ {
+  "id": "ciudad_vieja",
+  "nombre": {
+   "es": "Ciudad Vieja y Centro histórico",
+   "en": "Old Town and historic centre",
+   "pt": "Cidade Velha e Centro histórico"
+  },
+  "modo": "pie",
+  "paradas": [
+   "palacio_salvo",
+   "plaza_independencia",
+   "teatro_solis",
+   "puerta_ciudadela",
+   "torres_garcia",
+   "plaza_matriz",
+   "catedral",
+   "cabildo",
+   "museo_gurvich",
+   "mercado_puerto",
+   "museo_carnaval"
+  ],
+  "intereses": [
+   "historia",
+   "fotografia",
+   "gratis"
+  ]
+ },
+ {
+  "id": "rambla_pocitos",
+  "nombre": {
+   "es": "Rambla, Pocitos y Punta Carretas",
+   "en": "Rambla, Pocitos and Punta Carretas",
+   "pt": "Rambla, Pocitos e Punta Carretas"
+  },
+  "modo": "pie",
+  "paradas": [
+   "castillo_pittamiglio",
+   "faro_punta_carretas",
+   "punta_carretas_shopping",
+   "playa_pocitos"
+  ],
+  "intereses": [
+   "playas",
+   "romantico",
+   "fotografia"
+  ]
+ },
+ {
+  "id": "prado",
+  "nombre": {
+   "es": "Prado y patrimonio",
+   "en": "Prado and heritage",
+   "pt": "Prado e patrimônio"
+  },
+  "modo": "pie",
+  "paradas": [
+   "museo_blanes",
+   "jardin_botanico",
+   "rosedal"
+  ],
+  "intereses": [
+   "historia",
+   "familia",
+   "naturaleza"
+  ]
+ },
+ {
+  "id": "parque_rodo",
+  "nombre": {
+   "es": "Parque Rodó y alrededores",
+   "en": "Parque Rodó and surroundings",
+   "pt": "Parque Rodó e arredores"
+  },
+  "modo": "pie",
+  "paradas": [
+   "playa_ramirez",
+   "parque_rodo",
+   "mnav"
+  ],
+  "intereses": [
+   "familia",
+   "playas",
+   "cultura"
+  ]
+ },
+ {
+  "id": "gastronomico",
+  "nombre": {
+   "es": "Recorrido gastronómico",
+   "en": "Food tour",
+   "pt": "Roteiro gastronômico"
+  },
+  "modo": "auto",
+  "paradas": [
+   "mercado_puerto",
+   "tristan_narvaja",
+   "mam"
+  ],
+  "intereses": [
+   "gastronomia"
+  ]
+ },
+ {
+  "id": "cultural",
+  "nombre": {
+   "es": "Montevideo cultural",
+   "en": "Cultural Montevideo",
+   "pt": "Montevidéu cultural"
+  },
+  "modo": "pie",
+  "paradas": [
+   "palacio_taranco",
+   "museo_gurvich",
+   "torres_garcia",
+   "teatro_solis",
+   "eac"
+  ],
+  "intereses": [
+   "cultura",
+   "historia"
+  ]
+ },
+ {
+  "id": "futbolero",
+  "nombre": {
+   "es": "Montevideo futbolero",
+   "en": "Football Montevideo",
+   "pt": "Montevidéu do futebol"
+  },
+  "modo": "auto",
+  "paradas": [
+   "gran_parque_central",
+   "estadio_centenario",
+   "campeon_siglo"
+  ],
+  "intereses": [
+   "experiencias"
+  ]
+ },
+ {
+  "id": "gratis",
+  "nombre": {
+   "es": "Lugares gratuitos para conocer la ciudad",
+   "en": "Free places to see the city",
+   "pt": "Lugares gratuitos para conhecer a cidade"
+  },
+  "modo": "pie",
+  "paradas": [
+   "plaza_fabini",
+   "plaza_independencia",
+   "puerta_ciudadela",
+   "plaza_matriz"
+  ],
+  "intereses": [
+   "gratis",
+   "economico",
+   "historia"
+  ]
+ }
+]

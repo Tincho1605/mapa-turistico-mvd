@@ -3,107 +3,94 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1d3557">
-<meta name="description" content="Mapa de denuncias de rapiñas y hurtos por barrio de Montevideo, por franja horaria. Piloto para turistas.">
-<title>Montevideo · Denuncias por barrio</title>
+<title>Descubrí Montevideo · guía independiente</title>
+<meta name="description" content="Mapa turístico independiente de Montevideo: lugares, barrios, playas, recorridos y servicios útiles, con fuentes verificables.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; font-src 'self'; connect-src 'self' https://routing.openstreetmap.de; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#0f2a3d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icono-192.png" type="image/png">
+<link rel="apple-touch-icon" href="img/icono-192.png">
+<link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-<link rel="stylesheet" href="css/estilos.css">
+<link rel="stylesheet" href="vendor/markercluster/MarkerCluster.css">
+<link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<div id="app">
-  <header class="barra">
-    <h1 data-t="titulo">Montevideo</h1>
-    <button type="button" id="btnIdioma" class="idioma" aria-label="Idioma / Language / Idioma">ES</button>
-  </header>
+<a class="saltar" href="#panel" data-t="explorar">Explorar</a>
 
-  <nav class="franjas" role="group" aria-label="Franja horaria">
-    <button type="button" data-franja="dia"><span data-t="dia">Día</span><span class="ahora" aria-hidden="true"></span></button>
-    <button type="button" data-franja="tarde"><span data-t="tarde">Tarde</span><span class="ahora" aria-hidden="true"></span></button>
-    <button type="button" data-franja="noche"><span data-t="noche">Noche</span><span class="ahora" aria-hidden="true"></span></button>
-    <button type="button" data-franja="madrugada"><span data-t="madrugada">Madrugada</span><span class="ahora" aria-hidden="true"></span></button>
-  </nav>
-
-  <div class="buscador">
-    <label class="campo">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-      <input id="buscar" type="search" autocomplete="off" data-t-placeholder="buscar" placeholder="Buscar barrio o lugar">
-    </label>
-    <ul id="resultados" class="resultados" role="listbox" hidden></ul>
-  </div>
-
-  <main class="mapa-wrap">
-    <div id="mapa" aria-label="Mapa"></div>
-    <button type="button" id="estasEn" class="estas-en" hidden></button>
-    <button type="button" id="btnUbicacion" class="btn-mapa" data-t-aria="miUbicacion" aria-label="Mi ubicación">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
-    </button>
-    <div id="aviso" class="toast" role="status" hidden></div>
-  </main>
-
-  <section class="leyenda" aria-label="Leyenda">
-    <ul>
-      <li><span class="muestra bajo"></span><span data-t="bajo">Menos denuncias</span></li>
-      <li><span class="muestra medio"></span><span data-t="medio">Intermedio</span></li>
-      <li><span class="muestra alto"></span><span data-t="alto">Más denuncias</span></li>
-      <li id="leyendaGris" hidden><span class="muestra insuficiente"></span><span data-t="insuficiente">Pocos datos</span></li>
-    </ul>
-    <label class="interruptor">
-      <input type="checkbox" id="chkServicios" checked>
-      <span data-t="servicios">Comisarías y hospitales públicos</span>
-    </label>
-    <label class="interruptor">
-      <input type="checkbox" id="btnSinHorario">
-      <span data-t="sinHorario">Hurtos a autos (sin horario)</span>
-    </label>
-  </section>
-
-  <footer class="pie">
-    <p><span data-t="disclaimer">Basado en denuncias pasadas. No predice ni garantiza lo que puede pasar.</span>
-      <button type="button" id="btnMetodo" class="link" data-t="comoSeCalcula">Cómo se calcula</button></p>
-    <a class="emergencia" href="tel:911" aria-label="Emergencia: llamar al 911">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>911
-    </a>
-  </footer>
-</div>
-
-<!-- Ficha de barrio -->
-<div id="ficha" class="hoja" role="dialog" aria-modal="false" aria-labelledby="fichaNombre" hidden>
-  <div class="asa" aria-hidden="true"></div>
-  <div class="hoja-cab">
-    <div>
-      <h2 id="fichaNombre"></h2>
-      <p id="fichaSub" class="sub"></p>
-    </div>
-    <button type="button" class="cerrar" data-cerrar="ficha" data-t-aria="cerrar" aria-label="Cerrar">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-    </button>
-  </div>
-  <div id="fichaCuerpo"></div>
-</div>
-
-<!-- Cómo se calcula -->
-<div id="metodo" class="pantalla" role="dialog" aria-modal="true" aria-labelledby="metodoTitulo" hidden>
-  <button type="button" class="volver" data-cerrar="metodo">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span data-t="volver">Volver al mapa</span>
+<header class="barra" role="banner">
+  <button class="marca" id="btnInicio" type="button" aria-label="Inicio">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#0f2a3d"/><path d="M6 21c3-1 5-6 10-6s7 5 10 6" fill="none" stroke="#f4b942" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="10" r="3.2" fill="#f4b942"/></svg>
+    <span class="marca-txt"><b data-t="marca">Descubrí Montevideo</b><small data-t="noOficial">Guía independiente · no oficial</small></span>
   </button>
-  <h2 id="metodoTitulo" data-t="comoSeCalcula">Cómo se calcula</h2>
-  <div id="metodoCuerpo"></div>
-</div>
-
-<!-- Bienvenida: permiso de ubicación -->
-<div id="bienvenida" class="pantalla bienvenida" role="dialog" aria-modal="true" aria-labelledby="bvTitulo" hidden>
-  <div class="bv-caja">
-    <div class="bv-icono"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div>
-    <h2 id="bvTitulo" data-t="bvTitulo">¿Te mostramos dónde estás?</h2>
-    <p data-t="bvTexto">Así ves en qué barrio estás. Tu ubicación queda en tu celular: no se guarda ni se envía.</p>
-    <button type="button" id="bvPermitir" class="principal" data-t="bvPermitir">Permitir ubicación</button>
-    <button type="button" id="bvAhoraNo" class="secundario" data-t="bvAhoraNo">Ahora no, ver el mapa</button>
+  <div class="barra-acc">
+    <button class="icono-btn" id="btnIdioma" type="button" aria-haspopup="true" aria-expanded="false" data-t-aria="idioma"><span id="idiomaActual">ES</span></button>
+    <button class="icono-btn" id="btnFavoritos" type="button" data-t-aria="favoritos">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span class="contador" id="favCont" hidden>0</span>
+    </button>
+    <button class="icono-btn" id="btnMenu" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="menu" data-t-aria="menu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
   </div>
+  <ul class="menu-idioma" id="menuIdioma" role="menu" hidden>
+    <li><button role="menuitemradio" data-lang="es" type="button">Español</button></li>
+    <li><button role="menuitemradio" data-lang="en" type="button">English</button></li>
+    <li><button role="menuitemradio" data-lang="pt" type="button">Português</button></li>
+  </ul>
+</header>
+
+<div class="buscador" role="search">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
+  <input id="buscar" type="search" autocomplete="off" spellcheck="false" maxlength="80" data-t-placeholder="buscar" data-t-aria="buscar" aria-controls="sugerencias" aria-expanded="false" role="combobox">
+  <button class="limpiar-busq" id="limpiarBusq" type="button" hidden data-t-aria="limpiar">×</button>
+  <ul id="sugerencias" class="sugerencias" role="listbox" hidden></ul>
 </div>
 
-<noscript><p style="padding:16px">Esta página necesita JavaScript. / This page needs JavaScript.</p></noscript>
+<nav class="chips" id="chips" aria-label="Categorías"></nav>
+
+<main id="mapa" aria-label="Mapa"></main>
+
+<div class="flotantes">
+  <button class="fab" id="btnCapas" type="button" aria-haspopup="true" aria-expanded="false" data-t-aria="capas">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z M3 13l9 5 9-5"/></svg>
+  </button>
+  <button class="fab" id="btnUbic" type="button" data-t-aria="miUbic">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7.5"/></svg>
+  </button>
+</div>
+<div class="panel-capas" id="panelCapas" hidden>
+  <label class="interruptor"><input type="checkbox" id="chkSeg"><span data-t="capaSeg">Información de seguridad</span></label>
+  <label class="interruptor"><input type="checkbox" id="chkParadas"><span data-t="capaParadas">Paradas de ómnibus</span></label>
+  <p class="nota" id="notaParadas" hidden data-t="zoomParadas"></p>
+</div>
+<div class="leyenda-seg" id="leyendaSeg" hidden></div>
+
+<section id="panel" class="panel" aria-live="polite" tabindex="-1">
+  <div class="asa" id="asa" role="button" tabindex="0" aria-label="Mover panel"><span></span></div>
+  <div class="panel-cuerpo" id="panelCuerpo"></div>
+</section>
+
+<nav id="menu" class="menu" hidden aria-label="Menú">
+  <div class="menu-cab"><b data-t="menu">Menú</b><button class="icono-btn" id="cerrarMenu" type="button" data-t-aria="cerrar">×</button></div>
+  <ul>
+    <li><a href="#recorridos" data-t="m.recorridos">Recorridos</a></li>
+    <li><a href="#barrios" data-t="m.barrios">Barrios</a></li>
+    <li><a href="#playas" data-t="m.playas">Playas</a></li>
+    <li><a href="#info" data-t="m.info">Información turística</a></li>
+    <li><a href="#accesibilidad" data-t="m.accesibilidad">Accesibilidad</a></li>
+    <li><a href="#seguridad" data-t="m.seguridad">Información de seguridad</a></li>
+    <li><a href="#fuentes" data-t="m.fuentes">Fuentes de información</a></li>
+    <li><a href="#privacidad" data-t="m.privacidad">Privacidad</a></li>
+    <li><a href="#creditos" data-t="m.creditos">Créditos y contacto</a></li>
+  </ul>
+  <a class="btn-911" href="tel:911"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h3l2 5-2 1a11 11 0 0 0 6 6l1-2 5 2v3a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg><span data-t="emergencia">Emergencia 911</span></a>
+</nav>
+<div class="velo" id="velo" hidden></div>
+<div class="aviso" id="aviso" role="status" hidden></div>
+
 <script src="vendor/leaflet/leaflet.js"></script>
-<script src="js/i18n.js"></script>
-<script src="js/app.js"></script>
+<script src="vendor/markercluster/leaflet.markercluster.js"></script>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>

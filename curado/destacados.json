@@ -1,0 +1,441 @@
+[
+ {
+  "id": "plaza_independencia",
+  "buscar": "Plaza Independencia",
+  "cat": "turismo",
+  "sub": "plaza",
+  "porque": {
+   "es": "Es la plaza principal de la ciudad y la bisagra entre Ciudad Vieja y el Centro. Bajo la estatua ecuestre de Artigas está su mausoleo, y en un costado se conserva la Puerta de la Ciudadela.",
+   "en": "The city's main square, linking the Old Town and downtown. Artigas's mausoleum lies beneath his equestrian statue, and the old Citadel Gate stands on one side.",
+   "pt": "É a praça principal da cidade, entre a Cidade Velha e o Centro. Sob a estátua equestre de Artigas fica seu mausoléu, e num dos lados está a Porta da Cidadela."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Plaza_Independencia_(Montevideo)",
+  "qid": "Q2099121"
+ },
+ {
+  "id": "palacio_salvo",
+  "buscar": "Palacio Salvo",
+  "cat": "turismo",
+  "sub": "edificio_historico",
+  "porque": {
+   "es": "Obra del arquitecto Mario Palanti, inaugurada en 1928, fue por años uno de los edificios más altos de Sudamérica. Se levanta donde estaba la confitería La Giralda, en la que se estrenó el tango La Cumparsita.",
+   "en": "Designed by Mario Palanti and opened in 1928, it was for years one of South America's tallest buildings. It stands where the La Giralda café was, where the tango La Cumparsita premiered.",
+   "pt": "Projeto de Mario Palanti, inaugurado em 1928, foi por anos um dos prédios mais altos da América do Sul. Fica onde existia a confeitaria La Giralda, onde estreou o tango La Cumparsita."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Palacio_Salvo"
+ },
+ {
+  "id": "puerta_ciudadela",
+  "buscar": "Puerta de la Ciudadela",
+  "cat": "turismo",
+  "sub": "monumento",
+  "porque": {
+   "es": "Es uno de los pocos restos de las murallas coloniales que rodeaban Montevideo. Cruzarla es la entrada clásica a la Ciudad Vieja por la peatonal Sarandí.",
+   "en": "One of the few remains of the colonial walls that once surrounded Montevideo. Walking through it is the classic way into the Old Town along Sarandí pedestrian street.",
+   "pt": "É um dos poucos restos das muralhas coloniais que cercavam Montevidéu. Atravessá-la é a entrada clássica para a Cidade Velha pela rua de pedestres Sarandí."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Puerta_de_la_Ciudadela"
+ },
+ {
+  "id": "teatro_solis",
+  "buscar": "Teatro Solís",
+  "cat": "cultura",
+  "sub": "teatro",
+  "porque": {
+   "es": "Inaugurado en 1856, es el teatro más importante del país y uno de los más antiguos de América del Sur. Además de funciones, ofrece visitas guiadas.",
+   "en": "Opened in 1856, it is Uruguay's leading theatre and one of the oldest in South America. Besides performances, it offers guided tours.",
+   "pt": "Inaugurado em 1856, é o teatro mais importante do país e um dos mais antigos da América do Sul. Além de espetáculos, oferece visitas guiadas."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Teatro_Sol%C3%ADs"
+ },
+ {
+  "id": "mercado_puerto",
+  "buscar": "Mercado del Puerto",
+  "cat": "gastronomia",
+  "sub": "mercado",
+  "porque": {
+   "es": "Inaugurado en 1868, bajo su gran estructura de hierro funcionan parrillas tradicionales. Es el lugar clásico para probar asado uruguayo junto al puerto.",
+   "en": "Opened in 1868, its large iron structure houses traditional grill restaurants. It is the classic spot to try Uruguayan barbecue by the port.",
+   "pt": "Inaugurado em 1868, sua grande estrutura de ferro abriga parrillas tradicionais. É o lugar clássico para provar o churrasco uruguaio perto do porto."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Mercado_del_Puerto"
+ },
+ {
+  "id": "plaza_matriz",
+  "buscar": "Plaza Constitución (Matriz)",
+  "cat": "turismo",
+  "sub": "plaza",
+  "porque": {
+   "es": "Es la plaza más antigua de la ciudad. La rodean la Catedral Metropolitana y el Cabildo, dos edificios clave de la época colonial.",
+   "en": "The city's oldest square, framed by the Metropolitan Cathedral and the Cabildo, two key colonial-era buildings.",
+   "pt": "É a praça mais antiga da cidade, cercada pela Catedral Metropolitana e pelo Cabildo, dois edifícios-chave da época colonial."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Plaza_de_la_Constituci%C3%B3n_(Montevideo)",
+  "qid": "Q1632358",
+  "nombre": "Plaza Matriz (Plaza Constitución)"
+ },
+ {
+  "id": "catedral",
+  "buscar": "Catedral Metropolitana de Montevideo",
+  "cat": "turismo",
+  "sub": "edificio_historico",
+  "porque": {
+   "es": "Frente a la Plaza Matriz, es la iglesia principal de Montevideo. Su construcción empezó a fines del siglo XVIII.",
+   "en": "Facing Plaza Matriz, it is Montevideo's main church. Construction began in the late 18th century.",
+   "pt": "Em frente à Praça Matriz, é a igreja principal de Montevidéu. Sua construção começou no final do século XVIII."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Catedral_Metropolitana_de_Montevideo",
+  "qid": "Q1050600",
+  "nombre": "Catedral Metropolitana de Montevideo"
+ },
+ {
+  "id": "cabildo",
+  "buscar": "Cabildo de Montevideo",
+  "cat": "cultura",
+  "sub": "museo",
+  "porque": {
+   "es": "Edificio colonial donde funcionó el gobierno de la ciudad y donde se juró la primera Constitución en 1830. Hoy es museo histórico.",
+   "en": "Colonial building that housed the city government, where the first Constitution was sworn in 1830. Today it is a history museum.",
+   "pt": "Edifício colonial onde funcionava o governo da cidade e onde foi jurada a primeira Constituição, em 1830. Hoje é museu histórico."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Cabildo_de_Montevideo"
+ },
+ {
+  "id": "torres_garcia",
+  "buscar": "Museo Torres García",
+  "cat": "cultura",
+  "sub": "museo",
+  "porque": {
+   "es": "Dedicado a Joaquín Torres García, creador del Universalismo Constructivo y figura clave del arte latinoamericano.",
+   "en": "Dedicated to Joaquín Torres García, founder of Constructive Universalism and a key figure in Latin American art.",
+   "pt": "Dedicado a Joaquín Torres García, criador do Universalismo Construtivo e figura-chave da arte latino-americana."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Museo_Torres_Garc%C3%ADa"
+ },
+ {
+  "id": "mnav",
+  "buscar": "Museo Nacional de Artes Visuales",
+  "cat": "cultura",
+  "sub": "museo",
+  "porque": {
+   "es": "En el Parque Rodó, reúne la mayor colección de arte uruguayo, con obras de Blanes, Figari y Torres García, entre otros.",
+   "en": "In Parque Rodó, it holds the largest collection of Uruguayan art, including works by Blanes, Figari and Torres García.",
+   "pt": "No Parque Rodó, reúne o maior acervo de arte uruguaia, com obras de Blanes, Figari e Torres García, entre outros."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Museo_Nacional_de_Artes_Visuales_(Uruguay)"
+ },
+ {
+  "id": "museo_carnaval",
+  "buscar": "Museo del Carnaval",
+  "cat": "cultura",
+  "sub": "museo",
+  "porque": {
+   "es": "Junto al Mercado del Puerto, cuenta la historia del carnaval uruguayo: murgas, comparsas de candombe y sus trajes.",
+   "en": "Next to the Port Market, it tells the story of Uruguay's carnival: murgas, candombe troupes and their costumes.",
+   "pt": "Ao lado do Mercado do Porto, conta a história do carnaval uruguaio: murgas, comparsas de candombe e suas fantasias."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Museo_del_Carnaval_(Montevideo)"
+ },
+ {
+  "id": "museo_andes",
+  "buscar": "Museo Andes 1972",
+  "cat": "cultura",
+  "sub": "museo",
+  "porque": {
+   "es": "Recuerda la tragedia del avión uruguayo caído en la cordillera de los Andes en 1972 y la historia de los sobrevivientes.",
+   "en": "Remembers the 1972 crash of a Uruguayan plane in the Andes and the story of its survivors.",
+   "pt": "Relembra a queda do avião uruguaio na Cordilheira dos Andes em 1972 e a história dos sobreviventes."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Museo_Andes_1972"
+ },
+ {
+  "id": "palacio_legislativo",
+  "buscar": "Palacio Legislativo",
+  "cat": "turismo",
+  "sub": "edificio_historico",
+  "porque": {
+   "es": "Sede del Parlamento, inaugurado en 1925 y revestido con mármoles uruguayos. Es uno de los edificios más imponentes de la ciudad y se puede visitar con guía.",
+   "en": "Seat of Parliament, opened in 1925 and clad in Uruguayan marble. One of the city's most imposing buildings, open for guided visits.",
+   "pt": "Sede do Parlamento, inaugurado em 1925 e revestido com mármores uruguaios. Um dos prédios mais imponentes da cidade, com visitas guiadas."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Palacio_Legislativo_(Uruguay)"
+ },
+ {
+  "id": "estadio_centenario",
+  "buscar": "Estadio Centenario",
+  "cat": "experiencias",
+  "sub": "estadio",
+  "porque": {
+   "es": "Construido para el primer Mundial de fútbol, en 1930, donde Uruguay salió campeón. La FIFA lo declaró Monumento Histórico del Fútbol Mundial y adentro funciona el Museo del Fútbol.",
+   "en": "Built for the first football World Cup in 1930, which Uruguay won. FIFA named it a Historic Monument of World Football, and it houses the Football Museum.",
+   "pt": "Construído para a primeira Copa do Mundo, em 1930, vencida pelo Uruguai. A FIFA o declarou Monumento Histórico do Futebol Mundial e ali funciona o Museu do Futebol."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Estadio_Centenario"
+ },
+ {
+  "id": "gran_parque_central",
+  "buscar": "Gran Parque Central",
+  "cat": "experiencias",
+  "sub": "estadio",
+  "porque": {
+   "es": "Estadio del Club Nacional de Football. Allí se jugó uno de los dos primeros partidos de la historia de los Mundiales, en 1930.",
+   "en": "Home of Club Nacional de Football. One of the first two matches in World Cup history was played here in 1930.",
+   "pt": "Estádio do Club Nacional de Football. Ali foi disputada uma das duas primeiras partidas da história das Copas, em 1930."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Estadio_Gran_Parque_Central",
+  "qid": "Q786149"
+ },
+ {
+  "id": "campeon_siglo",
+  "buscar": "Estadio Campeón del Siglo",
+  "cat": "experiencias",
+  "sub": "estadio",
+  "porque": {
+   "es": "Estadio del Club Atlético Peñarol, inaugurado en 2016.",
+   "en": "Home of Club Atlético Peñarol, opened in 2016.",
+   "pt": "Estádio do Club Atlético Peñarol, inaugurado em 2016."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Estadio_Campe%C3%B3n_del_Siglo"
+ },
+ {
+  "id": "parque_rodo",
+  "buscar": "Parque Rodó",
+  "cat": "naturaleza",
+  "sub": "parque",
+  "porque": {
+   "es": "Parque clásico con lago, juegos y paseos, a pasos de la playa Ramírez y del Museo Nacional de Artes Visuales.",
+   "en": "A classic park with a lake, rides and walks, steps from Ramírez beach and the National Museum of Visual Arts.",
+   "pt": "Parque clássico com lago, brinquedos e passeios, a poucos passos da praia Ramírez e do Museu Nacional de Artes Visuais."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Parque_Rod%C3%B3_(Montevideo)"
+ },
+ {
+  "id": "rosedal",
+  "buscar": "Rosedal",
+  "cat": "naturaleza",
+  "sub": "jardin",
+  "porque": {
+   "es": "Jardín de rosas con pérgolas en el Parque Prado, uno de los paseos más tradicionales de la ciudad.",
+   "en": "A rose garden with pergolas in Prado Park, one of the city's most traditional walks.",
+   "pt": "Roseiral com pérgolas no Parque Prado, um dos passeios mais tradicionais da cidade."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Rosedal_del_Prado",
+  "nombre": "Rosedal del Prado"
+ },
+ {
+  "id": "jardin_botanico",
+  "buscar": "Jardín Botánico",
+  "cat": "naturaleza",
+  "sub": "jardin",
+  "porque": {
+   "es": "Jardín botánico en el barrio Prado, con colecciones de plantas nativas y del mundo.",
+   "en": "Botanical garden in the Prado neighbourhood, with native and international plant collections.",
+   "pt": "Jardim botânico no bairro Prado, com coleções de plantas nativas e do mundo."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Jard%C3%ADn_Bot%C3%A1nico_de_Montevideo"
+ },
+ {
+  "id": "museo_blanes",
+  "buscar": "Museo Juan Manuel Blanes",
+  "cat": "cultura",
+  "sub": "museo",
+  "porque": {
+   "es": "Museo municipal de bellas artes en el Prado, dedicado en buena parte al pintor Juan Manuel Blanes. Tiene un jardín japonés.",
+   "en": "Municipal fine-arts museum in Prado, largely devoted to painter Juan Manuel Blanes. It has a Japanese garden.",
+   "pt": "Museu municipal de belas-artes no Prado, dedicado em boa parte ao pintor Juan Manuel Blanes. Tem um jardim japonês."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Museo_Juan_Manuel_Blanes",
+  "qid": "Q608023"
+ },
+ {
+  "id": "fortaleza_cerro",
+  "buscar": "Fortaleza General Artigas",
+  "cat": "turismo",
+  "sub": "mirador",
+  "porque": {
+   "es": "Fortaleza española de comienzos del siglo XIX en la cima del Cerro de Montevideo. Desde allí hay una de las mejores vistas de la bahía y la ciudad.",
+   "en": "Early 19th-century Spanish fortress on top of the Cerro de Montevideo, with one of the best views of the bay and the city.",
+   "pt": "Fortaleza espanhola do início do século XIX no alto do Cerro de Montevidéu, com uma das melhores vistas da baía e da cidade."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Fortaleza_General_Artigas"
+ },
+ {
+  "id": "faro_punta_carretas",
+  "buscar": "Faro de Punta Carretas",
+  "cat": "turismo",
+  "sub": "mirador",
+  "porque": {
+   "es": "Faro del siglo XIX en la punta que da nombre al barrio. Es un buen lugar para ver el río y el atardecer.",
+   "en": "A 19th-century lighthouse on the point that gives the neighbourhood its name. A good place to watch the river and the sunset.",
+   "pt": "Farol do século XIX na ponta que dá nome ao bairro. Bom lugar para ver o rio e o pôr do sol."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Faro_de_Punta_Carretas"
+ },
+ {
+  "id": "punta_carretas_shopping",
+  "buscar": "Punta Carretas Shopping",
+  "cat": "compras",
+  "sub": "centro_comercial",
+  "porque": {
+   "es": "Centro comercial que funciona en el edificio de la antigua cárcel de Punta Carretas, reconvertido en los años noventa.",
+   "en": "A shopping mall in the building of the former Punta Carretas prison, converted in the 1990s.",
+   "pt": "Shopping que funciona no prédio da antiga prisão de Punta Carretas, reconvertido nos anos noventa."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Punta_Carretas_Shopping"
+ },
+ {
+  "id": "tristan_narvaja",
+  "buscar": "Feria de Tristán Narvaja",
+  "cat": "compras",
+  "sub": "feria",
+  "porque": {
+   "es": "Feria callejera de los domingos en el Cordón, con más de un siglo de historia: antigüedades, libros usados, frutas y de todo un poco.",
+   "en": "Sunday street market in Cordón with over a century of history: antiques, second-hand books, fruit and a bit of everything.",
+   "pt": "Feira de rua aos domingos no Cordón, com mais de um século de história: antiguidades, livros usados, frutas e um pouco de tudo."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Feria_de_Tristán_Narvaja",
+  "coord": [
+   -34.900352,
+   -56.178544
+  ],
+  "coord_fuente": "https://www.openstreetmap.org/way/78113850",
+  "coord_nota": "Punto sobre la calle Tristán Narvaja (OpenStreetMap), donde se instala la feria."
+ },
+ {
+  "id": "mam",
+  "buscar": "Mercado Agrícola de Montevideo",
+  "cat": "gastronomia",
+  "sub": "mercado",
+  "porque": {
+   "es": "Mercado histórico restaurado en el barrio Goes, con puestos de productos frescos y lugares para comer.",
+   "en": "A restored historic market in the Goes neighbourhood, with fresh-produce stalls and places to eat.",
+   "pt": "Mercado histórico restaurado no bairro Goes, com bancas de produtos frescos e lugares para comer."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Mercado_Agr%C3%ADcola_de_Montevideo"
+ },
+ {
+  "id": "palacio_taranco",
+  "buscar": "Museo de Artes Decorativas Palacio Taranco",
+  "cat": "cultura",
+  "sub": "museo",
+  "porque": {
+   "es": "Palacio de comienzos del siglo XX diseñado por arquitectos franceses, frente a la Plaza Zabala. Hoy es museo de artes decorativas.",
+   "en": "An early 20th-century palace designed by French architects, facing Plaza Zabala. Today it is a decorative arts museum.",
+   "pt": "Palácio do início do século XX projetado por arquitetos franceses, em frente à Praça Zabala. Hoje é museu de artes decorativas."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Palacio_Taranco"
+ },
+ {
+  "id": "la_carreta",
+  "buscar": "La Carreta",
+  "cat": "turismo",
+  "sub": "monumento",
+  "porque": {
+   "es": "Escultura en bronce de José Belloni en el Parque Batlle, que representa una carreta tirada por bueyes.",
+   "en": "A bronze sculpture by José Belloni in Parque Batlle depicting an ox-drawn cart.",
+   "pt": "Escultura em bronze de José Belloni no Parque Batlle que representa uma carreta puxada por bois."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Monumento_a_La_Carreta",
+  "nombre": "Monumento La Carreta"
+ },
+ {
+  "id": "intendencia_mirador",
+  "buscar": "Mirador Panorámico",
+  "cat": "turismo",
+  "sub": "mirador",
+  "porque": {
+   "es": "Mirador en lo alto del Palacio Municipal, sobre la avenida 18 de Julio, con vista de 360° de la ciudad.",
+   "en": "A viewpoint at the top of City Hall on 18 de Julio avenue, with a 360° view of the city.",
+   "pt": "Mirante no alto do Palácio Municipal, na avenida 18 de Julio, com vista de 360° da cidade."
+  },
+  "ref": "https://montevideo.gub.uy/areas-tematicas/turismo",
+  "nombre": "Mirador Panorámico de la Intendencia"
+ },
+ {
+  "id": "hotel_carrasco",
+  "buscar": "Hotel Casino Carrasco",
+  "cat": "turismo",
+  "sub": "edificio_historico",
+  "porque": {
+   "es": "Hotel histórico inaugurado en 1921 frente a la rambla de Carrasco, restaurado y reabierto en 2013.",
+   "en": "A historic hotel opened in 1921 on the Carrasco waterfront, restored and reopened in 2013.",
+   "pt": "Hotel histórico inaugurado em 1921 diante da rambla de Carrasco, restaurado e reaberto em 2013."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Hotel_Casino_Carrasco",
+  "qid": "Q5911337"
+ },
+ {
+  "id": "eac",
+  "buscar": "Espacio de Arte Contemporáneo",
+  "cat": "cultura",
+  "sub": "centro_cultural",
+  "porque": {
+   "es": "Centro de arte contemporáneo instalado en un ala de la antigua Cárcel de Miguelete.",
+   "en": "A contemporary art centre set in a wing of the former Miguelete prison.",
+   "pt": "Centro de arte contemporânea instalado numa ala da antiga Prisão de Miguelete."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Espacio_de_Arte_Contempor%C3%A1neo"
+ },
+ {
+  "id": "castillo_pittamiglio",
+  "buscar": "Castillo Pittamiglio",
+  "cat": "cultura",
+  "sub": "edificio_historico",
+  "porque": {
+   "es": "Singular edificio sobre la rambla, creado por Humberto Pittamiglio y lleno de símbolos. Hoy es un espacio cultural.",
+   "en": "A unique building on the waterfront, created by Humberto Pittamiglio and full of symbols. Today it is a cultural venue.",
+   "pt": "Edifício singular na rambla, criado por Humberto Pittamiglio e cheio de símbolos. Hoje é espaço cultural."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Castillo_Pittamiglio"
+ },
+ {
+  "id": "museo_gurvich",
+  "buscar": "Museo Gurvich",
+  "cat": "cultura",
+  "sub": "museo",
+  "porque": {
+   "es": "En la Plaza Matriz, reúne la obra de José Gurvich, discípulo de Torres García.",
+   "en": "On Plaza Matriz, it brings together the work of José Gurvich, a disciple of Torres García.",
+   "pt": "Na Praça Matriz, reúne a obra de José Gurvich, discípulo de Torres García."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Museo_Gurvich"
+ },
+ {
+  "id": "playa_pocitos",
+  "buscar": "Playa de los Pocitos",
+  "cat": "naturaleza",
+  "sub": "playa",
+  "porque": {
+   "es": "La playa urbana más conocida de Montevideo, junto a la rambla de Pocitos.",
+   "en": "Montevideo's best-known city beach, along the Pocitos waterfront.",
+   "pt": "A praia urbana mais conhecida de Montevidéu, junto à rambla de Pocitos."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Playa_de_los_Pocitos",
+  "qid": "Q28170227"
+ },
+ {
+  "id": "playa_ramirez",
+  "buscar": "Playa Ramírez",
+  "cat": "naturaleza",
+  "sub": "playa",
+  "porque": {
+   "es": "Playa céntrica frente al Parque Rodó, cerca de Barrio Sur y Ciudad Vieja.",
+   "en": "A central beach facing Parque Rodó, close to Barrio Sur and the Old Town.",
+   "pt": "Praia central em frente ao Parque Rodó, perto do Barrio Sur e da Cidade Velha."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Playa_Ram%C3%ADrez"
+ },
+ {
+  "id": "plaza_fabini",
+  "buscar": "Plaza Fabini",
+  "cat": "turismo",
+  "sub": "plaza",
+  "porque": {
+   "es": "Plaza sobre 18 de Julio conocida por la escultura El Entrevero, de José Belloni.",
+   "en": "A square on 18 de Julio known for José Belloni's sculpture El Entrevero.",
+   "pt": "Praça na avenida 18 de Julio conhecida pela escultura El Entrevero, de José Belloni."
+  },
+  "ref": "https://es.wikipedia.org/wiki/Plaza_Fabini",
+  "qid": "Q9060872"
+ }
+]

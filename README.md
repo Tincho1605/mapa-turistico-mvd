@@ -1,28 +1,59 @@
-# Mapa para turistas – Montevideo (piloto)
+# Descubrí Montevideo · guía turística independiente
 
-App web para turistas: un mapa de Montevideo con los barrios en verde, amarillo o rojo según las denuncias de robos en la calle, en cuatro franjas horarias. Se usa desde un link en el celular, sin instalar nada y sin registrarse.
+Plataforma web para descubrir Montevideo: mapa de lugares turísticos, cultura, gastronomía, naturaleza, compras, experiencias y servicios útiles. Incluye fichas con fuentes verificables, recorridos (predefinidos y armados a medida), barrios, playas, accesibilidad, favoritos y tres idiomas (ES/EN/PT).
+Se usa desde el navegador del celular, sin instalar nada ni registrarse, y se puede instalar como app (PWA).
 
-> Basado en denuncias pasadas. No predice ni garantiza lo que puede pasar.
+> **Guía independiente, no oficial.** No inventamos lugares, horarios, precios ni teléfonos. Cada ficha muestra su fuente, el enlace y la fecha de verificación.
 
-## Qué muestra
+## Qué tiene
 
-- **Franjas:** Día (06–12:59), Tarde (13–19:59), Noche (20–23:59) y Madrugada (00–05:59). Se elige sola según la hora de Montevideo.
-- **Color de cada barrio:** rapiñas a peatones y arrebatos, contados por km² de zona urbana y por hora de la franja, en promedio mensual. Cada franja tiene sus propios cortes: verde hasta el percentil 50, amarillo hasta el 80 y rojo arriba. Un barrio entre el 20 % con más homicidios por habitante va en rojo a toda hora.
-- **Capa "Hurtos a autos (sin horario)":** hurtos de vehículos y de objetos dentro de vehículos, con sus propios cortes.
-- **Ficha del barrio:** nivel, tipo de robo más común, gráfico por hora, las 3 horas con más casos, aviso de verano y consejos.
-- **Además:** lugares turísticos, comisarías, hospitales públicos con emergencia, buscador, ubicación opcional (no sale del celular), botón 911, y los idiomas español, inglés y portugués.
+- **Mapa con categorías combinables**, marcadores agrupados y filtro «Accesibles».
+- **Fichas:** foto con autor y licencia, «¿Por qué visitar este lugar?», dirección, horario, precio, accesibilidad (confirmada, no confirmada o barreras conocidas), web, teléfono, distancia, paradas de ómnibus cercanas, y botones para llegar, guardar, compartir y agregar al recorrido.
+- **Recorridos:** 8 predefinidos, calculados con el motor de rutas de OpenStreetMap, y «Armá tu recorrido» según tiempo, intereses, medio de transporte e inicio. Se pueden editar: cambiar el orden y quitar paradas.
+- **Cerca de vos:** ubicación opcional, solo en el dispositivo, con radios de 500 m, 1, 3 y 5 km.
+- **Barrios:** fichas con descripción (14 barrios prioritarios), lugares, espacios verdes, gastronomía y recorridos.
+- **Playas:** último muestreo oficial de la Intendencia y enlace al estado oficial.
+- **Información de seguridad**, capa opcional y apagada al entrar: denuncias históricas por barrio y franja (la metodología del piloto), comisarías, hospitales públicos y 911.
+- **Favoritos** guardados en el navegador, **enlaces para compartir** (`#l=<id>`) y funcionamiento sin conexión para lo ya cargado.
 
 ## Estructura
 
 ```
-app/        la web que se publica (HTML, CSS, JS, Leaflet y data/)
-scripts/    scripts de Python que generan app/data/
-render.yaml configuración del sitio estático en Render
+app/            la web que se publica (estática): index.html, css/, js/, data/, img/, vendor/, fonts/, sw.js
+backend/        backend opcional, sin dependencias, para APIs de la Intendencia (transporte y playas en tiempo real)
+scripts/        scripts de Python que generan app/data/
+curado/         textos propios verificados: destacados («¿Por qué visitar?»), barrios y recorridos
+tests/          pruebas funcionales (Playwright), de seguridad y del backend
+render.yaml     configuración de Render (cabeceras de seguridad)
 ```
 
-La app nunca carga el CSV completo. Solo lee los archivos chicos de `app/data/`.
+## Cómo actualizar los lugares
 
-## Cómo actualizar los datos (cada trimestre)
+```bash
+pip install -r requirements.txt
+python3 scripts/bajar_wikidata.py datos/wikidata_mvd.json
+python3 scripts/construir_lugares.py --fuentes datos/fuentes --wikidata datos/wikidata_mvd.json --pbf datos/uruguay-latest.osm.pbf
+python3 scripts/construir_recorridos.py
+bash tests/correr_todo.sh
+```
+
+La carpeta `datos/fuentes` lleva:
+
+| Archivo | De dónde |
+|---|---|
+| `espacios_culturales.csv` | [Espacios culturales (IM)](https://ckan.montevideo.gub.uy/dataset/espacios-culturales) |
+| `v_mdg_ubicaciones_notables/*.shp` | [Ubicaciones notables / monumentos (IM)](https://ckan.montevideo.gub.uy/dataset/ubicaciones-notables-monumentos-de-montevideo) |
+| `v_ep_banios/*.shp` | [Equipamiento urbano: baños (IM)](https://ckan.montevideo.gub.uy/dataset/equipamiento-urbano-espacios-publicos) |
+| `v_uptu_paradas/*.shp` | [Paradas de ómnibus (IM)](https://ckan.montevideo.gub.uy/dataset/transporte-colectivo-paradas-puntos-de-control-y-recorridos-de-omnibus) |
+| `accesibilidad_lugares/accesibilidad_lugares.csv` | [Espacios accesibles (IM)](https://ckan.montevideo.gub.uy/dataset/espacios-accesibles-de-montevideo) |
+| `agua_playas.csv` | [Monitoreo de agua de playas (IM)](https://ckan.montevideo.gub.uy/dataset/monitoreo-de-agua-de-playas) |
+| `uruguay-latest.osm.pbf` | [Geofabrik: extracto de OpenStreetMap de Uruguay](https://download.geofabrik.de/south-america/uruguay.html) |
+
+Los shapefiles de la IM se bajan en dos pasos: primero `generar_zip2.php?nom_tab=<tabla>&tipo=gis` y después `/sit/tmp/<tabla>.zip`.
+`construir_lugares.py` avisa si algún destacado de `curado/destacados.json` no aparece en las fuentes. Los destacados se anclan por ID de Wikidata o por nombre exacto.
+
+## Cómo actualizar la información de seguridad (cada trimestre)
+
 
 El Ministerio del Interior actualiza las denuncias cada tres meses, más o menos. Para actualizar la app:
 
@@ -58,8 +89,6 @@ python3 scripts/homicidios_barrio.py datos_raw/seccionalespoliciales-kml.kml \
   datos_raw/homicidios_dolosos_consumados.csv app/data/barrios.geojson \
   datos_raw/ine_loc11_pg.shp datos_raw/Cuadro_15_CAR_2023.xlsx app/data/datos.json
 
-python3 scripts/lugares.py --barrios app/data/barrios.geojson --out app/data/lugares.json
-
 python3 scripts/servicios.py --comisarias datos_raw/comisarias.kml \
   --asse datos_raw/unidades_asistenciales_AAAA-MM-DD.csv --out app/data/servicios.json
 ```
@@ -93,7 +122,7 @@ En `scripts/procesar_datos.py`, al principio:
 - `MIN_CASOS`: debajo de esto el barrio se muestra en gris (hoy 20 en 24 meses).
 - `FRANJAS` y `CORTES_POR_FRANJA`: horas de cada franja, y si cada una tiene sus propios cortes.
 
-Textos e idiomas: `app/js/i18n.js`.
+Textos e idiomas: `app/js/i18n.js` (interfaz) y `app/js/i18n_seguridad.js` (capa de seguridad).
 
 ## Fuentes y licencias
 
@@ -101,7 +130,16 @@ Textos e idiomas: `app/js/i18n.js`.
 - Barrios, localidades y población: INE (uso libre citando la fuente).
 - Hospitales: ASSE, Licencia DAG de Uruguay.
 - Mapa de calles: © colaboradores de OpenStreetMap (ODbL). Si la app tiene mucho tráfico, conviene pasar a un proveedor de mapas propio, según la [política de uso de OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/).
-- Leaflet: licencia BSD-2 (`app/vendor/leaflet/LICENSE`).
+- Lugares: Intendencia de Montevideo (Licencia de Datos Abiertos del Uruguay), OpenStreetMap (ODbL), Wikidata (CC0). Las fotos vienen de Wikimedia Commons, con la licencia que indica cada una.
+- Rutas: OSRM en routing.openstreetmap.de (FOSSGIS), con uso justo.
+- Leaflet: licencia BSD-2 (`app/vendor/leaflet/LICENSE`). Leaflet.markercluster: MIT. Inter: OFL.
+
+## Seguridad, privacidad y despliegue
+
+- [SECURITY.md](SECURITY.md) y [AUDITORIA_SEGURIDAD.md](AUDITORIA_SEGURIDAD.md)
+- [DESPLIEGUE.md](DESPLIEGUE.md): cómo publicar en Render y activar el backend
+- [RESTAURAR_VERSION_ANTERIOR.md](RESTAURAR_VERSION_ANTERIOR.md): volver al piloto
+- La política de privacidad está dentro de la app (menú → Privacidad)
 
 ## Límites
 

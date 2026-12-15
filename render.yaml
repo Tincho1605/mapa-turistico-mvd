@@ -1,15 +1,65 @@
+# Configuración de Render (Blueprint). El sitio en producción se creó a mano, así que este archivo
+# NO se aplica solo: ver DESPLIEGUE.md (paso «Cabeceras de seguridad»).
 services:
   - type: web
     name: mapa-turistico-mvd
     runtime: static
     staticPublishPath: ./app
+    buildCommand: echo "sitio estatico, sin build"
     headers:
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; font-src 'self'; connect-src 'self' https://routing.openstreetmap.de; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests"
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
       - path: /*
         name: X-Content-Type-Options
         value: nosniff
       - path: /*
         name: Referrer-Policy
         value: strict-origin-when-cross-origin
+      - path: /*
+        name: Permissions-Policy
+        value: "geolocation=(self), camera=(), microphone=(), payment=(), usb=(), interest-cohort=()"
+      - path: /*
+        name: Cross-Origin-Opener-Policy
+        value: same-origin
       - path: /data/*
         name: Cache-Control
-        value: public, max-age=86400
+        value: public, max-age=3600
+      - path: /img/*
+        name: Cache-Control
+        value: public, max-age=604800
+      - path: /sw.js
+        name: Cache-Control
+        value: no-cache
+# Backend opcional (transporte y playas en tiempo real). Descomentar SOLO cuando tengas
+# las credenciales de la Intendencia y quieras crearlo (ver DESPLIEGUE.md):
+#  - type: web
+#    name: mapa-turistico-mvd-api
+#    runtime: node
+#    rootDir: backend
+#    buildCommand: echo "sin dependencias"
+#    startCommand: node server.js
+#    plan: free
+#    healthCheckPath: /api/salud
+#    envVars:
+#      - key: ALLOWED_ORIGINS
+#        value: https://mapa-turistico-mvd.onrender.com
+#      - key: TRUST_PROXY
+#        value: "1"
+#      - key: IM_API_BASE
+#        value: https://api.montevideo.gub.uy
+#      - key: IM_TOKEN_URL
+#        sync: false
+#      - key: IM_CLIENT_ID
+#        sync: false
+#      - key: IM_CLIENT_SECRET
+#        sync: false
+#      - key: IM_PATH_LLEGADAS
+#        sync: false
+#      - key: IM_PATH_POSICIONES
+#        sync: false
+#      - key: IM_PATH_PLAYAS
+#        sync: false

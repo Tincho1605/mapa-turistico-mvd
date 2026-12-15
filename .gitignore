@@ -5,3 +5,8 @@ salida/
 __pycache__/
 *.zip
 *.rar
+.env
+.env.*
+!.env.example
+node_modules/
+capturas/

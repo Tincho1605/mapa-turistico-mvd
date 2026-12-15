@@ -1,0 +1,10 @@
+{
+  "name": "mapa-turistico-mvd-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Backend mínimo para APIs de la Intendencia de Montevideo (transporte y playas). Sin dependencias.",
+  "main": "server.js",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node server.js", "test": "node --test server.test.js" },
+  "dependencies": {}
+}
