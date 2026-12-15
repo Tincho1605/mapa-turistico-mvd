@@ -22,7 +22,7 @@
 <header class="barra" role="banner">
   <button class="marca" id="btnInicio" type="button" aria-label="Inicio">
     <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#0f2a3d"/><path d="M6 21c3-1 5-6 10-6s7 5 10 6" fill="none" stroke="#f4b942" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="10" r="3.2" fill="#f4b942"/></svg>
-    <span class="marca-txt"><b data-t="marca">Descubrí Montevideo</b><small data-t="noOficial">Guía independiente · no oficial</small></span>
+    <span class="marca-txt"><b data-t="marca">Descubrí Montevideo</b><small><span class="largo" data-t="noOficial">Guía independiente · no oficial</span><span class="corto" data-t="noOficialCorto">Guía no oficial</span></small></span>
   </button>
   <div class="barra-acc">
     <button class="icono-btn" id="btnIdioma" type="button" aria-haspopup="true" aria-expanded="false" data-t-aria="idioma"><span id="idiomaActual">ES</span></button>
@@ -62,10 +62,10 @@
 <div class="panel-capas" id="panelCapas" hidden>
   <b class="capas-tit" data-t="capasLugares">Lugares en el mapa</b>
   <div id="capasCats" class="capas-cats"></div>
-  <b class="capas-tit" data-t="capasOtras">Otras capas</b>
-  <label class="interruptor"><input type="checkbox" id="chkSeg" autocomplete="off"><span data-t="capaSeg">Información de seguridad</span></label>
-  <label class="interruptor"><input type="checkbox" id="chkParadas" autocomplete="off"><span data-t="capaParadas">Paradas de ómnibus</span></label>
-  <p class="nota" id="notaParadas" hidden data-t="zoomParadas"></p>
+  <b class="capas-tit" data-t="capasServicios">Servicios y capas de información</b>
+  <div id="capasServ" class="capas-serv"></div>
+  <p class="nota" data-t="combinarCapas">Podés combinar diferentes capas para ver la información que necesitás.</p>
+  <button type="button" class="btn sec ancho" data-accion="restablecerCapas" data-t="restablecerCapas">Restablecer configuración</button>
   <div class="leyenda-grupos">
     <b data-t="comoLeer">Cómo leer el mapa</b>
     <div class="muestras">
@@ -85,6 +85,7 @@
 <nav id="menu" class="menu" hidden aria-label="Menú">
   <div class="menu-cab"><b data-t="menu">Menú</b><button class="icono-btn" id="cerrarMenu" type="button" data-t-aria="cerrar">×</button></div>
   <ul>
+    <li><button type="button" class="menu-tutorial" data-accion="tutorial"><span data-t="comoSeUsa">¿Cómo se usa?</span></button></li>
     <li><a href="#recorridos" data-t="m.recorridos">Recorridos</a></li>
     <li><a href="#barrios" data-t="m.barrios">Barrios</a></li>
     <li><a href="#playas" data-t="m.playas">Playas</a></li>

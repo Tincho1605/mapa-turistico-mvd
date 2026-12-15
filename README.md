@@ -13,7 +13,9 @@ Se usa desde el navegador del celular, sin instalar nada ni registrarse, y se pu
 - **Cerca de vos:** ubicación opcional, solo en el dispositivo, con radios de 500 m, 1, 3 y 5 km.
 - **Barrios:** fichas con descripción (14 barrios prioritarios), lugares, espacios verdes, gastronomía y recorridos.
 - **Playas:** último muestreo oficial de la Intendencia y enlace al estado oficial.
-- **Información de seguridad**, capa opcional y apagada al entrar: mapa de denuncias del Ministerio del Interior por barrio (homicidios por seccional), con filtros de delito, período, horario y día; ficha estadística por zona, comparación de barrios, comisarías, hospitales públicos y 911.
+- **Tutorial de bienvenida** (7 pasos) en la primera visita: se puede omitir, cerrar, recorrer con flechas, teclado o deslizando, y volver a abrir desde el menú → «¿Cómo se usa?». El paso 6 tiene los interruptores reales de las capas. No pide la ubicación por su cuenta.
+- **Capas:** Denuncias, Comisarías, Hospitales públicos, Baños públicos, Estacionamientos, Terminales de transporte, Información turística y Paradas de ómnibus, cada una con su interruptor (en el tutorial y en el botón de capas). Al entrar por primera vez: Denuncias encendida, servicios y paradas apagados, lugares turísticos visibles. La elección se guarda solo en el dispositivo y se puede volver a lo inicial con «Restablecer configuración».
+- **Información de seguridad**, capa opcional (encendida en la primera visita, se puede apagar): mapa de denuncias del Ministerio del Interior por barrio (homicidios por seccional), con filtros de delito, período, horario y día; ficha estadística por zona, comparación de barrios, comisarías, hospitales públicos y 911.
 - **Favoritos** guardados en el navegador, **enlaces para compartir** (`#l=<id>`) y funcionamiento sin conexión para lo ya cargado.
 
 ## Estructura
@@ -111,6 +113,7 @@ python3 scripts/seguridad_verificar.py otros-delitos-2.csv homicidios_dolosos_co
 - [DESPLIEGUE.md](DESPLIEGUE.md): cómo publicar en Render y activar el backend
 - [RESTAURAR_VERSION_ANTERIOR.md](RESTAURAR_VERSION_ANTERIOR.md): volver al piloto
 - La política de privacidad está dentro de la app (menú → Privacidad)
+- En el dispositivo (almacenamiento local, claves `dmvd:*`) se guardan solo: idioma, favoritos, recorrido, capas elegidas y si se vio el tutorial. Nada de eso va a un servidor.
 
 ## Límites
 

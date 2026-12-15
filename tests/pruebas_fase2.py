@@ -41,6 +41,8 @@ ok("recorridos: portada propia, distinta en cada uno, con foto y parte del recor
 
 def nueva(b, **kw):
     ctx = b.new_context(locale="es-UY", timezone_id="America/Montevideo", **kw)
+    # estas pruebas son de antes del tutorial y de la capa de Denuncias activada al inicio: se simula a alguien que ya vio la guía y la apagó
+    ctx.add_init_script("try{if(!localStorage.getItem('dmvd:tutorial'))localStorage.setItem('dmvd:tutorial',JSON.stringify('visto'));if(!localStorage.getItem('dmvd:capas'))localStorage.setItem('dmvd:capas',JSON.stringify({v:1,seg:false,paradas:false,serv:{}}))}catch(e){}")
     ctx.route("https://tile.openstreetmap.org/**", lambda r: r.fulfill(body=PNG, content_type="image/png"))
     pg = ctx.new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
@@ -110,12 +112,15 @@ with sync_playwright() as pw:
     antes = pg.evaluate("() => document.querySelector('.carrusel').scrollLeft")
     pg.locator(".carr-btn.der").first.click(); pg.wait_for_timeout(700)
     ok("carruseles: flecha «siguiente» desplaza en escritorio", pg.evaluate("() => document.querySelector('.carrusel').scrollLeft") > antes)
-    # capa de seguridad apagada por defecto y leyenda solo con la capa activa
-    ok("capa de seguridad apagada al entrar y sin leyenda", not pg.locator("#chkSeg").is_checked() and pg.locator("#leyendaSeg").is_hidden())
+    # leyenda solo con la capa activa. (Con estas pruebas se arranca con la capa apagada, ver add_init_script;
+    # la configuración real de la primera visita —Denuncias encendida— se prueba en pruebas_tutorial_capas.py.)
+    ok("capa de seguridad apagada (preferencia guardada) y sin leyenda", not pg.locator("#chkSeg").is_checked() and pg.locator("#leyendaSeg").is_hidden())
     pg.locator("#btnCapas").click(); pg.locator("#chkSeg").check(); pg.wait_for_timeout(500)
     ok("al activarla aparece la leyenda", pg.locator("#leyendaSeg").is_visible())
     pg.reload(); pg.wait_for_selector(".chip"); pg.wait_for_timeout(1000)
-    ok("al recargar vuelve a estar apagada", not pg.locator("#chkSeg").is_checked() and pg.locator("#leyendaSeg").is_hidden())
+    # fase de revisión visual: las capas elegidas se recuerdan en este dispositivo (antes se apagaba al recargar)
+    ok("al recargar se recuerda la capa elegida", pg.locator("#chkSeg").is_checked() and pg.locator("#leyendaSeg").is_visible())
+    pg.evaluate("() => localStorage.setItem('dmvd:capas', JSON.stringify({v:1,seg:false,paradas:false,serv:{}}))")
     # recorridos: miniaturas con foto
     pg.goto(URL + "#recorridos"); pg.wait_for_timeout(700)
     srcs = pg.eval_on_selector_all("#panelCuerpo .fila .mini img", "is => is.map(i => i.getAttribute('src'))")

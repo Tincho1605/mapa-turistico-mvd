@@ -20,7 +20,10 @@ def ruta_falsa(route):
 
 def nueva(b, **kw):
     opts = dict(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, locale="es-UY", device_scale_factor=2); opts.update(kw)
-    ctx = b.new_context(**opts); pg = ctx.new_page(); err = []
+    ctx = b.new_context(**opts)
+    # estas pruebas son de antes del tutorial y de la capa de Denuncias activada al inicio: se simula a alguien que ya vio la guía y la apagó
+    ctx.add_init_script("try{if(!localStorage.getItem('dmvd:tutorial'))localStorage.setItem('dmvd:tutorial',JSON.stringify('visto'));if(!localStorage.getItem('dmvd:capas'))localStorage.setItem('dmvd:capas',JSON.stringify({v:1,seg:false,paradas:false,serv:{}}))}catch(e){}")
+    pg = ctx.new_page(); err = []
     pg.on("console", lambda m: m.type == "error" and err.append(m.text))
     pg.on("pageerror", lambda e: err.append("PAGEERROR " + str(e)))
     pg.on("dialog", lambda d: (err.append("DIALOGO " + d.message), d.dismiss()))

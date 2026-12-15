@@ -123,7 +123,7 @@ const P = {
   compartir: "M18 8a3 3 0 1 0 0-.01M6 12a3 3 0 1 0 0-.01M18 16a3 3 0 1 0 0-.01M8.6 13.5l6.8 3M15.4 7.5l-6.8 3",
   llegar: "M3 11l18-8-8 18-2-8z", mas: "M12 5v14M5 12h14", agua: "M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z",
   edificio: "M4 21V5l8-3 8 3v16M9 21v-4h6v4M8 9h.01M12 9h.01M16 9h.01M8 13h.01M12 13h.01M16 13h.01",
-  fuente: "M4 4h12l4 4v12H4zM8 12h8M8 16h5", grafico: "M4 20V11M10 20V5M16 20v-8M21 20H3",
+  fuente: "M4 4h12l4 4v12H4zM8 12h8M8 16h5", grafico: "M4 20V11M10 20V5M16 20v-8M21 20H3", buscar: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5",
 };
 export const icono = (k, cls = "") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[k] || P.pin}"/></svg>`;
 export const iconoLugar = (p) => icono(P[p.sub] ? p.sub : p.cat);

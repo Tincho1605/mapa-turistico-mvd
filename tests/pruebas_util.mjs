@@ -21,3 +21,15 @@ let ok=0; for (const [oh,f,esp] of casos){const r=u.abiertoAhora(oh,D(f)); const
 const urls=[[undefined,null],["undefined",null],["",null],["/x",null],["www.foo.com",null],["javascript:alert(1)",null],["https://museo.org.uy/",  "https://museo.org.uy/"],["http://a.b",  "http://a.b/"]];
 for (const [x,esp] of urls){const r=u.urlSegura(x); const b=r===esp; ok+=b; if(!b) console.log("FALLA url",x,r);}
 const total = casos.length + urls.length; console.log(`util.js (horarios y enlaces): ${ok}/${total} OK`); if (ok !== total) process.exit(1);
+
+// Todos los textos que el HTML pide por clave (data-t, data-t-aria, data-t-placeholder) existen como texto en los tres idiomas.
+// (Así se detectó que la clave «m» de los metros pisaba los títulos del menú.)
+const { TXT } = await import(new URL("../app/js/i18n.js", import.meta.url));
+const fs = await import("fs");
+const html = fs.readFileSync(new URL("../app/index.html", import.meta.url), "utf8");
+const claves = [...html.matchAll(/data-t(?:-aria|-placeholder)?="([^"]+)"/g)].map((m) => m[1]);
+const get = (o, k) => k.split(".").reduce((x, y) => (x == null ? x : x[y]), o);
+const faltan = [];
+for (const l of ["es", "en", "pt"]) for (const k of new Set(claves.concat(["buscarCorto", "metros"]))) if (typeof get(TXT[l], k) !== "string") faltan.push(l + ":" + k);
+console.log(`textos del HTML en es/en/pt: ${faltan.length ? "FALTAN " + faltan.join(", ") : "todos presentes"}`);
+if (faltan.length) process.exit(1);

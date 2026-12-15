@@ -32,6 +32,8 @@ ok("datos: población 2023 y superficie para los 62 barrios", all(i["pob2023"] >
 
 def nueva(b, **kw):
     ctx = b.new_context(locale="es-UY", timezone_id="America/Montevideo", **kw)
+    # estas pruebas son de antes del tutorial y de la capa de Denuncias activada al inicio: se simula a alguien que ya vio la guía y la apagó
+    ctx.add_init_script("try{if(!localStorage.getItem('dmvd:tutorial'))localStorage.setItem('dmvd:tutorial',JSON.stringify('visto'));if(!localStorage.getItem('dmvd:capas'))localStorage.setItem('dmvd:capas',JSON.stringify({v:1,seg:false,paradas:false,serv:{}}))}catch(e){}")
     ctx.route("https://tile.openstreetmap.org/**", lambda r: r.fulfill(body=PNG, content_type="image/png"))
     pg = ctx.new_page(); errs = []; pedidos = []
     pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
@@ -170,7 +172,9 @@ with sync_playwright() as pw:
     pg.locator("#btnCapas").click()
     nombres = pg.locator("#capasCats label").all_inner_texts()
     ok("panel de capas: lugares turísticos, gastronomía, cultura, naturaleza, servicios e información de seguridad",
-       all(any(x in n for n in nombres) for x in ["Lugares turísticos", "Gastronomía", "Cultura", "Naturaleza", "Servicios"]) and pg.locator("#chkSeg").count() == 1)
+       all(any(x in n for n in nombres) for x in ["Lugares turísticos", "Gastronomía", "Cultura", "Naturaleza"])
+       # desde la fase de revisión visual, los servicios son capas propias (comisarías, hospitales, baños…) en «Servicios y capas de información»
+       and pg.locator("#capasServ [data-capa-sw]").count() >= 7 and pg.locator("#chkSeg").count() == 1)
     for k in ["turismo", "cultura", "gastronomia", "naturaleza", "compras", "experiencias"]: pg.locator(f'#capasCats [data-capa="{k}"]').uncheck(); pg.wait_for_timeout(150)
     ok("apagar todas las capas de lugares deja el mapa sin marcadores", pg.locator("#mapa .marcador, #mapa .cluster").count() == 0)
     pg.locator('#capasCats [data-capa="cultura"]').check(); pg.wait_for_timeout(400)

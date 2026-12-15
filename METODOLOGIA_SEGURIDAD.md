@@ -1,6 +1,6 @@
 # Capa «Información de seguridad»: fuentes, metodología y limitaciones
 
-Capa opcional de Descubrí Montevideo. Está **apagada al entrar** y no cambia el mapa turístico. Muestra denuncias registradas por el Ministerio del Interior. No muestra todos los delitos ni predice nada, y no dice qué tan probable es que a alguien le pase algo.
+Capa opcional de Descubrí Montevideo. Está **encendida en la primera visita** (cada persona la puede apagar; la elección queda guardada en su dispositivo) y no cambia el mapa turístico. Muestra denuncias registradas por el Ministerio del Interior. No muestra todos los delitos ni predice nada, y no dice qué tan probable es que a alguien le pase algo.
 
 ## Fuentes
 

@@ -10,9 +10,21 @@ const S = {
   lang: "es", lugares: [], porId: new Map(), geo: null, datosSeg: null, barriosInfo: {}, recorridos: [], paradas: null, metaLugares: null,
   filtros: { cats: new Set(), acc: false, barrio: null }, pos: null, vigia: null, marcaYo: null,
   favs: new Set(almacen.leer("favs", [])), miRec: almacen.leer("mirec", { ids: [], modo: "pie" }),
-  ahora: { int: "comer", radio: 1000, abiertos: false, desde: "yo" },
+  ahora: { int: "comer", radio: 1000, abiertos: false, desde: "yo" }, capaServ: null,
   pila: [], vista: null, marcadores: new Map(), activo: null, capaRuta: null, capaParadas: null, seg: null, mapa: null, cluster: null,
 };
+
+// ---------- capas de servicios y complementarias (preferencias guardadas solo en el dispositivo) ----------
+const SERV = ["comisaria", "hospital", "banio", "estacionamiento", "terminal", "info_turistica"];
+const TUR = CATS.filter((k) => k !== "servicios");
+const CAPAS_INICIALES = { seg: true, paradas: false, serv: Object.fromEntries(SERV.map((k) => [k, false])) };   // Denuncias activada; el resto apagado
+function leerCapas() {
+  const g = almacen.leer("capas");
+  if (!g || g.v !== 1) return JSON.parse(JSON.stringify(CAPAS_INICIALES));
+  return { seg: !!g.seg, paradas: !!g.paradas, serv: Object.fromEntries(SERV.map((k) => [k, !!g.serv?.[k]])) };
+}
+const guardarCapas = () => almacen.guardar("capas", { v: 1, ...S.capas });
+S.capas = leerCapas();
 
 // ---------- idioma ----------
 const tr = (k, l = S.lang) => k.split(".").reduce((o, x) => (o == null ? o : o[x]), TXT[l]);
@@ -25,7 +37,7 @@ function idiomaInicial() {
 function aplicarIdioma() {
   document.documentElement.lang = S.lang;
   document.querySelectorAll("[data-t]").forEach((el) => { const v = t(el.dataset.t); if (typeof v === "string") el.textContent = v; });
-  document.querySelectorAll("[data-t-placeholder]").forEach((el) => { el.placeholder = t(el.dataset.tPlaceholder); });
+  document.querySelectorAll("[data-t-placeholder]").forEach((el) => { el.placeholder = t(el.dataset.tPlaceholder === "buscar" && window.innerWidth < 430 ? "buscarCorto" : el.dataset.tPlaceholder); });   // en pantallas angostas, el texto corto (no se corta)
   document.querySelectorAll("[data-t-aria]").forEach((el) => el.setAttribute("aria-label", t(el.dataset.tAria)));
   $("idiomaActual").textContent = S.lang.toUpperCase();
   document.querySelectorAll("#menuIdioma [data-lang]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.lang === S.lang)));
@@ -37,7 +49,7 @@ function aplicarIdioma() {
 }
 
 // ---------- formato ----------
-const fDist = (m) => (m < 1000 ? t("m", { n: Math.round(m / 10) * 10 }) : t("km", { n: (m / 1000).toLocaleString(S.lang, { maximumFractionDigits: 1 }) }));
+const fDist = (m) => (m < 1000 ? t("metros", { n: Math.round(m / 10) * 10 }) : t("km", { n: (m / 1000).toLocaleString(S.lang, { maximumFractionDigits: 1 }) }));
 const fDur = (s) => { const m = Math.round(s / 60); return m < 60 ? t("min", { n: m }) : t("h", { h: Math.floor(m / 60), m: m % 60 }); };
 const fFecha = (iso) => { try { return new Date(iso + (iso.length === 10 ? "T12:00:00" : "")).toLocaleDateString(S.lang, { day: "numeric", month: "long", year: "numeric" }); } catch { return iso; } };
 const subDe = (p) => t("sub." + p.sub) || t("cat." + p.cat);
@@ -59,6 +71,7 @@ function crearMapa() {
   S.cluster = L.markerClusterGroup({ showCoverageOnHover: false, spiderfyOnMaxZoom: true, chunkedLoading: true, disableClusteringAtZoom: 17,
     maxClusterRadius: (z) => (z <= 12 ? 80 : z <= 13 ? 64 : z <= 15 ? 46 : 30), iconCreateFunction: iconoGrupo });
   m.addLayer(S.cluster);
+  S.capaServ = L.layerGroup().addTo(m);
   m.on("zoomend moveend", actualizarParadas);
   if (new URLSearchParams(location.search).has("prueba")) window.__dmvd = { mapa: m };   // solo para las pruebas automáticas
 }
@@ -92,22 +105,26 @@ function marcador(p) {
 function filtrados(extra = {}) {
   const f = S.filtros;
   return S.lugares.filter((p) => {
-    if (f.cats.size ? !f.cats.has(p.cat) : (p.cat === "servicios" || p.sub === "centro_barrial")) return false;
+    if (p.cat === "servicios") { if (extra.sinServicios || !S.capas.serv[p.sub]) return false; }   // los servicios dependen de su capa
+    else if (f.cats.size ? !f.cats.has(p.cat) : p.sub === "centro_barrial") return false;
     if (f.acc && !(p.acceso && p.acceso.estado === "confirmada")) return false;
     if (f.barrio != null && p.barrio_cod !== f.barrio) return false;
     if (extra.radio && S.pos && distancia(S.pos, [p.lat, p.lon]) > extra.radio) return false;
     return true;
   });
 }
+const capaDe = (p) => (p.cat === "servicios" ? S.capaServ : S.cluster);
 function refrescarMarcadores() {
-  S.cluster.clearLayers();
-  S.cluster.addLayers(filtrados().map(marcador));
-  if (S.activo && !S.cluster.hasLayer(marcador(S.activo))) S.cluster.addLayer(marcador(S.activo));
+  S.cluster.clearLayers(); S.capaServ.clearLayers();
+  const ls = filtrados();
+  S.cluster.addLayers(ls.filter((p) => p.cat !== "servicios").map(marcador));
+  ls.filter((p) => p.cat === "servicios").forEach((p) => S.capaServ.addLayer(marcador(p)));   // los servicios no se agrupan: se ven siempre
+  if (S.activo) { const p = S.porId.get(S.activo); if (p && !capaDe(p).hasLayer(marcador(p))) capaDe(p).addLayer(marcador(p)); }
 }
 function resaltar(p) {
   if (S.activo) { const v = S.porId.get(S.activo); if (v) marcador(v).setIcon(iconoMarcador(v)); }
   S.activo = p ? p.id : null;
-  if (p) { const mk = marcador(p); if (!S.cluster.hasLayer(mk)) S.cluster.addLayer(mk); mk.setIcon(iconoMarcador(p, true)); }
+  if (p) { const mk = marcador(p); if (!capaDe(p).hasLayer(mk)) capaDe(p).addLayer(mk); mk.setIcon(iconoMarcador(p, true)); }
 }
 function enfocar(lat, lon, zoom = 16) {
   const m = S.mapa; const z = Math.max(m.getZoom(), zoom);
@@ -120,13 +137,66 @@ function enfocar(lat, lon, zoom = 16) {
 // ---------- chips de categorías ----------
 function pintarChips() {
   const c = $("chips"); requestAnimationFrame(() => panel(estadoPanel));
-  c.innerHTML = CATS.map((k) => `<button type="button" class="chip c-${k}" data-cat="${k}" aria-pressed="${S.filtros.cats.has(k)}">${icono(k)}${esc(t("catCorta." + k))}</button>`).join("") +
+  const servOn = SERV.some((k) => S.capas.serv[k]);
+  c.innerHTML = TUR.map((k) => `<button type="button" class="chip c-${k}" data-cat="${k}" aria-pressed="${S.filtros.cats.has(k)}">${icono(k)}${esc(t("catCorta." + k))}</button>`).join("") +
+    `<button type="button" class="chip c-servicios" data-cat="servicios" aria-pressed="${servOn}" title="${esc(t("chipServTitulo"))}">${icono("servicios")}${esc(t("catCorta.servicios"))}</button>` +
     `<button type="button" class="chip c-acc" data-acc="1" aria-pressed="${S.filtros.acc}">${icono("silla")}${esc(t("accesibles"))}</button>`;
-  // las mismas categorías como capas (casillas) en el panel de capas
   const vis = catsVisibles();
-  $("capasCats").innerHTML = CATS.map((k) => `<label class="interruptor c-${k}"><input type="checkbox" data-capa="${k}" ${vis.has(k) ? "checked" : ""}><span>${icono(k)}${esc(t("cat." + k))}</span></label>`).join("");
+  $("capasCats").innerHTML = TUR.map((k) => `<label class="interruptor c-${k}"><input type="checkbox" data-capa="${k}" ${vis.has(k) ? "checked" : ""}><span>${icono(k)}${esc(t("cat." + k))}</span></label>`).join("");
+  $("capasServ").innerHTML = htmlCapas(true);
 }
-const POR_DEFECTO = CATS.filter((k) => k !== "servicios");
+// Interruptores de capas: los mismos en el panel de capas y en el tutorial, conectados al estado real del mapa.
+const ICONO_CAPA = { seg: "grafico", paradas: "bus" };
+function infoCapa(clave) {
+  if (clave === "seg") return S.seg?.st.error ? t("capaNoDisp") : t("capaDesc.seg");
+  if (clave === "paradas") return S.capas.paradas && S.mapa.getZoom() < 16 ? t("acercaParadas") : t("capaDesc.paradas");
+  const n = S.lugares.filter((p) => p.cat === "servicios" && p.sub === clave).length;
+  return n ? t("enMvd", { n: n.toLocaleString(S.lang) }) : t("capaSinDatos");
+}
+function estadoCapa(clave) { return clave === "seg" ? S.capas.seg : clave === "paradas" ? S.capas.paradas : !!S.capas.serv[clave]; }
+function htmlCapas(conIds = false) {
+  const fila = (clave, nombre, desc) => {
+    const on = estadoCapa(clave), sinDatos = !["seg", "paradas"].includes(clave) && !S.lugares.some((p) => p.cat === "servicios" && p.sub === clave);
+    const id = conIds ? { seg: "chkSeg", paradas: "chkParadas" }[clave] || "" : "";
+    return `<label class="capa-sw${sinDatos ? " sin-datos" : ""}" data-capa-fila="${clave}"><span class="ic c-servicios">${icono(ICONO_CAPA[clave] || clave)}</span>
+      <span class="txt"><b>${esc(nombre)}</b><small>${esc(desc)}</small><small class="info" aria-live="polite">${esc(infoCapa(clave))}</small></span>
+      <span class="estado">${esc(t(on ? "activada" : "desactivada"))}</span>
+      <input type="checkbox" role="switch" data-capa-sw="${clave}" ${id ? `id="${id}"` : ""} ${on ? "checked" : ""} ${sinDatos ? "disabled" : ""} aria-label="${esc(nombre)}"></label>`;
+  };
+  return fila("seg", t("capa.seg"), t("capaSub.seg")) +
+    SERV.map((k) => fila(k, t("capa." + k), t("capaSub." + k))).join("") +
+    fila("paradas", t("capa.paradas"), t("capaSub.paradas"));
+}
+function sincronizarCapas() {
+  document.querySelectorAll("[data-capa-fila]").forEach((el) => {
+    const k = el.dataset.capaFila, on = estadoCapa(k), inp = el.querySelector("input");
+    if (inp.checked !== on) inp.checked = on;
+    el.querySelector(".estado").textContent = t(on ? "activada" : "desactivada");
+    el.querySelector(".info").textContent = infoCapa(k);
+  });
+  const servOn = SERV.some((k) => S.capas.serv[k]), ch = document.querySelector('#chips [data-cat="servicios"]');
+  if (ch) ch.setAttribute("aria-pressed", String(servOn));
+}
+function aplicarCapa(clave, on, { desdeTutorial = false } = {}) {
+  if (clave === "seg") return setSeg(on, { abrirVista: on && !desdeTutorial });
+  if (clave === "paradas") {
+    S.capas.paradas = on; guardarCapas();
+    if (on && desdeTutorial && S.mapa.getZoom() < 16) S.mapa.flyTo(CENTRO, 16, { duration: 0.6 });   // las paradas se ven de cerca
+    actualizarParadas(); return sincronizarCapas();
+  }
+  S.capas.serv[clave] = on; guardarCapas(); refrescarMarcadores();
+  if (S.vista && ["lista", "cerca"].includes(S.vista.v)) render(S.vista, true);
+  sincronizarCapas();
+}
+function restablecerCapas() {
+  const ini = CAPAS_INICIALES;
+  S.filtros.cats = new Set();
+  S.capas.serv = { ...ini.serv }; S.capas.paradas = ini.paradas; guardarCapas();
+  refrescarMarcadores(); actualizarParadas(); pintarChips();
+  if (S.capas.seg !== ini.seg) setSeg(ini.seg); else sincronizarCapas();
+  aviso(t("capasRestablecidas"));
+}
+const POR_DEFECTO = TUR;
 const catsVisibles = () => (S.filtros.cats.has("__ninguna") ? new Set() : S.filtros.cats.size ? new Set(S.filtros.cats) : new Set(POR_DEFECTO));
 function cambiarCapa(k, on) {
   const v = catsVisibles(); on ? v.add(k) : v.delete(k);
@@ -139,17 +209,20 @@ function cambioFiltros() {
 }
 
 // ---------- panel (bottom sheet) ----------
-const ALTOS = { min: () => 148, medio: () => Math.round(window.innerHeight * 0.52), max: () => window.innerHeight - Math.ceil($("chips").getBoundingClientRect().bottom + 6) };
+const ALTOS = { min: () => 148, medio: () => Math.round(window.innerHeight * 0.46), max: () => window.innerHeight - Math.ceil($("chips").getBoundingClientRect().bottom + 6) };
 let estadoPanel = "medio";
+// con el panel muy alto (celular), los botones flotantes del mapa se esconden para no quedar debajo del buscador
+const marcarPanelAlto = (h) => document.documentElement.classList.toggle("panel-alto", window.innerWidth < 900 && h > window.innerHeight * 0.62);
 function panel(estado) {
   estadoPanel = estado;
   if (window.innerWidth >= 900) document.documentElement.style.setProperty("--panel-top", Math.ceil($("chips").getBoundingClientRect().bottom + 4) + "px");
-  document.documentElement.style.setProperty("--panel-alto", (window.innerWidth >= 900 ? 0 : ALTOS[estado]()) + "px");
+  const alto = window.innerWidth >= 900 ? 0 : ALTOS[estado]();
+  document.documentElement.style.setProperty("--panel-alto", alto + "px"); marcarPanelAlto(alto);
 }
 function initArrastre() {
   const asa = $("asa"), pn = $("panel"); let y0 = null, h0 = 0;
   asa.addEventListener("pointerdown", (e) => { y0 = e.clientY; h0 = pn.getBoundingClientRect().height; pn.classList.add("arrastrando"); asa.setPointerCapture(e.pointerId); });
-  asa.addEventListener("pointermove", (e) => { if (y0 == null) return; const h = Math.min(ALTOS.max(), Math.max(110, h0 + (y0 - e.clientY))); document.documentElement.style.setProperty("--panel-alto", h + "px"); });
+  asa.addEventListener("pointermove", (e) => { if (y0 == null) return; const h = Math.min(ALTOS.max(), Math.max(110, h0 + (y0 - e.clientY))); document.documentElement.style.setProperty("--panel-alto", h + "px"); marcarPanelAlto(h); });
   const fin = (e) => {
     if (y0 == null) return; pn.classList.remove("arrastrando");
     const h = pn.getBoundingClientRect().height, dy = y0 - e.clientY; y0 = null;
@@ -159,7 +232,7 @@ function initArrastre() {
   };
   asa.addEventListener("pointerup", fin); asa.addEventListener("pointercancel", fin);
   asa.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); panel(estadoPanel === "max" ? "min" : estadoPanel === "min" ? "medio" : "max"); } });
-  window.addEventListener("resize", debounce(() => panel(estadoPanel), 150));
+  window.addEventListener("resize", debounce(() => { panel(estadoPanel); const b = $("buscar"); if (b) b.placeholder = t(window.innerWidth < 430 ? "buscarCorto" : "buscar"); }, 150));
 }
 
 // ---------- navegación entre vistas ----------
@@ -521,8 +594,8 @@ async function pintarParadasCercaVos() {
   const gs = paradasCerca(S.pos[0], S.pos[1], 500, 4); if (gs.length) cont.innerHTML = htmlParadas(gs);
 }
 async function actualizarParadas() {
-  const on = $("chkParadas").checked, z = S.mapa.getZoom();
-  $("notaParadas").hidden = !(on && z < 16);
+  const on = S.capas.paradas, z = S.mapa.getZoom();
+  sincronizarCapas();
   if (!on || z < 16) { if (S.capaParadas) S.capaParadas.clearLayers(); return; }
   await cargarParadas();
   if (!S.capaParadas) S.capaParadas = L.layerGroup().addTo(S.mapa);
@@ -607,9 +680,9 @@ function generarRecorrido(f) {
 }
 
 // ---------- ubicación (opcional, solo en el dispositivo) ----------
-function pedirUbicacion(alObtener) {
-  if (!("geolocation" in navigator)) return aviso(t("ubicNoDisp"));
-  if (S.vigia != null) { if (S.pos) S.mapa.flyTo(S.pos, Math.max(S.mapa.getZoom(), 15)); return; }
+function pedirUbicacion(alObtener, alFallar) {
+  if (!("geolocation" in navigator)) { alFallar?.(); return aviso(t("ubicNoDisp")); }
+  if (S.vigia != null) { if (S.pos) { S.mapa.flyTo(S.pos, Math.max(S.mapa.getZoom(), 15)); alObtener?.(); } return; }
   let primera = true;
   S.vigia = navigator.geolocation.watchPosition((pos) => {
     S.pos = [pos.coords.latitude, pos.coords.longitude];
@@ -617,7 +690,7 @@ function pedirUbicacion(alObtener) {
     else S.marcaYo.setLatLng(S.pos);
     $("btnUbic").setAttribute("aria-pressed", "true");
     if (primera) { primera = false; if (LIMITES.contains(S.pos)) S.mapa.flyTo(S.pos, 15); alObtener?.(); if (["inicio", "cerca", "lugar", "ahora"].includes(S.vista?.v)) render(S.vista, true); }
-  }, () => { S.vigia = null; S.ahora.desde = "centro"; aviso(t("ubicDenegada"), 4000); if (S.vista?.v === "ahora") render(S.vista, true); }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 });
+  }, () => { S.vigia = null; S.ahora.desde = "centro"; aviso(t("ubicDenegada"), 4000); alFallar?.(); if (S.vista?.v === "ahora") render(S.vista, true); }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 });
 }
 
 // ---------- búsqueda ----------
@@ -668,10 +741,11 @@ function actualizarLeyendaSeg() {
   const l = $("leyendaSeg"); if (!S.seg) return;
   l.hidden = !S.seg.st.activa; if (S.seg.st.activa) l.innerHTML = S.seg.leyendaHTML(true);
 }
-function toggleSeg(on) {
-  $("chkSeg").checked = on;
-  S.seg.activar(on).then(actualizarLeyendaSeg); actualizarLeyendaSeg();
-  if (on) {
+function setSeg(on, { abrirVista = false } = {}) {
+  S.capas.seg = on; guardarCapas();
+  const chk = $("chkSeg"); if (chk) chk.checked = on;
+  S.seg.activar(on).then(() => { actualizarLeyendaSeg(); sincronizarCapas(); }); actualizarLeyendaSeg(); sincronizarCapas();
+  if (on && abrirVista) {
     if (S.vista?.v !== "seguridad") abrir({ v: "seguridad" });
     $("panelCapas").hidden = true;
     if (window.innerWidth < 900) panel("min");   // en el celular el panel queda bajo para ver el mapa; se desliza para ver los filtros
@@ -679,8 +753,9 @@ function toggleSeg(on) {
     const abajo = window.innerWidth < 900 ? (parseInt(getComputedStyle(document.documentElement).getPropertyValue("--panel-alto")) || 150) : 0;
     S.mapa.fitBounds([[-34.93, -56.30], [-34.79, -56.05]], { paddingTopLeft: [10, window.innerWidth < 900 ? 170 : 120], paddingBottomRight: [10, abajo + 10], maxZoom: 13, animate: false });
   }
-  else { if (S.ocultarLugares) { S.ocultarLugares = false; S.mapa.addLayer(S.cluster); } if (S.vista?.v === "seguridad") render(S.vista, true); }
+  if (!on) { if (S.ocultarLugares) { S.ocultarLugares = false; S.mapa.addLayer(S.cluster); } if (S.vista?.v === "seguridad") render(S.vista, true); }
 }
+const toggleSeg = (on) => setSeg(on, { abrirVista: on });
 
 // ---------- acciones (delegación de eventos) ----------
 async function compartir(p) {
@@ -693,6 +768,7 @@ function initEventos() {
     const el = e.target.closest("[data-lugar],[data-accion],[data-ir],[data-rec],[data-barrio],[data-cat],[data-acc],[data-radio],[data-orden],[data-modo],[data-form],[data-seg],[data-corden],[data-ahora]");
     if (!el || el.matches("input")) return;
     const ds = el.dataset;
+    if (ds.cat === "servicios") { const on = !SERV.some((k) => S.capas.serv[k]); SERV.forEach((k) => { S.capas.serv[k] = on; }); guardarCapas(); refrescarMarcadores(); pintarChips(); sincronizarCapas(); if (["lista", "cerca"].includes(S.vista?.v)) render(S.vista, true); return; }
     if (ds.cat) { S.filtros.cats.delete("__ninguna"); S.filtros.cats.has(ds.cat) ? S.filtros.cats.delete(ds.cat) : S.filtros.cats.add(ds.cat); return cambioFiltros(); }
     if (ds.acc) { S.filtros.acc = !S.filtros.acc; return cambioFiltros(); }
     if (ds.seg && S.seg.click(ds)) return;
@@ -744,6 +820,8 @@ function initEventos() {
       case "verBarrio": S.filtros.barrio = Number(ds.cod); refrescarMarcadores(); { const b = S.datosSeg.barrios[ds.cod]; S.mapa.flyTo(b.etiqueta, 15); } return abrir({ v: "lista" });
       case "segBarrio": return abrir({ v: "segzona", tipo: "barrio", cod: String(ds.cod) });   // no activa la capa: es información complementaria
       case "segEnMapa": toggleSeg(true); return;
+      case "restablecerCapas": return restablecerCapas();
+      case "tutorial": return abrirTutorial();
     }
   });
   document.body.addEventListener("change", (e) => {
@@ -752,11 +830,10 @@ function initEventos() {
     if (a === "toggleSeg") { toggleSeg(e.target.checked); render(S.vista, true); }
     if (e.target.dataset?.segsel && S.seg.cambio(e.target)) return;
     if (e.target.dataset?.capa) return cambiarCapa(e.target.dataset.capa, e.target.checked);
+    if (e.target.dataset?.capaSw) return aplicarCapa(e.target.dataset.capaSw, e.target.checked, { desdeTutorial: !!e.target.closest(".tutorial") });
     if (a === "verLugares") { S.ocultarLugares = !e.target.checked; if (S.ocultarLugares) S.mapa.removeLayer(S.cluster); else S.mapa.addLayer(S.cluster); }
     if (a === "soloAbiertos") { S.ahora.abiertos = e.target.checked; render({ v: "ahora" }, true); }
   });
-  $("chkSeg").addEventListener("change", (e) => toggleSeg(e.target.checked));
-  $("chkParadas").addEventListener("change", actualizarParadas);
   $("btnUbic").addEventListener("click", () => { if (S.vigia == null && !S.pos) abrir({ v: "cerca" }); else pedirUbicacion(); });
   $("btnCapas").addEventListener("click", () => { const p = $("panelCapas"); p.hidden = !p.hidden; $("btnCapas").setAttribute("aria-expanded", String(!p.hidden)); });
   $("btnFavoritos").addEventListener("click", () => abrir({ v: "favoritos" }));
@@ -765,7 +842,7 @@ function initEventos() {
   const cerrarMenu = () => { menu.hidden = true; velo.hidden = true; $("btnMenu").setAttribute("aria-expanded", "false"); };
   $("btnMenu").addEventListener("click", () => { menu.hidden = false; velo.hidden = false; $("btnMenu").setAttribute("aria-expanded", "true"); menu.querySelector("a")?.focus(); });
   $("cerrarMenu").addEventListener("click", cerrarMenu); velo.addEventListener("click", cerrarMenu);
-  menu.addEventListener("click", (e) => { if (e.target.closest("a[href^='#']")) cerrarMenu(); });
+  menu.addEventListener("click", (e) => { if (e.target.closest("a[href^='#'], .menu-tutorial")) cerrarMenu(); });
   const mi = $("menuIdioma");
   $("btnIdioma").addEventListener("click", (e) => { e.stopPropagation(); mi.hidden = !mi.hidden; $("btnIdioma").setAttribute("aria-expanded", String(!mi.hidden)); });
   mi.addEventListener("click", (e) => { const b = e.target.closest("[data-lang]"); if (!b) return; S.lang = b.dataset.lang; almacen.guardar("idioma", S.lang); mi.hidden = true; construirIndice(); aplicarIdioma(); });
@@ -774,6 +851,12 @@ function initEventos() {
   window.addEventListener("hashchange", () => irAHash());
   window.addEventListener("online", () => aviso("✓", 1200));
   window.addEventListener("offline", () => aviso(t("offline"), 4000));
+}
+// El tutorial se carga solo cuando se usa, para no hacer más pesada la carga inicial del mapa.
+async function abrirTutorial() {
+  const m = await import("./tutorial.js");
+  m.abrir({ lang: S.lang, htmlCapas: () => htmlCapas(false), alCerrar: (estado) => { almacen.guardar("tutorial", estado); },
+    pedirUbicacion: (ok, mal) => pedirUbicacion(ok, mal), tienePos: () => !!S.pos, panelMin: () => window.innerWidth < 900 && panel("min"), icono });
 }
 function contadorFavs() { const c = $("favCont"); c.textContent = S.favs.size; c.hidden = !S.favs.size; }
 function irAHash() {
@@ -805,9 +888,12 @@ async function iniciar() {
   }
   S.seg = crearSeguridad({ mapa: S.mapa, geoBarrios: S.geo, lang: S.lang, alAbrirZona: (tipo, cod) => abrir({ v: "segzona", tipo, cod }),
     alCambiar: () => { actualizarLeyendaSeg(); if (["seguridad", "segzona", "segcomparar", "segmetodo"].includes(S.vista?.v)) render(S.vista, true); } });
-  construirIndice(); initBuscador(); refrescarMarcadores();
+  construirIndice(); initBuscador(); refrescarMarcadores(); pintarChips();
+  if (S.capas.seg) setSeg(true);   // configuración inicial: Denuncias activada (o lo que la persona haya guardado)
+  if (S.capas.paradas) actualizarParadas();
   render({ v: "inicio" });
   if (location.hash) irAHash();
+  else if (!almacen.leer("tutorial")) abrirTutorial();   // primera visita (si llega por un enlace compartido no se le tapa el contenido)
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 iniciar();
