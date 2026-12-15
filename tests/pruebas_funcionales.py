@@ -121,7 +121,7 @@ with sync_playwright() as p:
     pg.locator('[data-accion="toggleSeg"]').check(); pg.wait_for_timeout(800)
     ok("se puede activar la capa de seguridad (leyenda y barrios)", pg.locator("#leyendaSeg").is_visible() and pg.locator(".leaflet-seguridad-pane path").count() >= 60)
     t = pg.locator("#panelCuerpo").inner_text()
-    ok("seguridad: período, fuente y limitaciones; sin 'seguro'/'peligroso'", "2024" in t and "Ministerio del Interior" in t and "No todo se denuncia" in t and not re.search(r"\b(peligros[oa]s?|insegur[oa])\b", t, re.I))
+    ok("seguridad: período, fuente y aviso; sin 'seguro'/'peligroso'", "2026" in t and "Ministerio del Interior" in t and "No representa todos los delitos" in t and not re.search(r"\b(peligros[oa]s?|insegur[oa]s?|segur[oa]s?)\b", t.replace("Información de seguridad", ""), re.I))
     pg.screenshot(path=f"{CAP}/f_seguridad.png")
 
     # 11. Accesibilidad

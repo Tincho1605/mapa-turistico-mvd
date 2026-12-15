@@ -1,0 +1,504 @@
+{
+ "barrios": {
+  "1": {
+   "nombre": "Ciudad Vieja",
+   "clave": "CIUDAD VIEJA",
+   "km2": 2.297,
+   "pob2023": 13353
+  },
+  "2": {
+   "nombre": "Centro",
+   "clave": "CENTRO",
+   "km2": 1.295,
+   "pob2023": 22801
+  },
+  "3": {
+   "nombre": "Barrio Sur",
+   "clave": "BARRIO SUR",
+   "km2": 0.727,
+   "pob2023": 13579
+  },
+  "4": {
+   "nombre": "Cordón",
+   "clave": "CORDON",
+   "km2": 2.278,
+   "pob2023": 43673
+  },
+  "5": {
+   "nombre": "Palermo",
+   "clave": "PALERMO",
+   "km2": 0.832,
+   "pob2023": 12412
+  },
+  "6": {
+   "nombre": "Parque Rodó",
+   "clave": "PARQUE RODO",
+   "km2": 0.779,
+   "pob2023": 12638
+  },
+  "7": {
+   "nombre": "Punta Carretas",
+   "clave": "PUNTA CARRETAS",
+   "km2": 2.818,
+   "pob2023": 24256
+  },
+  "9": {
+   "nombre": "Buceo",
+   "clave": "BUCEO",
+   "km2": 4.164,
+   "pob2023": 35552
+  },
+  "10": {
+   "nombre": "Pque. Batlle, V. Dolores",
+   "clave": "PQUE. BATLLE, V. DOLORES",
+   "km2": 3.371,
+   "pob2023": 28927
+  },
+  "11": {
+   "nombre": "Malvín",
+   "clave": "MALVIN",
+   "km2": 3.502,
+   "pob2023": 28601
+  },
+  "12": {
+   "nombre": "Malvín Norte",
+   "clave": "MALVIN NORTE",
+   "km2": 1.73,
+   "pob2023": 17367
+  },
+  "13": {
+   "nombre": "Punta Gorda",
+   "clave": "PUNTA GORDA",
+   "km2": 3.81,
+   "pob2023": 13425
+  },
+  "14": {
+   "nombre": "Carrasco",
+   "clave": "CARRASCO",
+   "km2": 6.262,
+   "pob2023": 14567
+  },
+  "15": {
+   "nombre": "Carrasco Norte",
+   "clave": "CARRASCO NORTE",
+   "km2": 4.717,
+   "pob2023": 12944
+  },
+  "16": {
+   "nombre": "Bañados de Carrasco",
+   "clave": "BAÑADOS DE CARRASCO",
+   "km2": 8.697,
+   "pob2023": 15171
+  },
+  "17": {
+   "nombre": "Maroñas, Parque Guaraní",
+   "clave": "MAROÑAS, PARQUE GUARANI",
+   "km2": 3.12,
+   "pob2023": 20449
+  },
+  "18": {
+   "nombre": "Flor de Maroñas",
+   "clave": "FLOR DE MAROÑAS",
+   "km2": 2.692,
+   "pob2023": 16816
+  },
+  "19": {
+   "nombre": "Las Canteras",
+   "clave": "LAS CANTERAS",
+   "km2": 4.738,
+   "pob2023": 21451
+  },
+  "20": {
+   "nombre": "Pta. Rieles, Bella Italia",
+   "clave": "PTA. RIELES, BELLA ITALIA",
+   "km2": 4.728,
+   "pob2023": 24570
+  },
+  "21": {
+   "nombre": "Jardines del Hipódromo",
+   "clave": "JARDINES DEL HIPODROMO",
+   "km2": 3.855,
+   "pob2023": 20171
+  },
+  "22": {
+   "nombre": "Ituzaingó",
+   "clave": "ITUZAINGO",
+   "km2": 1.971,
+   "pob2023": 12430
+  },
+  "23": {
+   "nombre": "Unión",
+   "clave": "UNION",
+   "km2": 3.999,
+   "pob2023": 36731
+  },
+  "24": {
+   "nombre": "Villa Española",
+   "clave": "VILLA ESPAÑOLA",
+   "km2": 2.603,
+   "pob2023": 20768
+  },
+  "25": {
+   "nombre": "Mercado Modelo, Bolívar",
+   "clave": "MERCADO MODELO, BOLIVAR",
+   "km2": 2.373,
+   "pob2023": 15135
+  },
+  "26": {
+   "nombre": "Castro, P. Castellanos",
+   "clave": "CASTRO, P. CASTELLANOS",
+   "km2": 1.976,
+   "pob2023": 13066
+  },
+  "27": {
+   "nombre": "Cerrito",
+   "clave": "CERRITO",
+   "km2": 1.933,
+   "pob2023": 15810
+  },
+  "28": {
+   "nombre": "Las Acacias",
+   "clave": "LAS ACACIAS",
+   "km2": 2.837,
+   "pob2023": 20033
+  },
+  "29": {
+   "nombre": "Aires Puros",
+   "clave": "AIRES PUROS",
+   "km2": 2.111,
+   "pob2023": 16648
+  },
+  "30": {
+   "nombre": "Casavalle",
+   "clave": "CASAVALLE",
+   "km2": 5.738,
+   "pob2023": 32459
+  },
+  "31": {
+   "nombre": "Piedras Blancas",
+   "clave": "PIEDRAS BLANCAS",
+   "km2": 3.481,
+   "pob2023": 21819
+  },
+  "32": {
+   "nombre": "Manga, Toledo Chico",
+   "clave": "MANGA, TOLEDO CHICO",
+   "km2": 9.418,
+   "pob2023": 29738
+  },
+  "33": {
+   "nombre": "Paso de las Duranas",
+   "clave": "PASO DE LAS DURANAS",
+   "km2": 2.018,
+   "pob2023": 11989
+  },
+  "34": {
+   "nombre": "Peñarol, Lavalleja",
+   "clave": "PEÑAROL, LAVALLEJA",
+   "km2": 8.895,
+   "pob2023": 32701
+  },
+  "35": {
+   "nombre": "Cerro",
+   "clave": "CERRO",
+   "km2": 4.525,
+   "pob2023": 26408
+  },
+  "36": {
+   "nombre": "Casabó, Pajas Blancas",
+   "clave": "CASABO, PAJAS BLANCAS",
+   "km2": 10.518,
+   "pob2023": 30595
+  },
+  "37": {
+   "nombre": "La Paloma, Tomkinson",
+   "clave": "LA PALOMA, TOMKINSON",
+   "km2": 8.922,
+   "pob2023": 41907
+  },
+  "39": {
+   "nombre": "Prado, Nueva Savona",
+   "clave": "PRADO, NUEVA SAVONA",
+   "km2": 3.909,
+   "pob2023": 18917
+  },
+  "40": {
+   "nombre": "Capurro, Bella Vista",
+   "clave": "CAPURRO, BELLA VISTA",
+   "km2": 2.813,
+   "pob2023": 16020
+  },
+  "41": {
+   "nombre": "Aguada",
+   "clave": "AGUADA",
+   "km2": 2.08,
+   "pob2023": 18697
+  },
+  "42": {
+   "nombre": "Reducto",
+   "clave": "REDUCTO",
+   "km2": 1.293,
+   "pob2023": 13004
+  },
+  "43": {
+   "nombre": "Atahualpa",
+   "clave": "ATAHUALPA",
+   "km2": 0.948,
+   "pob2023": 7746
+  },
+  "44": {
+   "nombre": "Jacinto Vera",
+   "clave": "JACINTO VERA",
+   "km2": 0.846,
+   "pob2023": 8054
+  },
+  "45": {
+   "nombre": "La Figurita",
+   "clave": "LA FIGURITA",
+   "km2": 0.886,
+   "pob2023": 9756
+  },
+  "46": {
+   "nombre": "Larrañaga",
+   "clave": "LARRAÑAGA",
+   "km2": 1.604,
+   "pob2023": 18304
+  },
+  "47": {
+   "nombre": "La Blanqueada",
+   "clave": "LA BLANQUEADA",
+   "km2": 0.786,
+   "pob2023": 9453
+  },
+  "48": {
+   "nombre": "Villa Muñoz, Retiro",
+   "clave": "VILLA MUÑOZ, RETIRO",
+   "km2": 1.091,
+   "pob2023": 12690
+  },
+  "49": {
+   "nombre": "La Comercial",
+   "clave": "LA COMERCIAL",
+   "km2": 0.829,
+   "pob2023": 10959
+  },
+  "50": {
+   "nombre": "Tres Cruces",
+   "clave": "TRES CRUCES",
+   "km2": 0.953,
+   "pob2023": 16393
+  },
+  "51": {
+   "nombre": "Brazo Oriental",
+   "clave": "BRAZO ORIENTAL",
+   "km2": 1.872,
+   "pob2023": 15940
+  },
+  "52": {
+   "nombre": "Sayago",
+   "clave": "SAYAGO",
+   "km2": 2.616,
+   "pob2023": 13543
+  },
+  "53": {
+   "nombre": "Conciliación",
+   "clave": "CONCILIACION",
+   "km2": 5.068,
+   "pob2023": 20046
+  },
+  "55": {
+   "nombre": "Nuevo París",
+   "clave": "NUEVO PARIS",
+   "km2": 6.79,
+   "pob2023": 30481
+  },
+  "56": {
+   "nombre": "Tres Ombúes, Victoria",
+   "clave": "TRES OMBUES, VICTORIA",
+   "km2": 2.779,
+   "pob2023": 18869
+  },
+  "57": {
+   "nombre": "Paso de la Arena",
+   "clave": "PASO DE LA ARENA",
+   "km2": 15.927,
+   "pob2023": 26434
+  },
+  "58": {
+   "nombre": "Colón Sureste, Abayubá",
+   "clave": "COLON SURESTE, ABAYUBA",
+   "km2": 4.106,
+   "pob2023": 15938
+  },
+  "59": {
+   "nombre": "Colón Centro y Noroeste",
+   "clave": "COLON CENTRO Y NOROESTE",
+   "km2": 5.745,
+   "pob2023": 30308
+  },
+  "60": {
+   "nombre": "Lezica, Melilla",
+   "clave": "LEZICA, MELILLA",
+   "km2": 5.738,
+   "pob2023": 17360
+  },
+  "61": {
+   "nombre": "Villa García, Manga Rur.",
+   "clave": "VILLA GARCIA, MANGA RURAL",
+   "km2": 16.484,
+   "pob2023": 35191
+  },
+  "62": {
+   "nombre": "Manga",
+   "clave": "MANGA",
+   "km2": 5.379,
+   "pob2023": 19888
+  },
+  "8": {
+   "nombre": "Pocitos",
+   "clave": "POCITOS",
+   "km2": 3.135,
+   "pob2023": 68108
+  },
+  "54": {
+   "nombre": "Belvedere",
+   "clave": "BELVEDERE",
+   "km2": 3.204,
+   "pob2023": 20258
+  },
+  "38": {
+   "nombre": "La Teja",
+   "clave": "LA TEJA",
+   "km2": 3.272,
+   "pob2023": 18045
+  }
+ },
+ "seccionales": {
+  "1": {
+   "nombre": "Seccional 1",
+   "comisaria": "Veinticinco De Mayo",
+   "km2": 1.32
+  },
+  "10": {
+   "nombre": "Seccional 10",
+   "comisaria": "Gabriel Pereira",
+   "km2": 4.24
+  },
+  "11": {
+   "nombre": "Seccional 11",
+   "comisaria": "Velsen",
+   "km2": 5.5
+  },
+  "12": {
+   "nombre": "Seccional 12",
+   "comisaria": "Avenida Millan",
+   "km2": 10.06
+  },
+  "13": {
+   "nombre": "Seccional 13",
+   "comisaria": "Boulevard General Artigas Y Cufre",
+   "km2": 8.57
+  },
+  "14": {
+   "nombre": "Seccional 14",
+   "comisaria": "Avenida Italia",
+   "km2": 22.59
+  },
+  "15": {
+   "nombre": "Seccional 15",
+   "comisaria": "Avenida Ocho De Octubre",
+   "km2": 6.59
+  },
+  "16": {
+   "nombre": "Seccional 16",
+   "comisaria": "Carreras Nacionales",
+   "km2": 12.03
+  },
+  "17": {
+   "nombre": "Seccional 17",
+   "comisaria": "Aparicio Saravia S/N Entre Burgues Y Martirine",
+   "km2": 41.15
+  },
+  "18": {
+   "nombre": "Seccional 18",
+   "comisaria": "Giannino Castiglioni 7509 (Camino Maldonado Km 16)",
+   "km2": 64.28
+  },
+  "19": {
+   "nombre": "Seccional 19",
+   "comisaria": "Avenida Doctor Carlos Maria Ramirez",
+   "km2": 21.22
+  },
+  "2": {
+   "nombre": "Seccional 2",
+   "comisaria": "Zelmar Michelini",
+   "km2": 1.74
+  },
+  "20": {
+   "nombre": "Seccional 20",
+   "comisaria": "Avenida Luis Batlle Berres &Amp; Laguarda",
+   "km2": 41.57
+  },
+  "21": {
+   "nombre": "Seccional 21",
+   "comisaria": "Alberico Passadore",
+   "km2": 62.67
+  },
+  "22": {
+   "nombre": "Seccional 22",
+   "comisaria": "Camino Melilla",
+   "km2": 85.84
+  },
+  "23": {
+   "nombre": "Seccional 23",
+   "comisaria": "Avenida Luis Batlle Berres",
+   "km2": 49.81
+  },
+  "24": {
+   "nombre": "Seccional 24",
+   "comisaria": "Prusia",
+   "km2": 29.38
+  },
+  "25": {
+   "nombre": "Seccional 25",
+   "comisaria": "Susana Pintos S/N Esquina Camino Maldonado",
+   "km2": 14.19
+  },
+  "3": {
+   "nombre": "Seccional 3",
+   "comisaria": "Paysandu",
+   "km2": 2.22
+  },
+  "4": {
+   "nombre": "Seccional 4",
+   "comisaria": "Miguelete",
+   "km2": 3.58
+  },
+  "5": {
+   "nombre": "Seccional 5",
+   "comisaria": "Joaquin De Salterain",
+   "km2": 3.22
+  },
+  "6": {
+   "nombre": "Seccional 6",
+   "comisaria": "Agraciada",
+   "km2": 4.09
+  },
+  "7": {
+   "nombre": "Seccional 7",
+   "comisaria": "Felix Olmedo",
+   "km2": 5.48
+  },
+  "8": {
+   "nombre": "Seccional 8",
+   "comisaria": "Avenida Millan",
+   "km2": 11.31
+  },
+  "9": {
+   "nombre": "Seccional 9",
+   "comisaria": "Estadio Centenario",
+   "km2": 6.2
+  }
+ },
+ "_nota": "Generado por seguridad_preparar.py desde INE (barrios 2011, Censo 2023) y Ministerio del Interior (seccionales). Permite actualizar solo con los CSV."
+}

@@ -13,7 +13,7 @@ Se usa desde el navegador del celular, sin instalar nada ni registrarse, y se pu
 - **Cerca de vos:** ubicación opcional, solo en el dispositivo, con radios de 500 m, 1, 3 y 5 km.
 - **Barrios:** fichas con descripción (14 barrios prioritarios), lugares, espacios verdes, gastronomía y recorridos.
 - **Playas:** último muestreo oficial de la Intendencia y enlace al estado oficial.
-- **Información de seguridad**, capa opcional y apagada al entrar: denuncias históricas por barrio y franja (la metodología del piloto), comisarías, hospitales públicos y 911.
+- **Información de seguridad**, capa opcional y apagada al entrar: mapa de denuncias del Ministerio del Interior por barrio (homicidios por seccional), con filtros de delito, período, horario y día; ficha estadística por zona, comparación de barrios, comisarías, hospitales públicos y 911.
 - **Favoritos** guardados en el navegador, **enlaces para compartir** (`#l=<id>`) y funcionamiento sin conexión para lo ya cargado.
 
 ## Estructura
@@ -67,75 +67,33 @@ Los shapefiles de la IM se bajan en dos pasos: primero `generar_zip2.php?nom_tab
 
 ## Cómo actualizar la información de seguridad (cada trimestre)
 
+El Ministerio del Interior publica los delitos denunciados cada tres meses. La metodología completa está en [METODOLOGIA_SEGURIDAD.md](METODOLOGIA_SEGURIDAD.md).
 
-El Ministerio del Interior actualiza las denuncias cada tres meses, más o menos. Para actualizar la app:
+**Automático:** la tarea programada `.github/workflows/actualizar-seguridad.yml` revisa el catálogo cada lunes. Si hay una publicación nueva, baja los dos CSV, rehace las tablas, las verifica contra el CSV y abre un *pull request*. No publica nada: hay que revisar el preview y aprobarlo.
 
-### 1. Preparar Python (solo la primera vez)
-
-```bash
-pip install -r requirements.txt
-```
-
-### 2. Bajar los archivos oficiales
-
-Guardalos en una carpeta `datos_raw/` (no se sube al repositorio):
-
-| Archivo | De dónde |
-| --- | --- |
-| `otros-delitos-2.csv` | [Delitos denunciados en el Uruguay](https://catalogodatos.gub.uy/dataset/999f2edc-5ef5-4d41-bed7-824a5635ea8d) – archivo de denuncias |
-| `homicidios_dolosos_consumados.csv` | Mismo conjunto de datos – archivo de homicidios |
-| `seccionalespoliciales-kml.kml` | [Seccionales policiales](https://catalogodatos.gub.uy/dataset/0d3f05e1-f5b9-45aa-9a3c-5dde755e9fee) |
-| `comisarias.kml` | [Comisarías](https://catalogodatos.gub.uy/dataset/b4fc162d-26cd-443f-b596-8c7a897e4bba) |
-| `unidades_asistenciales_AAAA-MM-DD.csv` | [Unidades asistenciales de ASSE](https://catalogodatos.gub.uy/dataset/221eb86a-e895-4eec-8e88-b01e36ca7c13) |
-| `Cuadro_15_CAR_2023.xlsx` | INE, Censo 2023, población por barrio |
-| `ine_barrios_mvd_nbi85.shp` y `ine_loc11_pg.shp` (con sus archivos .dbf, .shx) | INE, [mapas vectoriales 2011](https://www.gub.uy/instituto-nacional-estadistica/datos-y-estadisticas/estadisticas/mapas-vectoriales-ano-2011) |
-
-Los mapas del INE, el censo, las seccionales y las comisarías casi no cambian: alcanza con bajarlos una vez.
-
-### 3. Correr los scripts, en este orden
+**A mano** (mismo proceso):
 
 ```bash
-python3 scripts/procesar_datos.py --csv datos_raw/otros-delitos-2.csv \
-  --shp datos_raw/ine_barrios_mvd_nbi85.shp --loc datos_raw/ine_loc11_pg.shp --out app/data
-
-python3 scripts/homicidios_barrio.py datos_raw/seccionalespoliciales-kml.kml \
-  datos_raw/homicidios_dolosos_consumados.csv app/data/barrios.geojson \
-  datos_raw/ine_loc11_pg.shp datos_raw/Cuadro_15_CAR_2023.xlsx app/data/datos.json
-
-python3 scripts/servicios.py --comisarias datos_raw/comisarias.kml \
-  --asse datos_raw/unidades_asistenciales_AAAA-MM-DD.csv --out app/data/servicios.json
+pip install pandas numpy
+python3 scripts/actualizar_seguridad.py --datos datos/seguridad          # sale con 3 si no hay nada nuevo
+bash tests/correr_todo.sh
 ```
 
-`procesar_datos.py` toma solo los **últimos 24 meses completos** que traiga el CSV. Si algún barrio del CSV no coincide con el mapa, se detiene y avisa.
+`actualizar_seguridad.py` usa `curado/seguridad_base.json` (códigos, superficie urbanizada y población de los barrios; seccionales), así que solo necesita los dos CSV. Si la descarga queda incompleta o los datos terminan antes que los publicados, se detiene sin cambiar nada.
 
-### 4. Verificar
+Para rehacer también la base geográfica (si cambian los límites del INE, la población o las seccionales):
 
 ```bash
-python3 scripts/verificar_totales.py datos_raw/otros-delitos-2.csv app/data/datos.json
+python3 scripts/seguridad_preparar.py --delitos otros-delitos-2.csv --homicidios homicidios_dolosos_consumados.csv \
+  --seccionales seccionales.kml --ine ine2011/ --poblacion pob_barrios_2023.xlsx --version-delitos AAAA-MM-DD --version-homicidios AAAA-MM-DD
+python3 scripts/seguridad_verificar.py otros-delitos-2.csv homicidios_dolosos_consumados.csv   # recuento independiente
 ```
-
-Este script vuelve a contar 5 barrios directo del CSV, con otro método, y los compara con la app. Tiene que terminar en `RESULTADO: todo coincide`. Ojo: tiene el período escrito adentro (octubre 2024 a setiembre 2026), así que al actualizar hay que cambiar esas fechas.
-
-### 5. Publicar
-
-```bash
-git add app/data
-git commit -m "Datos actualizados al <mes y año>"
-git push
-```
-
-Render publica la versión nueva solo, en uno o dos minutos.
 
 ## Qué se puede cambiar fácil
 
-En `scripts/procesar_datos.py`, al principio:
-
-- `RAPINA_INCLUIDAS`, `HURTO_CON_HORA`, `HURTO_SIN_HORA`: qué tipos de denuncia entran.
-- `INCLUIR_TENTATIVAS`: contar o no los intentos.
-- `MIN_CASOS`: debajo de esto el barrio se muestra en gris (hoy 20 en 24 meses).
-- `FRANJAS` y `CORTES_POR_FRANJA`: horas de cada franja, y si cada una tiene sus propios cortes.
-
-Textos e idiomas: `app/js/i18n.js` (interfaz) y `app/js/i18n_seguridad.js` (capa de seguridad).
+- Franjas horarias y meses guardados: al principio de `scripts/seguridad_preparar.py` (`FRANJAS`, `MESES`).
+- Mínimo de casos para colorear una zona y períodos del menú: al principio de `app/js/seguridad.js` (`MIN`, `PRESETS`).
+- Textos e idiomas: `app/js/i18n.js` (interfaz) y `app/js/i18n_seguridad.js` (capa de seguridad).
 
 ## Fuentes y licencias
 

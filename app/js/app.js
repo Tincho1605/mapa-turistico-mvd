@@ -4,7 +4,7 @@ import { TXT, PAGINAS } from "./i18n.js";
 import { $, esc, fmt, urlSegura, telSeguro, distancia, normalizar, almacen, debounce, gmapsLugar, gmapsRuta, COMO_IR, PLAYAS_OFICIAL, icono, iconoLugar, CATS, abiertoAhora } from "./util.js";
 import { crearSeguridad } from "./seguridad.js";
 
-const LIMITES = L.latLngBounds([-34.97, -56.46], [-34.68, -55.98]);
+const LIMITES = L.latLngBounds([-35.12, -56.46], [-34.68, -55.98]);   // incluye parte del Río de la Plata para poder ver la ciudad encima del panel
 const CENTRO = [-34.9065, -56.1998]; // Plaza Independencia
 const S = {
   lang: "es", lugares: [], porId: new Map(), geo: null, datosSeg: null, barriosInfo: {}, recorridos: [], paradas: null, metaLugares: null,
@@ -122,6 +122,16 @@ function pintarChips() {
   const c = $("chips"); requestAnimationFrame(() => panel(estadoPanel));
   c.innerHTML = CATS.map((k) => `<button type="button" class="chip c-${k}" data-cat="${k}" aria-pressed="${S.filtros.cats.has(k)}">${icono(k)}${esc(t("catCorta." + k))}</button>`).join("") +
     `<button type="button" class="chip c-acc" data-acc="1" aria-pressed="${S.filtros.acc}">${icono("silla")}${esc(t("accesibles"))}</button>`;
+  // las mismas categorías como capas (casillas) en el panel de capas
+  const vis = catsVisibles();
+  $("capasCats").innerHTML = CATS.map((k) => `<label class="interruptor c-${k}"><input type="checkbox" data-capa="${k}" ${vis.has(k) ? "checked" : ""}><span>${icono(k)}${esc(t("cat." + k))}</span></label>`).join("");
+}
+const POR_DEFECTO = CATS.filter((k) => k !== "servicios");
+const catsVisibles = () => (S.filtros.cats.has("__ninguna") ? new Set() : S.filtros.cats.size ? new Set(S.filtros.cats) : new Set(POR_DEFECTO));
+function cambiarCapa(k, on) {
+  const v = catsVisibles(); on ? v.add(k) : v.delete(k);
+  S.filtros.cats = !v.size ? new Set(["__ninguna"]) : (v.size === POR_DEFECTO.length && POR_DEFECTO.every((x) => v.has(x))) ? new Set() : v;
+  cambioFiltros();
 }
 function cambioFiltros() {
   pintarChips(); refrescarMarcadores();
@@ -161,7 +171,7 @@ function abrir(vista, { reemplazar = false } = {}) {
 function volver() { const v = S.pila.pop() || { v: "inicio" }; render(v); history.replaceState(null, "", hashDe(v) || location.pathname); }
 function hashDe(v) {
   return { lugar: "#l=" + v.id, recorrido: "#r=" + v.id, barrio: "#b=" + v.cod, inicio: "", favoritos: "#favoritos", mirec: "#mi-recorrido" }[v.v] ??
-    (["recorridos", "barrios", "playas", "seguridad", "accesibilidad", "fuentes", "privacidad", "creditos", "info", "cerca", "arma", "ahora"].includes(v.v) ? "#" + v.v : null);
+    (["recorridos", "barrios", "playas", "seguridad", "accesibilidad", "fuentes", "privacidad", "creditos", "info", "cerca", "arma", "ahora", "segcomparar", "segmetodo"].includes(v.v) ? "#" + v.v : null);
 }
 function render(vista, silencioso = false) {
   S.vista = vista;
@@ -240,7 +250,7 @@ const VISTAS = {
   lista(v) {
     let ls = v.ids ? v.ids.map((i) => S.porId.get(i)).filter(Boolean) : filtrados();
     if (S.pos) ls.sort((a, b) => distA(a) - distA(b)); else ls.sort((a, b) => (b.destacado ? 1 : 0) - (a.destacado ? 1 : 0) || (b.foto ? 1 : 0) - (a.foto ? 1 : 0));
-    const titulo = v.titulo || (S.filtros.barrio != null ? nombreBarrio(S.filtros.barrio) : S.filtros.cats.size === 1 ? t("cat." + [...S.filtros.cats][0]) : t("explorar"));
+    const titulo = v.titulo || (S.filtros.barrio != null ? nombreBarrio(S.filtros.barrio) : S.filtros.cats.size === 1 && !S.filtros.cats.has("__ninguna") ? t("cat." + [...S.filtros.cats][0]) : t("explorar"));
     const extra = S.filtros.barrio != null || S.filtros.cats.size || S.filtros.acc ? `<button class="btn sec" type="button" data-accion="limpiarFiltros">${esc(t("limpiar"))}</button>` : "";
     return cab(titulo) + `<p class="contador-res">${esc(t("resultados", { n: ls.length }))} ${extra}</p>` +
       (ls.length ? `<ul class="lista">${ls.slice(0, 150).map(fila).join("")}</ul>` : vacio(v.q ? t("sinResultadosBusq", { q: v.q }) : t("sinResultados")));
@@ -340,7 +350,6 @@ const VISTAS = {
       <div class="btn-fila"><button class="btn" type="button" data-accion="verBarrio" data-cod="${esc(v.cod)}">${esc(t("verLugares", { n: aqui.filter((p) => p.cat !== "servicios").length }))}</button>
       <button class="btn sec" type="button" data-accion="segBarrio" data-cod="${esc(v.cod)}">${esc(t("infoSegBarrio"))}</button></div>`;
   },
-  segbarrio(v) { const b = S.datosSeg.barrios[v.cod]; return cab(b ? b.nombre + " · " + t("capaSeg") : t("capaSeg")) + `<div class="ficha-seg">${S.seg.fichaBarrio(v.cod)}</div>`; },
   playas() {
     const ls = S.lugares.filter((p) => p.sub === "playa").sort((a, b) => (b.foto ? 1 : 0) - (a.foto ? 1 : 0) || nombreDe(a).localeCompare(nombreDe(b)));
     return cab(t("m.playas")) + `<p class="nota">${esc(t("aguaNota"))}</p><p><a class="btn sec ancho" href="${PLAYAS_OFICIAL}" target="_blank" rel="noopener">${icono("agua")}${esc(t("estadoOficial"))}</a></p><ul class="lista">${ls.map(fila).join("")}</ul>`;
@@ -361,13 +370,18 @@ const VISTAS = {
       ${banios.length ? `<h3>${esc(t("sub.banio"))} · ${esc(t("acc.confirmada"))} (${banios.length})</h3><ul class="lista">${banios.map(fila).join("")}</ul>` : ""}`;
   },
   seguridad() {
-    return cab(t("segTitulo")) + `<p>${esc(t("segIntro"))}</p>
-      <label class="interruptor"><input type="checkbox" data-accion="toggleSeg" ${S.seg.st.activa ? "checked" : ""}><span>${esc(t("mostrarCapa"))}</span></label>
-      ${S.seg.st.activa ? `<p class="nota">${esc(t("tocaBarrio"))}</p>` : ""}
-      <h4>${esc(t("periodo"))}</h4><p>${esc(S.seg.periodo())}</p><h4>${esc(t("tipoInfo"))}</h4><p class="nota">${esc(t("tipoInfoTxt"))}</p>
-      <h4>${esc(t("verMetodo"))}</h4><div class="texto">${S.seg.metodoHTML()}</div>
+    const activa = S.seg.st.activa;
+    return cab(t("segTitulo")) + `<label class="interruptor fuerte"><input type="checkbox" data-accion="toggleSeg" ${activa ? "checked" : ""}><span>${esc(t("mostrarCapa"))}</span></label>
+      ${activa ? `<label class="interruptor"><input type="checkbox" data-accion="verLugares" ${S.ocultarLugares ? "" : "checked"}><span>${esc(t("verLugaresEncima"))}</span></label>` : ""}
+      ${S.seg.panelHTML()}
       <p class="nota">${esc(t("servSeg"))}</p><a class="btn-911" href="tel:911">${icono("tel")}${esc(t("emergencia"))}</a>`;
   },
+  segzona(v) {
+    const nombre = S.seg.st.B ? S.seg.nombreZona(v.tipo, v.cod) : v.tipo === "barrio" ? nombreBarrio(v.cod) : "";
+    return cab(nombre || t("segTitulo")) + (S.seg.st.activa ? "" : `<p><button type="button" class="btn sec" data-accion="segEnMapa">${esc(t("verEnMapa"))}</button></p>`) + `<div class="ficha-seg">${S.seg.fichaHTML(v.tipo, v.cod)}</div>`;
+  },
+  segcomparar() { return cab(t("segComparar")) + `<div class="ficha-seg">${S.seg.compararHTML()}</div>`; },
+  segmetodo() { return cab(t("segMetodo")) + S.seg.metodoHTML(); },
   fuentes() {
     const cuenta = {}; S.lugares.forEach((p) => { cuenta[p.fuente] = (cuenta[p.fuente] || 0) + 1; });
     const m = S.metaLugares;
@@ -465,6 +479,7 @@ function fichaLugar(p) {
   if (p.sub === "playa") h += dato("agua", t("agua"), `${p.agua ? esc(t("ultimoMuestreo", { f: fFecha(p.agua.ultimo_muestreo) })) + "<br>" : ""}<small class="nota">${esc(t("aguaNota"))}</small><br><a href="${PLAYAS_OFICIAL}" target="_blank" rel="noopener">${esc(t("estadoOficial"))}</a>`);
   h += '</div><div id="paradasCerca"></div>';
   const wiki = p.datos?.wiki && (p.datos.wiki[S.lang] || p.datos.wiki.es);
+  if (p.barrio_cod != null) h += `<p><button type="button" class="btn sec ancho" data-accion="segBarrio" data-cod="${esc(p.barrio_cod)}">${icono("grafico")}${esc(t("estadZona", { b: p.barrio }))}</button></p>`;
   h += `<div class="btn-fila">${wiki && urlSegura(wiki) && !ctx ? `<a class="btn sec" href="${esc(urlSegura(wiki))}" target="_blank" rel="noopener">${esc(t("leerMas"))}</a>` : ""}<a class="btn sec" href="${esc(gmapsLugar(p))}" target="_blank" rel="noopener">${esc(t("abrirMaps"))}</a></div>`;
   // Origen y confiabilidad del dato
   const ref = urlSegura(p.url_ref), ff = fechaFuente(p.fuente), conf = p.validacion === "oficial";
@@ -651,11 +666,20 @@ function initBuscador() {
 // ---------- seguridad ----------
 function actualizarLeyendaSeg() {
   const l = $("leyendaSeg"); if (!S.seg) return;
-  l.hidden = !S.seg.st.activa; if (S.seg.st.activa) l.innerHTML = S.seg.leyendaHTML();
+  l.hidden = !S.seg.st.activa; if (S.seg.st.activa) l.innerHTML = S.seg.leyendaHTML(true);
 }
 function toggleSeg(on) {
-  S.seg.activar(on); $("chkSeg").checked = on; actualizarLeyendaSeg();
-  if (on && S.mapa.getZoom() > 14) S.mapa.setZoom(13);
+  $("chkSeg").checked = on;
+  S.seg.activar(on).then(actualizarLeyendaSeg); actualizarLeyendaSeg();
+  if (on) {
+    if (S.vista?.v !== "seguridad") abrir({ v: "seguridad" });
+    $("panelCapas").hidden = true;
+    if (window.innerWidth < 900) panel("min");   // en el celular el panel queda bajo para ver el mapa; se desliza para ver los filtros
+    // que se vea Montevideo entero en la parte del mapa que deja libre el panel
+    const abajo = window.innerWidth < 900 ? (parseInt(getComputedStyle(document.documentElement).getPropertyValue("--panel-alto")) || 150) : 0;
+    S.mapa.fitBounds([[-34.93, -56.30], [-34.79, -56.05]], { paddingTopLeft: [10, window.innerWidth < 900 ? 170 : 120], paddingBottomRight: [10, abajo + 10], maxZoom: 13, animate: false });
+  }
+  else { if (S.ocultarLugares) { S.ocultarLugares = false; S.mapa.addLayer(S.cluster); } if (S.vista?.v === "seguridad") render(S.vista, true); }
 }
 
 // ---------- acciones (delegación de eventos) ----------
@@ -666,12 +690,12 @@ async function compartir(p) {
 }
 function initEventos() {
   document.body.addEventListener("click", async (e) => {
-    const el = e.target.closest("[data-lugar],[data-accion],[data-ir],[data-rec],[data-barrio],[data-cat],[data-acc],[data-radio],[data-orden],[data-modo],[data-form],[data-franja],[data-corden],[data-ahora]");
+    const el = e.target.closest("[data-lugar],[data-accion],[data-ir],[data-rec],[data-barrio],[data-cat],[data-acc],[data-radio],[data-orden],[data-modo],[data-form],[data-seg],[data-corden],[data-ahora]");
     if (!el || el.matches("input")) return;
     const ds = el.dataset;
-    if (ds.cat) { S.filtros.cats.has(ds.cat) ? S.filtros.cats.delete(ds.cat) : S.filtros.cats.add(ds.cat); return cambioFiltros(); }
+    if (ds.cat) { S.filtros.cats.delete("__ninguna"); S.filtros.cats.has(ds.cat) ? S.filtros.cats.delete(ds.cat) : S.filtros.cats.add(ds.cat); return cambioFiltros(); }
     if (ds.acc) { S.filtros.acc = !S.filtros.acc; return cambioFiltros(); }
-    if (ds.franja) { S.seg.setFranja(ds.franja); actualizarLeyendaSeg(); if (S.vista?.v === "segbarrio") render(S.vista, true); return; }
+    if (ds.seg && S.seg.click(ds)) return;
     if (ds.lugar) return abrir({ v: "lugar", id: ds.lugar });
     if (ds.rec) return abrir({ v: "recorrido", id: ds.rec });
     if (ds.barrio) return abrir({ v: "barrio", cod: String(ds.barrio) });
@@ -718,16 +742,20 @@ function initEventos() {
         return calcularRuta();
       }
       case "verBarrio": S.filtros.barrio = Number(ds.cod); refrescarMarcadores(); { const b = S.datosSeg.barrios[ds.cod]; S.mapa.flyTo(b.etiqueta, 15); } return abrir({ v: "lista" });
-      case "segBarrio": if (!S.seg.st.activa) toggleSeg(true); return abrir({ v: "segbarrio", cod: ds.cod });
+      case "segBarrio": return abrir({ v: "segzona", tipo: "barrio", cod: String(ds.cod) });   // no activa la capa: es información complementaria
+      case "segEnMapa": toggleSeg(true); return;
     }
   });
   document.body.addEventListener("change", (e) => {
     const a = e.target.dataset?.accion;
     if (a === "toggleAcc") { S.filtros.acc = e.target.checked; pintarChips(); refrescarMarcadores(); }
     if (a === "toggleSeg") { toggleSeg(e.target.checked); render(S.vista, true); }
+    if (e.target.dataset?.segsel && S.seg.cambio(e.target)) return;
+    if (e.target.dataset?.capa) return cambiarCapa(e.target.dataset.capa, e.target.checked);
+    if (a === "verLugares") { S.ocultarLugares = !e.target.checked; if (S.ocultarLugares) S.mapa.removeLayer(S.cluster); else S.mapa.addLayer(S.cluster); }
     if (a === "soloAbiertos") { S.ahora.abiertos = e.target.checked; render({ v: "ahora" }, true); }
   });
-  $("chkSeg").addEventListener("change", (e) => { toggleSeg(e.target.checked); if (e.target.checked) abrir({ v: "seguridad" }); else if (S.vista?.v === "seguridad") render(S.vista, true); });
+  $("chkSeg").addEventListener("change", (e) => toggleSeg(e.target.checked));
   $("chkParadas").addEventListener("change", actualizarParadas);
   $("btnUbic").addEventListener("click", () => { if (S.vigia == null && !S.pos) abrir({ v: "cerca" }); else pedirUbicacion(); });
   $("btnCapas").addEventListener("click", () => { const p = $("panelCapas"); p.hidden = !p.hidden; $("btnCapas").setAttribute("aria-expanded", String(!p.hidden)); });
@@ -775,7 +803,8 @@ async function iniciar() {
     $("reintentar").addEventListener("click", () => location.reload());
     return;
   }
-  S.seg = crearSeguridad({ mapa: S.mapa, datos: S.datosSeg, geo: S.geo, lang: S.lang, alAbrirBarrio: (cod) => abrir({ v: "segbarrio", cod }) });
+  S.seg = crearSeguridad({ mapa: S.mapa, geoBarrios: S.geo, lang: S.lang, alAbrirZona: (tipo, cod) => abrir({ v: "segzona", tipo, cod }),
+    alCambiar: () => { actualizarLeyendaSeg(); if (["seguridad", "segzona", "segcomparar", "segmetodo"].includes(S.vista?.v)) render(S.vista, true); } });
   construirIndice(); initBuscador(); refrescarMarcadores();
   render({ v: "inicio" });
   if (location.hash) irAHash();

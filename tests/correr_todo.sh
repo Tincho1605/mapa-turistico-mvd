@@ -8,3 +8,4 @@ python3 tests/servir.py app 8790 & SRV=$!; trap 'kill $SRV' EXIT; sleep 1
 python3 tests/pruebas_seguridad.py http://127.0.0.1:8790
 python3 tests/pruebas_funcionales.py http://127.0.0.1:8790/ capturas
 python3 tests/pruebas_fase2.py http://127.0.0.1:8790/
+python3 tests/pruebas_seguridad_capa.py http://127.0.0.1:8790/

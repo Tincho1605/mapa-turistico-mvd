@@ -1,0 +1,59 @@
+# Revisa cada lunes si el Ministerio del Interior publicó datos nuevos de delitos denunciados.
+# Si hay, rehace y verifica las tablas de la capa de seguridad y abre un pull request para revisar.
+# Nunca publica a producción: alguien tiene que revisar y aprobar el pull request.
+name: Actualizar datos de seguridad
+
+on:
+  schedule:
+    - cron: "17 11 * * 1"   # lunes 08:17 en Montevideo
+  workflow_dispatch:
+    inputs:
+      forzar:
+        description: "Rehacer aunque no haya publicación nueva"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  RAMA_BASE: rediseno-2026   # cambiar a main cuando el rediseño esté publicado
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RAMA_BASE }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pandas numpy
+      - name: Buscar publicación nueva y rehacer tablas
+        id: act
+        run: |
+          set +e
+          python3 scripts/actualizar_seguridad.py --datos "$RUNNER_TEMP/datos" ${{ inputs.forzar && '--forzar' || '' }}
+          code=$?
+          if [ $code -eq 3 ]; then echo "nuevo=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ $code -ne 0 ]; then exit $code; fi
+          echo "nuevo=si" >> "$GITHUB_OUTPUT"
+      - name: Abrir pull request
+        if: steps.act.outputs.nuevo == 'si'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet; then echo "Sin cambios"; exit 0; fi
+          hasta=$(python3 -c "import json;print(json.load(open('app/data/seguridad/barrios.json'))['meta']['disponible']['ultimo_dia'])")
+          rama="datos/seguridad-$hasta"
+          git config user.name "actualizacion-automatica"
+          git config user.email "actions@users.noreply.github.com"
+          git switch -c "$rama"
+          git add app/data/seguridad app/data/datos.json
+          git commit -m "Datos de seguridad hasta $hasta (Ministerio del Interior)"
+          git push -u origin "$rama"
+          gh pr create --base "$RAMA_BASE" --head "$rama" --title "Datos de seguridad hasta $hasta" \
+            --body "Nueva publicación del Ministerio del Interior. Tablas rehechas y verificadas contra el CSV oficial (scripts/seguridad_verificar.py). Revisar el preview antes de aprobar: no se publica nada sin aprobación."

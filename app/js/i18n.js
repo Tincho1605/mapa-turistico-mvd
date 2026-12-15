@@ -62,7 +62,7 @@ export const TXT = {
     capas: "Capas", capaSeg: "Información de seguridad", capaParadas: "Paradas de ómnibus", zoomParadas: "Acercate al mapa para ver las paradas.",
     // seguridad
     segTitulo: "Información de seguridad", segIntro: "Datos históricos de denuncias por barrio y franja horaria. Es información complementaria: no indica si un lugar es seguro o no, ni predice lo que va a pasar.",
-    mostrarCapa: "Mostrar denuncias por barrio en el mapa", periodo: "Período de los datos", tipoInfo: "Qué datos muestra",
+    mostrarCapa: "Mostrar el mapa de denuncias", periodo: "Período de los datos", tipoInfo: "Qué datos muestra",
     tipoInfoTxt: "Rapiñas a peatones y arrebatos denunciados, por km² de zona urbana y por hora, comparando barrios entre sí.",
     limitaciones: "Limitaciones", emergencia: "Emergencia 911", llamar: "Llamar",
     servSeg: "Comisarías y hospitales públicos están en la categoría Servicios.",
@@ -98,6 +98,7 @@ export const TXT = {
     dias: ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"], cerrado: "cerrado", feriados: "feriados", horarioOrig: "Horario cargado en OpenStreetMap: {h}",
     puedeCerrado: "Puede haber cambiado", avisoCierre: "Según Wikipedia, este lugar cambió de uso o dejó de funcionar como antes. Confirmalo antes de ir.", licencias: "Licencias",
     fuentesFechas: "Fecha de cada fuente", tipoOficial: "oficial", tipoColab: "colaborativa", anterior: "Anterior", siguiente: "Siguiente",
+    verLugaresEncima: "Mostrar los lugares turísticos encima", verEnMapa: "Ver en el mapa de denuncias", segComparar: "Comparar barrios", segMetodo: "Metodología y limitaciones", estadZona: "Estadísticas de denuncias en {b} (opcional)", capasLugares: "Lugares en el mapa", capasOtras: "Otras capas",
     proximos: "Próximos ómnibus", proximosNoConf: "Tiempo real no disponible todavía.",
   },
   en: {
@@ -155,7 +156,7 @@ export const TXT = {
     ordenar: "Sort", porNombre: "By name", porCat: "By category", porDist: "By distance", todosAlRec: "Add all to my route",
     capas: "Layers", capaSeg: "Safety information", capaParadas: "Bus stops", zoomParadas: "Zoom in to see bus stops.",
     segTitulo: "Safety information", segIntro: "Historical police-report data by neighbourhood and time of day. It is supplementary: it doesn't say whether a place is safe or not, and it doesn't predict what will happen.",
-    mostrarCapa: "Show reports by neighbourhood on the map", periodo: "Data period", tipoInfo: "What it shows",
+    mostrarCapa: "Show the police-report map", periodo: "Data period", tipoInfo: "What it shows",
     tipoInfoTxt: "Reported street robberies and snatch thefts per km² of urban area and per hour, comparing neighbourhoods with each other.",
     limitaciones: "Limitations", emergencia: "Emergency 911", llamar: "Call",
     servSeg: "Police stations and public hospitals are in the Services category.",
@@ -188,6 +189,7 @@ export const TXT = {
     dias: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], cerrado: "closed", feriados: "public holidays", horarioOrig: "Hours as entered in OpenStreetMap: {h}",
     puedeCerrado: "May have changed", avisoCierre: "According to Wikipedia, this place has changed use or no longer works as it used to. Check before you go.", licencias: "Licences",
     fuentesFechas: "Date of each source", tipoOficial: "official", tipoColab: "community", anterior: "Previous", siguiente: "Next",
+    verLugaresEncima: "Show tourist places on top", verEnMapa: "View on the police-report map", segComparar: "Compare neighbourhoods", segMetodo: "Methodology and limitations", estadZona: "Police-report statistics for {b} (optional)", capasLugares: "Places on the map", capasOtras: "Other layers",
     proximos: "Next buses", proximosNoConf: "Real-time data not available yet.",
   },
   pt: {
@@ -245,7 +247,7 @@ export const TXT = {
     ordenar: "Ordenar", porNombre: "Por nome", porCat: "Por categoria", porDist: "Por distância", todosAlRec: "Adicionar todos ao meu roteiro",
     capas: "Camadas", capaSeg: "Informação de segurança", capaParadas: "Paradas de ônibus", zoomParadas: "Aproxime o mapa para ver as paradas.",
     segTitulo: "Informação de segurança", segIntro: "Dados históricos de denúncias por bairro e faixa horária. É informação complementar: não diz se um lugar é seguro ou não, nem prevê o que vai acontecer.",
-    mostrarCapa: "Mostrar denúncias por bairro no mapa", periodo: "Período dos dados", tipoInfo: "O que mostra",
+    mostrarCapa: "Mostrar o mapa de denúncias", periodo: "Período dos dados", tipoInfo: "O que mostra",
     tipoInfoTxt: "Roubos a pedestres e furtos por arrebatamento denunciados, por km² de área urbana e por hora, comparando bairros entre si.",
     limitaciones: "Limitações", emergencia: "Emergência 911", llamar: "Ligar",
     servSeg: "Delegacias e hospitais públicos estão na categoria Serviços.",
@@ -278,6 +280,7 @@ export const TXT = {
     dias: ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"], cerrado: "fechado", feriados: "feriados", horarioOrig: "Horário cadastrado no OpenStreetMap: {h}",
     puedeCerrado: "Pode ter mudado", avisoCierre: "Segundo a Wikipédia, este lugar mudou de uso ou deixou de funcionar como antes. Confirme antes de ir.", licencias: "Licenças",
     fuentesFechas: "Data de cada fonte", tipoOficial: "oficial", tipoColab: "colaborativa", anterior: "Anterior", siguiente: "Próximo",
+    verLugaresEncima: "Mostrar os lugares turísticos por cima", verEnMapa: "Ver no mapa de denúncias", segComparar: "Comparar bairros", segMetodo: "Metodologia e limitações", estadZona: "Estatísticas de denúncias em {b} (opcional)", capasLugares: "Lugares no mapa", capasOtras: "Outras camadas",
     proximos: "Próximos ônibus", proximosNoConf: "Tempo real ainda não disponível.",
   },
 };
