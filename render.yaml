@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: mapa-turistas-mvd
+    name: mapa-turistico-mvd
     runtime: static
     staticPublishPath: ./app
     headers:
