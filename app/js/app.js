@@ -10,8 +10,8 @@ const S = {
   lang: "es", lugares: [], porId: new Map(), geo: null, datosSeg: null, barriosInfo: {}, recorridos: [], paradas: null, metaLugares: null,
   filtros: { cats: new Set(), acc: false, barrio: null }, pos: null, vigia: null, marcaYo: null,
   favs: new Set(almacen.leer("favs", [])), miRec: almacen.leer("mirec", { ids: [], modo: "pie" }),
-  ahora: { int: "comer", radio: 1000, abiertos: false, desde: "yo" }, capaServ: null,
-  pila: [], vista: null, marcadores: new Map(), activo: null, capaRuta: null, capaParadas: null, seg: null, mapa: null, cluster: null,
+  ahora: { int: "comer", radio: 1000, abiertos: false, desde: "yo" }, ordenLug: [], colocacion: null, ubic: null,
+  pila: [], vista: null, marcadores: new Map(), mostrados: new Map(), activo: null, mini: null, capaRuta: null, capaParadas: null, seg: null, mapa: null, capaLug: null,
 };
 
 // ---------- capas de servicios y complementarias (preferencias guardadas solo en el dispositivo) ----------
@@ -44,6 +44,8 @@ function aplicarIdioma() {
   document.title = t("marca") + " · " + t("noOficial");
   if (S.seg) S.seg.setLang(S.lang);
   pintarChips();
+  if (S.colocacion) reiniciarMarcadores();   // los nombres de los iconos cambian con el idioma
+  if (S.mini) { const p = S.porId.get(S.mini); if (p) abrirMini(p, { refrescar: true }); }
   if (S.vista) render(S.vista, true);
   actualizarLeyendaSeg();
 }
@@ -59,48 +61,70 @@ function aviso(msg, ms = 2600) { const a = $("aviso"); a.textContent = msg; a.hi
 // ---------- carga ----------
 async function cargar(url) { const r = await fetch(url); if (!r.ok) throw new Error(url + " " + r.status); return r.json(); }
 
-// ---------- mapa y marcadores ----------
+// ---------- mapa y lugares ----------
+// Los lugares aparecen de a poco según el zoom, sin agrupaciones con números:
+//  · lejos (zoom ≤ ZOOM.lejos): el mapa queda limpio (barrios y cartografía);
+//  · intermedio: iconos chicos solo de los lugares más relevantes, separados para que no se tapen;
+//  · cerca (zoom ≥ ZOOM.cerca): cada lugar que entra sin taparse a otro, con su nombre si hay espacio.
+// El orden lo da la relevancia de cada lugar (destacado, tipo, foto y texto curado). Los números se ajustaron probando en el mapa.
+const ZOOM = { lejos: 12, cerca: 15, nombres: 16 };
+const ESPACIO = { 13: 46, 14: 42, 15: 44, 16: 38, 17: 32, 18: 28 };   // separación mínima entre iconos, en píxeles de pantalla
+const espacio = (z) => ESPACIO[Math.min(18, Math.max(13, z))];
+const PUNTAJE_MIN = { 13: 40, 14: 22 };                         // en el zoom intermedio solo entran los lugares relevantes
+const PESO = { atraccion: 60, museo: 55, playa: 55, mirador: 55, edificio_historico: 50, mercado: 50, teatro: 45, estadio: 40, parque: 40,
+  centro_cultural: 35, carnaval: 35, feria: 35, centro_comercial: 30, jardin: 30, galeria: 25, memoria: 25, plaza: 25, biblioteca: 20,
+  artesanias: 20, familiar: 20, monumento: 15, parrilla: 12, restaurante: 10, cafe: 10, bar: 8, heladeria: 6, centro_barrial: 0,
+  // servicios: solo se ven si la persona encendió su capa, así que van alto
+  info_turistica: 70, hospital: 66, comisaria: 64, terminal: 62, banio: 56, estacionamiento: 52 };
+const IC_SERV = { terminal: "bus" };
+const puntaje = (p) => (p._pt ??= (p.destacado ? 1000 : 0) + (PESO[p.sub] ?? 10) + (p.foto ? 20 : 0) + (p.porque ? 15 : 0) + (p.validacion === "oficial" ? 4 : 0));
+const reducido = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 function crearMapa() {
   const m = L.map("mapa", { zoomControl: false, maxBounds: LIMITES, minZoom: 11, maxZoom: 19, tap: true }).setView([-34.905, -56.18], 13);
   L.control.zoom({ position: "bottomright" }).addTo(m);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19,
     attribution: '© <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">OpenStreetMap</a>' }).addTo(m);
   S.mapa = m;
-  // Agrupación según el zoom: de lejos, grupos generales; a media distancia, anillo con las categorías;
-  // de cerca (≥ 17), cada lugar por separado (los que coinciden se abren en abanico).
-  S.cluster = L.markerClusterGroup({ showCoverageOnHover: false, spiderfyOnMaxZoom: true, chunkedLoading: true, disableClusteringAtZoom: 17,
-    maxClusterRadius: (z) => (z <= 12 ? 80 : z <= 13 ? 64 : z <= 15 ? 46 : 30), iconCreateFunction: iconoGrupo });
-  m.addLayer(S.cluster);
-  S.capaServ = L.layerGroup().addTo(m);
+  S.capaLug = L.layerGroup().addTo(m);
+  m.on("moveend", mostrarLugares);           // también se dispara al terminar cada cambio de zoom
   m.on("zoomend moveend", actualizarParadas);
-  if (new URLSearchParams(location.search).has("prueba")) window.__dmvd = { mapa: m };   // solo para las pruebas automáticas
+  m.on("click", () => cerrarMini());         // tocar el mapa vacío cierra la ficha compacta
+  if (new URLSearchParams(location.search).has("prueba")) window.__dmvd = { mapa: m, S };   // solo para las pruebas automáticas
 }
-const GRUPO_DETALLE = 14; // desde este zoom el grupo muestra qué categorías tiene
-function iconoGrupo(c) {
-  const ms = c.getAllChildMarkers(), n = ms.length, z = c._zoom ?? S.mapa.getZoom();
-  const tam = n < 10 ? 38 : n < 50 ? 44 : n < 200 ? 50 : 56;
-  const cuenta = {}; ms.forEach((m) => { cuenta[m.options.cat] = (cuenta[m.options.cat] || 0) + 1; });
-  const orden = CATS.filter((k) => cuenta[k]);
-  const detalle = orden.map((k) => `${cuenta[k]} ${t("catCorta." + k)}`).join(", ");
-  const titulo = esc(t("grupoTitulo", { n, d: detalle }));
-  if (z < GRUPO_DETALLE) return L.divIcon({ html: `<div class="cluster gen" title="${titulo}" role="img" aria-label="${titulo}">${n}</div>`, className: "", iconSize: [tam, tam] });
-  const R = 16, C = 2 * Math.PI * R; let acum = 0;
-  const segs = orden.map((k) => { const l = (cuenta[k] / n) * C; const o = `<circle class="seg c-${k}" cx="20" cy="20" r="${R}" stroke-width="6" stroke-dasharray="${l.toFixed(2)} ${(C - l).toFixed(2)}" stroke-dashoffset="${(-acum).toFixed(2)}" transform="rotate(-90 20 20)"/>`; acum += l; return o; }).join("");
-  return L.divIcon({ className: "", iconSize: [tam, tam],
-    html: `<div class="cluster dona" title="${titulo}" role="img" aria-label="${titulo}"><svg viewBox="0 0 40 40" aria-hidden="true">${segs}</svg><span>${n}</span></div>` });
-}
-function iconoMarcador(p, activo) {
-  return L.divIcon({ className: "", iconSize: [30, 30], iconAnchor: [15, 30],
-    html: `<div class="marcador c-${p.cat}${p.destacado ? " dest" : ""}${activo ? " activo" : ""}">${iconoLugar(p)}</div>` });
+function iconoPdi(p) {
+  const k = p.cat === "servicios" ? IC_SERV[p.sub] || p.sub : p.cat;
+  return L.divIcon({ className: "pdi-mk", iconSize: [32, 32], iconAnchor: [16, 16],
+    html: `<span class="pdi c-${p.cat}${p.destacado ? " dest" : ""}">${icono(k)}</span><span class="pdi-nom">${esc(nombreDe(p))}</span>` });
 }
 function marcador(p) {
   let mk = S.marcadores.get(p.id);
   if (!mk) {
-    mk = L.marker([p.lat, p.lon], { icon: iconoMarcador(p), title: nombreDe(p), alt: nombreDe(p), keyboard: true, riseOnHover: true, cat: p.cat });
-    mk.on("click", () => abrir({ v: "lugar", id: p.id }));
+    mk = L.marker([p.lat, p.lon], { icon: iconoPdi(p), title: nombreDe(p), keyboard: true, riseOnHover: true });
+    mk.on("click", (e) => seleccionar(p, { teclado: /^key/.test(e.originalEvent?.type || "") }));
+    mk.on("add", () => {
+      const el = mk.getElement(); if (!el) return;
+      el.setAttribute("aria-label", `${nombreDe(p)}, ${subDe(p)}`);
+      if (!el._tecla) { el._tecla = true; el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); L.DomEvent.stopPropagation(e); seleccionar(p, { teclado: true }); } }); }
+      estiloMarcador(p);
+      if (reducido()) return;
+      const ic = el.querySelector(".pdi");
+      el.classList.add("entra");
+      ic.style.transitionDelay = (S.demoraEntrada = Math.min(160, (S.demoraEntrada || 0) + 6)) + "ms";   // aparición escalonada, breve
+      requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.remove("entra"); setTimeout(() => { ic.style.transitionDelay = ""; }, 420); }));
+    });
     S.marcadores.set(p.id, mk);
   }
   return mk;
+}
+// Clases del marcador (seleccionado y nombre a la derecha o a la izquierda). Leaflet rehace la clase al volver a agregar el icono.
+function estiloMarcador(p) {
+  const mk = S.marcadores.get(p.id), el = mk?.getElement(); if (!el) return;
+  const u = S.ubic?.get(p.id), sel = S.activo === p.id;
+  el.classList.toggle("sel", sel);
+  el.classList.toggle("nom-der", sel || u?.nom === "der");
+  el.classList.toggle("nom-izq", !sel && u?.nom === "izq");
+  el.classList.toggle("dos-lineas", u?.lineas === 2);
 }
 function filtrados(extra = {}) {
   const f = S.filtros;
@@ -113,25 +137,159 @@ function filtrados(extra = {}) {
     return true;
   });
 }
-const capaDe = (p) => (p.cat === "servicios" ? S.capaServ : S.cluster);
+// Cambiaron los filtros o las capas: se vuelve a ordenar y a decidir qué entra en cada zoom.
 function refrescarMarcadores() {
-  S.cluster.clearLayers(); S.capaServ.clearLayers();
-  const ls = filtrados();
-  S.cluster.addLayers(ls.filter((p) => p.cat !== "servicios").map(marcador));
-  ls.filter((p) => p.cat === "servicios").forEach((p) => S.capaServ.addLayer(marcador(p)));   // los servicios no se agrupan: se ven siempre
-  if (S.activo) { const p = S.porId.get(S.activo); if (p && !capaDe(p).hasLayer(marcador(p))) capaDe(p).addLayer(marcador(p)); }
+  S.ordenLug = filtrados().sort((a, b) => puntaje(b) - puntaje(a) || (a.id < b.id ? -1 : 1));
+  S.colocacion = new Map();
+  mostrarLugares();
+}
+// Cambió el idioma: los nombres de los iconos se rehacen.
+function reiniciarMarcadores() {
+  S.capaLug?.clearLayers(); S.marcadores.clear(); S.mostrados.clear(); refrescarMarcadores();
+}
+// Qué lugares entran en un zoom, para toda la ciudad (así, al mover el mapa, nada aparece ni desaparece de golpe).
+function colocar(z) {
+  if (S.colocacion.has(z)) return S.colocacion.get(z);
+  const ubic = new Map();
+  if (z > ZOOM.lejos && !S.ocultarLugares) {
+    // si la persona eligió categorías, un barrio o «Accesibles», en el zoom intermedio no se descarta por relevancia: solo se separan
+    const filtrando = S.filtros.cats.size > 0 || S.filtros.barrio != null || S.filtros.acc;
+    const esp = espacio(z), min = filtrando ? 0 : PUNTAJE_MIN[z] ?? 0, celdas = new Map();
+    const celda = (x, y) => Math.floor(x / esp) + "," + Math.floor(y / esp);
+    // los destacados (pocos, y los primeros en colocarse) pueden quedar más juntos entre sí, sin llegar a tocarse
+    const libre = (pt, d) => {
+      const cx = Math.floor(pt.x / esp), cy = Math.floor(pt.y / esp);
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++)
+        for (const q of celdas.get((cx + i) + "," + (cy + j)) || []) if (Math.abs(q.x - pt.x) < d && Math.abs(q.y - pt.y) < d) return false;
+      return true;
+    };
+    for (const p of S.ordenLug) {
+      if (puntaje(p) < min) break;   // están ordenados de mayor a menor
+      const pt = S.mapa.project([p.lat, p.lon], z);
+      if (!libre(pt, p.destacado ? Math.min(30, esp) : esp)) continue;
+      const k = celda(pt.x, pt.y); (celdas.get(k) || celdas.set(k, []).get(k)).push(pt);
+      ubic.set(p.id, { pt, nom: null, lineas: 1 });
+    }
+    if (z >= ZOOM.nombres) ponerNombres(ubic, z);
+  }
+  S.colocacion.set(z, ubic);
+  return ubic;
+}
+// Nombres discretos: solo donde entran sin tapar otro icono u otro nombre (primero a la derecha, si no a la izquierda).
+const medidor = document.createElement("canvas").getContext("2d");
+function ponerNombres(ubic, z) {
+  medidor.font = "600 12px Inter, system-ui, sans-serif";
+  const T = 64, grilla = new Map(), ICONO = 13, ANCHO = 128;
+  const celdasDe = (c) => { const r = []; for (let x = Math.floor(c[0] / T); x <= Math.floor(c[2] / T); x++) for (let y = Math.floor(c[1] / T); y <= Math.floor(c[3] / T); y++) r.push(x + "," + y); return r; };
+  const agregar = (c) => celdasDe(c).forEach((k) => (grilla.get(k) || grilla.set(k, []).get(k)).push(c));
+  const choca = (c, propia) => celdasDe(c).some((k) => (grilla.get(k) || []).some((o) => o !== propia && o[0] < c[2] && o[2] > c[0] && o[1] < c[3] && o[3] > c[1]));
+  const iconos = new Map();
+  for (const [id, u] of ubic) { const c = [u.pt.x - ICONO, u.pt.y - ICONO, u.pt.x + ICONO, u.pt.y + ICONO]; iconos.set(id, c); agregar(c); }
+  const minNom = z === ZOOM.nombres ? 20 : 0;   // en el primer zoom con nombres, solo los lugares más relevantes
+  for (const [id, u] of ubic) {
+    const p = S.porId.get(id);
+    if (puntaje(p) < minNom) break;
+    const w0 = medidor.measureText(nombreDe(p)).width;
+    const lineas = w0 <= ANCHO ? 1 : w0 <= ANCHO * 1.7 ? 2 : 0; if (!lineas) continue;
+    const w = lineas === 1 ? Math.ceil(w0) : ANCHO, h = lineas === 1 ? 16 : 31;
+    for (const lado of ["der", "izq"]) {
+      const x0 = lado === "der" ? u.pt.x + 15 : u.pt.x - 15 - w;
+      const c = [x0 - 3, u.pt.y - h / 2 - 2, x0 + w + 3, u.pt.y + h / 2 + 2];
+      if (!choca(c, iconos.get(id))) { agregar(c); u.nom = lado; u.lineas = lineas; break; }
+    }
+  }
+}
+// Muestra los iconos que van en la zona visible (con un margen), quitando y agregando solo lo que cambia.
+function mostrarLugares() {
+  if (!S.mapa || !S.colocacion) return;
+  const z = S.mapa.getZoom(); S.ubic = colocar(z);
+  const b = S.mapa.getBounds().pad(0.35), quiero = new Set();
+  for (const id of S.ubic.keys()) { const p = S.porId.get(id); if (b.contains([p.lat, p.lon])) quiero.add(id); }
+  if (S.activo) quiero.add(S.activo);   // el lugar elegido se ve siempre, aunque el zoom no lo mostraría
+  for (const [id, mk] of S.mostrados) if (!quiero.has(id)) { S.mostrados.delete(id); quitarMarcador(mk); }
+  S.demoraEntrada = 0;
+  for (const id of quiero) {
+    const p = S.porId.get(id), mk = marcador(p);
+    if (S.mostrados.has(id)) { estiloMarcador(p); continue; }
+    S.mostrados.set(id, mk);
+    clearTimeout(mk._sale);
+    if (S.capaLug.hasLayer(mk)) { mk.getElement()?.classList.remove("sale"); estiloMarcador(p); }
+    else S.capaLug.addLayer(mk);
+  }
+  const lejos = z <= ZOOM.lejos && !S.ocultarLugares && S.ordenLug.length > 0;
+  $("pistaZoom").hidden = !lejos;
+}
+function quitarMarcador(mk) {
+  const el = mk.getElement();
+  if (!el || reducido()) return S.capaLug.removeLayer(mk);
+  el.classList.add("sale");
+  mk._sale = setTimeout(() => S.capaLug.removeLayer(mk), 200);
 }
 function resaltar(p) {
-  if (S.activo) { const v = S.porId.get(S.activo); if (v) marcador(v).setIcon(iconoMarcador(v)); }
-  S.activo = p ? p.id : null;
-  if (p) { const mk = marcador(p); if (!capaDe(p).hasLayer(mk)) capaDe(p).addLayer(mk); mk.setIcon(iconoMarcador(p, true)); }
+  const ant = S.activo; S.activo = p ? p.id : null;
+  if (ant && ant !== S.activo) { S.marcadores.get(ant)?.setZIndexOffset(0); const v = S.porId.get(ant); if (v) estiloMarcador(v); }
+  if (!S.colocacion) return;
+  mostrarLugares();
+  if (p) { const mk = marcador(p); mk.setZIndexOffset(1000); estiloMarcador(p); if (ant !== p.id) pulso(mk); }
+}
+// Resaltado temporal: un anillo que se expande una sola vez.
+function pulso(mk) {
+  const el = mk.getElement(); if (!el || reducido()) return;
+  el.classList.remove("pulso"); void el.offsetWidth; el.classList.add("pulso");
+  clearTimeout(mk._pulso); mk._pulso = setTimeout(() => el.classList.remove("pulso"), 900);
+}
+
+// ---------- ficha compacta (al tocar un icono del mapa) ----------
+function seleccionar(p, { teclado = false } = {}) { resaltar(p); abrirMini(p, { enfocarla: teclado }); }
+function abrirMini(p, { enfocarla = false, refrescar = false } = {}) {
+  const el = $("miniFicha"), fav = S.favs.has(p.id), d = distA(p);
+  const k = p.cat === "servicios" ? IC_SERV[p.sub] || p.sub : p.cat;
+  const credito = p.foto ? `<small class="mf-credito">${esc(t("fotoDe", { a: p.foto.autor, l: p.foto.licencia }))}</small>` : "";
+  el.innerHTML = `<div class="mf-cab c-${p.cat}">
+      <div class="mf-img${p.foto ? "" : " sin-foto"}">${p.foto ? `<img src="${esc(p.foto.src)}" alt="" decoding="async">` : icono(k)}</div>
+      <div class="mf-txt"><span class="mf-cat">${icono(k)}${esc(subDe(p))}</span><h2 id="mfTitulo">${esc(nombreDe(p))}</h2>
+        <small>${[p.barrio, d != null ? fDist(d) : ""].filter(Boolean).map(esc).join(" · ")}${estadoHorario(p)}</small>${credito}</div>
+      <button type="button" class="icono-btn mf-cerrar" data-accion="cerrarMini" aria-label="${esc(t("cerrar"))}">×</button></div>
+    <div class="mf-acc">
+      <button type="button" class="btn" data-accion="verFicha" data-id="${esc(p.id)}">${esc(t("verFicha"))}</button>
+      <a class="btn sec" href="${esc(gmapsLugar(p))}" target="_blank" rel="noopener">${icono("llegar")}${esc(t("comoLlegar"))}</a>
+      <button type="button" class="btn sec mf-fav" data-accion="fav" data-id="${esc(p.id)}" aria-pressed="${fav}">${icono("corazon")}<span>${esc(t(fav ? "guardado" : "guardar"))}</span></button></div>`;
+  S.mini = p.id;
+  if (refrescar) return;
+  el.hidden = false; el.classList.remove("cierra", "abre"); clearTimeout(el._cierra);
+  if (!reducido()) { void el.offsetWidth; el.classList.add("abre"); }
+  document.documentElement.classList.add("con-mini");
+  if (window.innerWidth < 900 && estadoPanel !== "min") { S.panelAntesMini ??= estadoPanel; panel("min"); }
+  requestAnimationFrame(() => verSobreMini(p));
+  if (enfocarla) el.querySelector("[data-accion=verFicha]").focus();
+}
+// Si la ficha compacta (o el panel) tapa el lugar elegido, el mapa se corre lo justo.
+function verSobreMini(p) {
+  const m = S.mapa, pt = m.latLngToContainerPoint([p.lat, p.lon]), r = $("miniFicha").getBoundingClientRect(), mr = m.getContainer().getBoundingClientRect();
+  const izq = window.innerWidth >= 900 ? $("panel").getBoundingClientRect().right - mr.left + 24 : 24;
+  const arriba = $("chips").getBoundingClientRect().bottom - mr.top + 28, abajo = r.top - mr.top - 28;
+  let dx = 0, dy = 0;
+  if (pt.y > abajo) dy = pt.y - abajo; else if (pt.y < arriba) dy = pt.y - arriba;
+  if (pt.x < izq) dx = pt.x - izq; else if (pt.x > mr.width - 24) dx = pt.x - (mr.width - 24);
+  if (dx || dy) m.panBy([dx, dy], { animate: !reducido(), duration: 0.35 });
+}
+function cerrarMini({ restaurar = true } = {}) {
+  if (!S.mini) return;
+  S.mini = null;
+  const el = $("miniFicha");
+  document.documentElement.classList.remove("con-mini");
+  if (reducido()) el.hidden = true;
+  else { el.classList.remove("abre"); el.classList.add("cierra"); el._cierra = setTimeout(() => { el.hidden = true; el.classList.remove("cierra"); }, 160); }
+  if (S.vista?.v !== "lugar") resaltar(null);
+  if (restaurar && S.panelAntesMini && window.innerWidth < 900) panel(S.panelAntesMini);
+  S.panelAntesMini = null;
 }
 function enfocar(lat, lon, zoom = 16) {
   const m = S.mapa; const z = Math.max(m.getZoom(), zoom);
   // deja visible el punto por encima del panel en celulares
   const panel = window.innerWidth < 900 ? (parseInt(getComputedStyle(document.documentElement).getPropertyValue("--panel-alto")) || 150) : 0;
   const pt = m.project([lat, lon], z).add([0, panel / 2]);
-  m.flyTo(m.unproject(pt, z), z, { duration: 0.6 });
+  if (reducido()) m.setView(m.unproject(pt, z), z, { animate: false }); else m.flyTo(m.unproject(pt, z), z, { duration: 0.6 });
 }
 
 // ---------- chips de categorías ----------
@@ -252,7 +410,7 @@ function render(vista, silencioso = false) {
   const cuerpo = $("panelCuerpo");
   cuerpo.innerHTML = `<div class="vista">${fn(vista)}</div>`;
   if (!silencioso) cuerpo.scrollTop = 0;
-  if (vista.v !== "lugar") resaltar(null);
+  if (vista.v !== "lugar" && !S.mini) resaltar(null);
   if (vista.v !== "recorrido" && vista.v !== "mirec") limpiarRuta();
   VISTAS_POST[vista.v]?.(vista);
   cuerpo.querySelectorAll(".carrusel").forEach(prepararCarrusel);
@@ -469,7 +627,7 @@ const VISTAS = {
 };
 
 const VISTAS_POST = {
-  lugar(v) { const p = S.porId.get(v.id); if (!p) return; resaltar(p); if (!v.sinZoom) enfocar(p.lat, p.lon, 16); cargarParadas().then(() => pintarParadasCerca(p)); },
+  lugar(v) { const p = S.porId.get(v.id); if (!p) return; cerrarMini({ restaurar: false }); resaltar(p); if (!v.sinZoom) enfocar(p.lat, p.lon, v.zoomActual ? S.mapa.getZoom() : 16); cargarParadas().then(() => pintarParadasCerca(p)); },
   recorrido(v) { const r = S.recorridos.find((x) => x.id === v.id); if (r) dibujarRuta(r.lugares.map((i) => S.porId.get(i)).filter(Boolean), r.geometria); },
   mirec() { const ls = S.miRec.ids.map((i) => S.porId.get(i)).filter(Boolean); const c = S.miRec.calc; dibujarRuta(ls, c && c.firma === firmaRec() ? c.geometria : null); },
   barrio(v) { const b = S.datosSeg.barrios[v.cod]; if (b) S.mapa.flyTo(b.etiqueta, 15, { duration: 0.6 }); },
@@ -739,7 +897,11 @@ function initBuscador() {
 // ---------- seguridad ----------
 function actualizarLeyendaSeg() {
   const l = $("leyendaSeg"); if (!S.seg) return;
-  l.hidden = !S.seg.st.activa; if (S.seg.st.activa) l.innerHTML = S.seg.leyendaHTML(true);
+  l.hidden = !S.seg.st.activa; if (!S.seg.st.activa) return;
+  // caja chica e independiente: en el celular empieza plegada (título y escala); se despliega para ver la explicación
+  S.leyAbierta ??= window.innerWidth >= 900;
+  l.classList.toggle("plegada", !S.leyAbierta);
+  l.innerHTML = S.seg.leyendaHTML(true) + `<button type="button" class="ley-plegar" data-accion="plegarLeyenda" aria-expanded="${S.leyAbierta}" aria-label="${esc(t(S.leyAbierta ? "leyOcultar" : "leyVer"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`;
 }
 function setSeg(on, { abrirVista = false } = {}) {
   S.capas.seg = on; guardarCapas();
@@ -753,7 +915,7 @@ function setSeg(on, { abrirVista = false } = {}) {
     const abajo = window.innerWidth < 900 ? (parseInt(getComputedStyle(document.documentElement).getPropertyValue("--panel-alto")) || 150) : 0;
     S.mapa.fitBounds([[-34.93, -56.30], [-34.79, -56.05]], { paddingTopLeft: [10, window.innerWidth < 900 ? 170 : 120], paddingBottomRight: [10, abajo + 10], maxZoom: 13, animate: false });
   }
-  if (!on) { if (S.ocultarLugares) { S.ocultarLugares = false; S.mapa.addLayer(S.cluster); } if (S.vista?.v === "seguridad") render(S.vista, true); }
+  if (!on) { if (S.ocultarLugares) { S.ocultarLugares = false; refrescarMarcadores(); } if (S.vista?.v === "seguridad") render(S.vista, true); }
 }
 const toggleSeg = (on) => setSeg(on, { abrirVista: on });
 
@@ -797,7 +959,15 @@ function initEventos() {
       case "volver": return volver();
       case "ubicacion": return pedirUbicacion(() => { if (S.vista?.v === "inicio") render(S.vista, true); });
       case "limpiarFiltros": S.filtros = { cats: new Set(), acc: false, barrio: null }; return cambioFiltros();
-      case "fav": if (!p) return; S.favs.has(p.id) ? S.favs.delete(p.id) : S.favs.add(p.id); almacen.guardar("favs", [...S.favs]); contadorFavs(); return render(S.vista, true);
+      case "fav": {
+        if (!p) return; S.favs.has(p.id) ? S.favs.delete(p.id) : S.favs.add(p.id); almacen.guardar("favs", [...S.favs]); contadorFavs();
+        if (S.mini === p.id) { const enMini = !!document.activeElement?.closest("#miniFicha"); abrirMini(p, { refrescar: true }); if (enMini) $("miniFicha").querySelector(".mf-fav").focus(); }
+        return render(S.vista, true);
+      }
+      case "cerrarMini": return cerrarMini();
+      case "plegarLeyenda": S.leyAbierta = !S.leyAbierta; actualizarLeyendaSeg(); return $("leyendaSeg").querySelector(".ley-plegar")?.focus();
+      case "verFicha": if (!p) return; cerrarMini({ restaurar: false }); return abrir({ v: "lugar", id: p.id, zoomActual: true });
+      case "acercar": return S.mapa.setZoomAround(S.mapa.getCenter(), ZOOM.lejos + 1, { animate: !reducido() });
       case "compartir": return p && compartir(p);
       case "copiar": try { await navigator.clipboard.writeText(ds.txt); aviso(t("copiado")); } catch { aviso(ds.txt, 5000); } return;
       case "aRec": if (p && !S.miRec.ids.includes(p.id)) { S.miRec.ids.push(p.id); guardarRec(); } return aviso(t("agregado"));
@@ -831,7 +1001,7 @@ function initEventos() {
     if (e.target.dataset?.segsel && S.seg.cambio(e.target)) return;
     if (e.target.dataset?.capa) return cambiarCapa(e.target.dataset.capa, e.target.checked);
     if (e.target.dataset?.capaSw) return aplicarCapa(e.target.dataset.capaSw, e.target.checked, { desdeTutorial: !!e.target.closest(".tutorial") });
-    if (a === "verLugares") { S.ocultarLugares = !e.target.checked; if (S.ocultarLugares) S.mapa.removeLayer(S.cluster); else S.mapa.addLayer(S.cluster); }
+    if (a === "verLugares") { S.ocultarLugares = !e.target.checked; refrescarMarcadores(); }
     if (a === "soloAbiertos") { S.ahora.abiertos = e.target.checked; render({ v: "ahora" }, true); }
   });
   $("btnUbic").addEventListener("click", () => { if (S.vigia == null && !S.pos) abrir({ v: "cerca" }); else pedirUbicacion(); });
@@ -847,7 +1017,7 @@ function initEventos() {
   $("btnIdioma").addEventListener("click", (e) => { e.stopPropagation(); mi.hidden = !mi.hidden; $("btnIdioma").setAttribute("aria-expanded", String(!mi.hidden)); });
   mi.addEventListener("click", (e) => { const b = e.target.closest("[data-lang]"); if (!b) return; S.lang = b.dataset.lang; almacen.guardar("idioma", S.lang); mi.hidden = true; construirIndice(); aplicarIdioma(); });
   document.addEventListener("click", (e) => { if (!e.target.closest("#menuIdioma,#btnIdioma")) mi.hidden = true; if (!e.target.closest("#panelCapas,#btnCapas")) $("panelCapas").hidden = true; });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { cerrarMenu(); mi.hidden = true; $("panelCapas").hidden = true; } });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (S.mini && !document.querySelector(".tutorial")) { const enMini = !!document.activeElement?.closest("#miniFicha"); const id = S.mini; cerrarMini(); if (enMini) S.marcadores.get(id)?.getElement()?.focus(); } cerrarMenu(); mi.hidden = true; $("panelCapas").hidden = true; } });
   window.addEventListener("hashchange", () => irAHash());
   window.addEventListener("online", () => aviso("✓", 1200));
   window.addEventListener("offline", () => aviso(t("offline"), 4000));

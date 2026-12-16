@@ -83,7 +83,7 @@ export function crearSeguridad({ mapa, geoBarrios, lang, alAbrirZona, alCambiar 
   // ---------- mapa ----------
   function estilo(f) {
     const x = st.escala?.val[String(f.properties.codigo)], n = x ? x.nivel : -1, z = mapa.getZoom();
-    return { fillColor: FILL[n], fillOpacity: z <= 13 ? 0.58 : z === 14 ? 0.45 : 0.32, color: BORDE[n], weight: 1.2, opacity: 0.9 };
+    return { fillColor: FILL[n], fillOpacity: z <= 13 ? 0.44 : z === 14 ? 0.36 : 0.26, color: BORDE[n], weight: 1, opacity: 0.5 };   // colores suaves y transparentes: el mapa se sigue leyendo
   }
   function patrones(svg) {
     if (!svg || svg.querySelector("#sg-n1")) return;
@@ -107,7 +107,7 @@ export function crearSeguridad({ mapa, geoBarrios, lang, alAbrirZona, alCambiar 
     if (!st.capa) {
       if (!mapa.getPane("seguridad")) { mapa.createPane("seguridad"); mapa.getPane("seguridad").style.zIndex = 350; }
       st.rend = st.rend || L.svg({ padding: 0.5, pane: "seguridad" });
-      st.capa = L.geoJSON(tipo === "secc" ? st.geoS : geoBarrios, { pane: "seguridad", renderer: st.rend, style: estilo,
+      st.capa = L.geoJSON(tipo === "secc" ? st.geoS : geoBarrios, { pane: "seguridad", renderer: st.rend, style: estilo, className: "zona-seg",
         onEachFeature: (f, c) => {
           const cod = String(f.properties.codigo);
           c.on("click", () => alAbrirZona(tipo, cod));

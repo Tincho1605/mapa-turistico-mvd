@@ -13,7 +13,6 @@
 <link rel="apple-touch-icon" href="img/icono-192.png">
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-<link rel="stylesheet" href="vendor/markercluster/MarkerCluster.css">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
@@ -50,6 +49,8 @@
 <nav class="chips" id="chips" aria-label="Categorías"></nav>
 
 <main id="mapa" aria-label="Mapa"></main>
+<button type="button" class="pista-zoom" id="pistaZoom" data-accion="acercar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5M11 8v6M8 11h6"/></svg><span data-t="pistaZoom">Acercá el mapa para ver los lugares</span></button>
+<section class="mini-ficha" id="miniFicha" aria-labelledby="mfTitulo" hidden></section>
 
 <div class="flotantes">
   <button class="fab" id="btnCapas" type="button" aria-haspopup="true" aria-expanded="false" data-t-aria="capas">
@@ -68,9 +69,9 @@
   <button type="button" class="btn sec ancho" data-accion="restablecerCapas" data-t="restablecerCapas">Restablecer configuración</button>
   <div class="leyenda-grupos">
     <b data-t="comoLeer">Cómo leer el mapa</b>
-    <div class="muestras">
-      <div class="cluster gen" aria-hidden="true">24</div>
-      <div class="cluster dona" aria-hidden="true"><svg viewBox="0 0 40 40"><circle class="seg c-gastronomia" cx="20" cy="20" r="16" stroke-width="6" stroke-dasharray="50 50.53" transform="rotate(-90 20 20)"/><circle class="seg c-cultura" cx="20" cy="20" r="16" stroke-width="6" stroke-dasharray="30 70.53" stroke-dashoffset="-50" transform="rotate(-90 20 20)"/><circle class="seg c-turismo" cx="20" cy="20" r="16" stroke-width="6" stroke-dasharray="20.53 80" stroke-dashoffset="-80" transform="rotate(-90 20 20)"/></svg><span>12</span></div>
+    <div class="muestras" aria-hidden="true">
+      <span class="pdi c-turismo dest"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21v-9M9.7 21v-9M14.3 21v-9M19 21v-9M2.5 9.5 12 4l9.5 5.5z"/></svg></span>
+      <span class="pdi c-gastronomia"><svg viewBox="0 0 24 24"><path d="M7 3v8M4.5 3v4.5a2.5 2.5 0 0 0 5 0V3M7 11v10M17.5 3c-2 0-3.5 3-3.5 6.5S15.5 13 17.5 13v8"/></svg></span>
     </div>
     <p class="nota" data-t="leyendaGrupos"></p>
   </div>
@@ -102,7 +103,6 @@
 <div class="aviso" id="aviso" role="status" hidden></div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
-<script src="vendor/markercluster/leaflet.markercluster.js"></script>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>

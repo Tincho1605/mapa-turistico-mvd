@@ -91,19 +91,17 @@ with sync_playwright() as pw:
     pg.goto(URL + "?prueba"); pg.wait_for_selector(".tarjeta"); pg.wait_for_timeout(800)
     def zoom(z):
         pg.evaluate("z => window.__dmvd.mapa.setView([-34.905, -56.19], z, { animate: false })", z); pg.wait_for_timeout(900)
+    # (desde diciembre de 2026 no hay grupos con números: los lugares aparecen según el zoom; ver pruebas_mapa_lugares.py)
     zoom(12)
-    ok("zoom alejado (12–13): solo grupos generales", pg.locator("#mapa .cluster.gen").count() > 0 and pg.locator("#mapa .cluster.dona").count() == 0,
-       f'{pg.locator("#mapa .cluster.gen").count()} generales, {pg.locator("#mapa .cluster.dona").count()} con anillo')
-    zoom(14)
-    ok("zoom intermedio (14–16): grupos con anillo de categorías y cantidad", pg.locator("#mapa .cluster.dona").count() > 0 and pg.locator("#mapa .cluster.gen").count() == 0 and pg.locator("#mapa .cluster.dona circle.seg").count() > 0)
-    tit = pg.locator("#mapa .cluster.dona").first.get_attribute("title") or ""
-    ok("los grupos explican qué contienen (título con cantidades por categoría)", re.search(r"\d+ lugares: \d+ \w+", tit), tit[:80])
-    zoom(17)
-    ok("zoom cercano (17): lugares individuales, sin grupos", pg.locator("#mapa .cluster").count() == 0 and pg.locator("#mapa .marcador").count() > 0, pg.locator("#mapa .marcador").count())
+    ok("zoom alejado (12): mapa limpio, sin iconos ni grupos", pg.locator("#mapa .pdi-mk").count() == 0 and pg.locator("#mapa .cluster").count() == 0)
+    zoom(14); n14 = pg.locator("#mapa .pdi-mk").count()
+    ok("zoom intermedio (14): iconos individuales, sin grupos con números", n14 > 0 and pg.locator("#mapa .cluster").count() == 0, n14)
+    zoom(17); n17 = pg.locator("#mapa .pdi-mk.nom-der, #mapa .pdi-mk.nom-izq").count()
+    ok("zoom cercano (17): lugares individuales con nombre donde hay espacio", n17 > 0 and pg.locator("#mapa .cluster").count() == 0, n17)
     t0 = pg.evaluate("() => { const t = performance.now(); window.__dmvd.mapa.setView([-34.905, -56.19], 13, { animate: false }); return performance.now() - t; }")
     ok("velocidad: redibujar el mapa al cambiar de zoom tarda menos de 300 ms", t0 < 300, f"{t0:.0f} ms")
     pg.locator("#btnCapas").click(); pg.wait_for_timeout(200)
-    ok("panel de capas explica cómo leer los grupos", "Cómo leer el mapa" in pg.locator("#panelCapas").inner_text() and pg.locator("#panelCapas .cluster.dona").count() == 1)
+    ok("panel de capas explica cómo leer el mapa", "Cómo leer el mapa" in pg.locator("#panelCapas").inner_text() and pg.locator("#panelCapas .pdi").count() == 2 and "aparecen más lugares" in pg.locator("#panelCapas").inner_text())
     pg.keyboard.press("Escape")
     # carruseles: sin barra visible y con flechas en escritorio
     pg.evaluate("() => { location.hash = '' }"); pg.locator("#btnInicio").click(); pg.wait_for_timeout(600)

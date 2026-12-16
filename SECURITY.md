@@ -17,7 +17,7 @@ No publiques ahí datos sensibles ni pruebas que puedan dañar el sitio. Si hace
 | Cabeceras | CSP, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` (solo geolocalización propia), `Cross-Origin-Opener-Policy` y HSTS (lo agrega Render). |
 | Secretos | No hay ninguno en el código. Las credenciales de la Intendencia van solo en variables de entorno del backend en Render. `.env` está en `.gitignore`, y `backend/.env.example` trae solo valores ficticios. |
 | Backend (opcional) | Sin dependencias externas. Acepta solo `GET`, rechaza parámetros desconocidos, valida cada parámetro con una expresión regular, impide salir del dominio configurado (anti-SSRF) y no sigue redirecciones. Limita consultas por IP y llamadas a la Intendencia (9/min), usa caché, corta a los 5 s, limita el tamaño de las respuestas, acepta solo JSON, solo permite orígenes CORS configurados y devuelve errores genéricos. Los tokens nunca llegan al navegador ni a los registros. |
-| Dependencias | Leaflet 1.9.4 y Leaflet.markercluster 1.5.3 vendorizados: se compararon byte a byte con los paquetes de npm y `npm audit` no reporta vulnerabilidades. Las dependencias de los scripts de Python también pasaron `pip-audit`. |
+| Dependencias | Leaflet 1.9.4 vendorizado (desde diciembre de 2026 ya no se usa Leaflet.markercluster): se compararon byte a byte con los paquetes de npm y `npm audit` no reporta vulnerabilidades. Las dependencias de los scripts de Python también pasaron `pip-audit`. |
 
 ## Cómo correr las pruebas
 

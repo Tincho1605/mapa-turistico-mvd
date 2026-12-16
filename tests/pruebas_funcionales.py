@@ -36,7 +36,7 @@ with sync_playwright() as p:
 
     # 1. Carga, mapa, marcadores
     ctx, pg, err = nueva(b); pg.goto(URL); pg.wait_for_selector(".tarjeta"); pg.wait_for_timeout(800)
-    ok("el mapa carga y muestra marcadores agrupados", pg.locator(".cluster, .marcador").count() > 5, pg.locator(".cluster, .marcador").count())
+    ok("el mapa carga y muestra los lugares más relevantes (sin grupos numerados)", pg.locator("#mapa .pdi-mk").count() > 5 and pg.locator("#mapa .cluster, #mapa .marker-cluster").count() == 0, pg.locator("#mapa .pdi-mk").count())
     ok("pantalla inicial con buscador, categorías y destacados", pg.locator("#buscar").is_visible() and pg.locator(".chip").count() == 8 and pg.locator(".tarjeta[data-lugar]").count() > 5)
     lug = json.load(open(os.path.join(os.path.dirname(__file__), "..", "app", "data", "lugares.json")))["lugares"]
     fuera = [x["id"] for x in lug if not (-34.97 < x["lat"] < -34.68 and -56.46 < x["lon"] < -55.98)]
@@ -151,7 +151,7 @@ with sync_playwright() as p:
     # 13. Ubicación denegada
     ctx, pg, err3 = nueva(b, permissions=[])
     pg.goto(URL + "#cerca"); pg.wait_for_timeout(500); pg.locator('[data-accion="ubicacion"]').first.click(); pg.wait_for_timeout(1500)
-    ok("ubicación denegada: aviso claro y la app sigue funcionando", "No pudimos acceder" in pg.locator("#aviso").inner_text() and pg.locator(".cluster, .marcador").count() > 0)
+    ok("ubicación denegada: aviso claro y la app sigue funcionando", "No pudimos acceder" in pg.locator("#aviso").inner_text() and pg.locator("#mapa .pdi-mk").count() > 0)
     ctx.close()
 
     # 14. Idiomas completos + 360 px sin desborde

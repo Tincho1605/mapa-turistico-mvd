@@ -20,7 +20,8 @@ def nueva(b, movil=True, **kw):
     pg = ctx.new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
     return ctx, pg, errs
-servicios_en_mapa = lambda pg: pg.evaluate("() => document.querySelectorAll('#mapa .marcador.c-servicios').length")
+# servicios activos en la capa de lugares del mapa (los iconos aparecen según el zoom, así que se cuenta lo que la capa tiene, no solo lo que entra en pantalla)
+servicios_en_mapa = lambda pg: pg.evaluate("() => window.__dmvd.S.ordenLug.filter((p) => p.cat === 'servicios').length")
 zonas = lambda pg: pg.locator(".leaflet-seguridad-pane path.leaflet-interactive").count()
 def sig(pg): pg.locator('.tut-pie [data-tut="sig"]').click(); pg.wait_for_timeout(250)
 def cortados(pg, sel):
@@ -48,7 +49,7 @@ with sync_playwright() as pw:
         pg.wait_for_selector(".leaflet-seguridad-pane path.leaflet-interactive", timeout=15000)
         ok(f"[{disp}] configuración inicial: Denuncias activada (mapa y leyenda)", zonas(pg) == 62)
         ok(f"[{disp}] configuración inicial: servicios y paradas apagados, categorías turísticas visibles", servicios_en_mapa(pg) == 0 and pg.locator(".parada-mk").count() == 0
-           and pg.locator("#mapa .marcador, #mapa .cluster").count() > 0)
+           and pg.locator("#mapa .pdi-mk").count() > 0)
         # 5: navegación
         ok(f"[{disp}] indicador de progreso y puntos", pg.locator("#tutPaso").inner_text() == "Paso 1 de 7" and pg.locator(".tut-punto").count() == 7)
         pasos = []

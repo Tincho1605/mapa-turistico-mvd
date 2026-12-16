@@ -11,7 +11,7 @@ const TXT = {
     s: [
       { t: "¡Descubrí Montevideo!", d: "Explorá lugares increíbles, descubrí barrios, conocé playas y organizá tus paseos desde un solo mapa." },
       { t: "Todo Montevideo en un mapa", d: "Mové el mapa, acercá o alejá la vista y seleccioná los lugares que te interesan para conocer más información.",
-        g: ["Arrastrá con un dedo (o el mouse) para moverte.", "Pellizcá con dos dedos o usá + y − para acercar o alejar.", "Los círculos con número agrupan lugares: tocalos para acercarte.", "Tocá un marcador para abrir su ficha: cómo llegar, horario, guardar."] },
+        g: ["Arrastrá con un dedo (o el mouse) para moverte.", "Pellizcá con dos dedos o usá + y − para acercar o alejar.", "De lejos el mapa queda limpio: al acercarte van apareciendo los lugares.", "Tocá un icono para ver el lugar: foto, cómo llegar y guardar."] },
       { t: "Encontrá lo que estás buscando", d: "Utilizá el buscador y las categorías para descubrir restaurantes, museos, playas, parques, actividades y mucho más.",
         busca: "Ej.: Teatro Solís, Pocitos, helado…", cats: "Tocá una categoría para ver solo esos lugares. Tocala de nuevo para quitarla." },
       { t: "¿Qué hay cerca de vos?", d: "Compartí tu ubicación si querés conocer restaurantes, cafeterías, atracciones y otros lugares cercanos.",
@@ -34,7 +34,7 @@ const TXT = {
     s: [
       { t: "Discover Montevideo!", d: "Explore amazing places, discover neighbourhoods, visit beaches and plan your outings from a single map." },
       { t: "All of Montevideo on one map", d: "Move the map, zoom in or out and select the places you are interested in to learn more.",
-        g: ["Drag with one finger (or the mouse) to move around.", "Pinch with two fingers or use + and − to zoom in or out.", "Numbered circles group places: tap them to zoom in.", "Tap a marker to open its page: directions, opening hours, save."] },
+        g: ["Drag with one finger (or the mouse) to move around.", "Pinch with two fingers or use + and − to zoom in or out.", "Zoomed out the map stays clean: places appear as you zoom in.", "Tap an icon to see the place: photo, directions and save."] },
       { t: "Find what you are looking for", d: "Use the search box and the categories to discover restaurants, museums, beaches, parks, activities and much more.",
         busca: "E.g. Teatro Solís, Pocitos, ice cream…", cats: "Tap a category to see only those places. Tap it again to remove it." },
       { t: "What is near you?", d: "Share your location if you want to find restaurants, cafés, sights and other places nearby.",
@@ -57,7 +57,7 @@ const TXT = {
     s: [
       { t: "Descubra Montevidéu!", d: "Explore lugares incríveis, descubra bairros, conheça praias e organize seus passeios em um só mapa." },
       { t: "Toda Montevidéu em um mapa", d: "Mova o mapa, aproxime ou afaste a vista e selecione os lugares que lhe interessam para saber mais.",
-        g: ["Arraste com um dedo (ou o mouse) para se mover.", "Faça pinça com dois dedos ou use + e − para aproximar ou afastar.", "Os círculos com número agrupam lugares: toque neles para aproximar.", "Toque num marcador para abrir sua ficha: como chegar, horário, salvar."] },
+        g: ["Arraste com um dedo (ou o mouse) para se mover.", "Faça pinça com dois dedos ou use + e − para aproximar ou afastar.", "De longe o mapa fica limpo: ao aproximar, os lugares vão aparecendo.", "Toque num ícone para ver o lugar: foto, como chegar e salvar."] },
       { t: "Encontre o que procura", d: "Use a busca e as categorias para descobrir restaurantes, museus, praias, parques, atividades e muito mais.",
         busca: "Ex.: Teatro Solís, Pocitos, sorvete…", cats: "Toque numa categoria para ver só esses lugares. Toque de novo para tirá-la." },
       { t: "O que há perto de você?", d: "Compartilhe sua localização se quiser conhecer restaurantes, cafés, atrações e outros lugares próximos.",
@@ -99,9 +99,9 @@ export function abrir(op) {
   const ilus = [
     // 1. bienvenida: la marca y lo que se ve en el mapa
     () => `<div class="tut-ilus tut-portada"><svg class="tut-logo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#0f2a3d"/><path d="M14 40c6-10 12-14 18-14s12 4 18 14" fill="none" stroke="#f4b942" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="20" r="6" fill="#f4b942"/></svg>
-      <div class="tut-mini-mapa">${["turismo", "cultura", "gastronomia", "naturaleza"].map((c, k) => `<span class="marcador c-${c} m${k}">${ic(c)}</span>`).join("")}<span class="cluster gen m4">12</span></div></div>`,
+      <div class="tut-mini-mapa">${["turismo", "cultura", "gastronomia", "naturaleza"].map((c, k) => `<span class="pdi c-${c} m${k}${k === 0 ? " dest" : ""}">${ic(c)}</span>`).join("")}<span class="pdi c-compras m4">${ic("compras")}</span></div></div>`,
     // 2. el mapa: gestos y una ficha
-    () => `<div class="tut-ilus tut-gestos"><div class="tut-mini-mapa grande"><span class="marcador c-cultura m1">${ic("cultura")}</span><span class="cluster gen m4">8</span>
+    () => `<div class="tut-ilus tut-gestos"><div class="tut-mini-mapa grande"><span class="pdi c-cultura dest m1">${ic("cultura")}</span><span class="pdi c-gastronomia m4">${ic("gastronomia")}</span>
         <span class="tut-zoom" aria-hidden="true"><b>+</b><b>−</b></span><span class="tut-mano" aria-hidden="true">☝</span></div>
       <ol class="tut-lista">${T.s[1].g.map((x) => `<li>${esc(x)}</li>`).join("")}</ol></div>`,
     // 3. buscador y categorías (los chips reales, sin acción)
@@ -109,7 +109,7 @@ export function abrir(op) {
       <div class="tut-chips" aria-hidden="true">${["turismo", "cultura", "gastronomia", "naturaleza", "compras", "experiencias"].map((c) => `<span class="chip c-${c}${c === "cultura" ? " sel" : ""}">${ic(c)}</span>`).join("")}</div>
       <p class="tut-nota">${esc(T.s[2].cats)}</p></div>`,
     // 4. cerca de vos (el botón funciona de verdad y solo pide permiso si la persona lo toca)
-    () => `<div class="tut-ilus"><div class="tut-mini-mapa"><span class="punto-yo m2"></span><span class="tut-radio m2"></span><span class="marcador c-gastronomia m1">${ic("gastronomia")}</span><span class="marcador c-turismo m3">${ic("turismo")}</span></div>
+    () => `<div class="tut-ilus"><div class="tut-mini-mapa"><span class="punto-yo m2"></span><span class="tut-radio m2"></span><span class="pdi c-gastronomia m1">${ic("gastronomia")}</span><span class="pdi c-turismo m3">${ic("turismo")}</span></div>
       <p class="tut-nota">${esc(T.s[3].opc)}</p>
       <button type="button" class="btn ancho" data-tut="ubicacion">${ic("pin")}${esc(T.s[3].boton)}</button>
       ${ubic ? `<p class="tut-estado" role="status">${esc(ubic)}</p>` : ""}</div>`,

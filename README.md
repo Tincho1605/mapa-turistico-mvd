@@ -7,7 +7,7 @@ Se usa desde el navegador del celular, sin instalar nada ni registrarse, y se pu
 
 ## Qué tiene
 
-- **Mapa con categorías combinables**, marcadores agrupados y filtro «Accesibles».
+- **Mapa con categorías combinables** y filtro «Accesibles». Los lugares aparecen según el zoom, sin grupos con números: de lejos (zoom ≤ 12) el mapa queda limpio; en el zoom intermedio se ven iconos chicos de los lugares más relevantes (destacados, museos, teatros, playas…), separados para no taparse; de cerca, cada lugar que entra sin superponerse y su nombre donde hay espacio. Al tocar un icono se abre una ficha compacta (foto, categoría, ver más, cómo llegar, guardar). Los efectos son breves y se apagan si el dispositivo pide menos movimiento. La relevancia y las distancias están en `app/js/app.js` (`PESO`, `ESPACIO`, `ZOOM`); `tests/pruebas_mapa_lugares.py` las comprueba.
 - **Fichas:** foto con autor y licencia, «¿Por qué visitar este lugar?», dirección, horario, precio, accesibilidad (confirmada, no confirmada o barreras conocidas), web, teléfono, distancia, paradas de ómnibus cercanas, y botones para llegar, guardar, compartir y agregar al recorrido.
 - **Recorridos:** 8 predefinidos, calculados con el motor de rutas de OpenStreetMap, y «Armá tu recorrido» según tiempo, intereses, medio de transporte e inicio. Se pueden editar: cambiar el orden y quitar paradas.
 - **Cerca de vos:** ubicación opcional, solo en el dispositivo, con radios de 500 m, 1, 3 y 5 km.
@@ -105,7 +105,7 @@ python3 scripts/seguridad_verificar.py otros-delitos-2.csv homicidios_dolosos_co
 - Mapa de calles: © colaboradores de OpenStreetMap (ODbL). Si la app tiene mucho tráfico, conviene pasar a un proveedor de mapas propio, según la [política de uso de OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/).
 - Lugares: Intendencia de Montevideo (Licencia de Datos Abiertos del Uruguay), OpenStreetMap (ODbL), Wikidata (CC0). Las fotos vienen de Wikimedia Commons, con la licencia que indica cada una.
 - Rutas: OSRM en routing.openstreetmap.de (FOSSGIS), con uso justo.
-- Leaflet: licencia BSD-2 (`app/vendor/leaflet/LICENSE`). Leaflet.markercluster: MIT. Inter: OFL.
+- Leaflet: licencia BSD-2 (`app/vendor/leaflet/LICENSE`). Inter: OFL.
 
 ## Seguridad, privacidad y despliegue
 

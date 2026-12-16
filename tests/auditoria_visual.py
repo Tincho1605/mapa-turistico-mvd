@@ -61,7 +61,7 @@ JS = r"""() => {
   const fondo = (el) => { for (let e = el; e; e = e.parentElement) { const s = getComputedStyle(e); if (s.backgroundImage !== "none") return null; const c = s.backgroundColor; const m = c.match(/[\d.]+/g); if (m && (m[3] === undefined || Number(m[3]) > 0.9)) return c; } return "rgb(255,255,255)"; };
   const vistos = new Set();
   for (const el of document.querySelectorAll("body *")) {
-    if (!vis(el) || el.closest("svg, .leaflet-tile-pane, .leaflet-marker-pane, .leaflet-overlay-pane, .leaflet-seguridad-pane, .marcador, .cluster")) continue;
+    if (!vis(el) || el.closest("svg, .leaflet-tile-pane, .leaflet-marker-pane, .leaflet-overlay-pane, .leaflet-seguridad-pane, .pdi-mk")) continue;
     const txt = [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()).map((n) => n.textContent.trim()).join(" ");
     if (!txt) continue;
     const s = getComputedStyle(el), fs = parseFloat(s.fontSize), bg = fondo(el);

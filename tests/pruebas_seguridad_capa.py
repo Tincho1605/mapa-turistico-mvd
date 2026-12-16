@@ -47,6 +47,15 @@ def rellenos(pg): return collections.Counter(pg.eval_on_selector_all(".leaflet-s
 def total_mvd(pg):
     t = pg.locator("#panelCuerpo .seg-total").inner_text(); return int(re.search(r"Montevideo: ([\d.]+)", t).group(1).replace(".", ""))
 
+# Los lugares siguen en la capa del mapa: de lejos (zoom ≤ 12) el mapa queda limpio con la pista «Acercá…»; al acercar aparecen.
+def lugares_siguen(pg):
+    hay = pg.evaluate("() => window.__dmvd.S.ordenLug.filter((p) => p.cat !== 'servicios').length") > 0
+    if pg.evaluate("() => window.__dmvd.mapa.getZoom()") <= 12:
+        lejos_ok = pg.locator("#mapa .pdi-mk").count() == 0 and pg.locator("#pistaZoom").is_visible()
+        pg.evaluate("() => window.__dmvd.mapa.setZoom(14, { animate: false })"); pg.wait_for_timeout(500)
+        return hay and lejos_ok and pg.locator("#mapa .pdi-mk").count() > 0
+    return hay and pg.locator("#mapa .pdi-mk").count() > 0
+
 with sync_playwright() as pw:
     b = pw.chromium.launch(); todos = []
 
@@ -57,7 +66,7 @@ with sync_playwright() as pw:
     ok("carga diferida: los datos de seguridad no se descargan si no se usan", not any("/data/seguridad/" in u for u in pedidos))
     activar(pg)
     ok("al activar: 62 barrios coloreados y leyenda visible", pg.locator(".leaflet-seguridad-pane path.leaflet-interactive").count() == 62 and pg.locator("#leyendaSeg").is_visible())
-    ok("los lugares turísticos siguen en el mapa (superpuestos)", pg.locator("#mapa .marcador, #mapa .cluster").count() > 0)
+    ok("los lugares turísticos siguen en el mapa (de lejos limpio; al acercar aparecen sobre las zonas)", lugares_siguen(pg))
     ok("en el celular el panel queda bajo y deja ver el mapa", pg.evaluate("() => parseInt(getComputedStyle(document.documentElement).getPropertyValue('--panel-alto'))") <= 160)
     t = pg.locator("#panelCuerpo").inner_text()
     ok("aviso visible: denuncias registradas, no todos los delitos, no predice", "No representa todos los delitos" in t and "no predice" in t and "no significa que no haya delitos" in t)
@@ -140,7 +149,7 @@ with sync_playwright() as pw:
     # ---------- desactivar ----------
     pg.locator("#btnCapas").click(); pg.locator("#chkSeg").uncheck(); pg.wait_for_timeout(500)
     ok("al desactivar: sin capa, sin leyenda y con los lugares de vuelta", pg.locator(".leaflet-seguridad-pane path.leaflet-interactive").count() == 0 and pg.locator("#leyendaSeg").is_hidden()
-       and pg.locator("#mapa .marcador, #mapa .cluster").count() > 0)
+       and pg.locator("#mapa .pdi-mk").count() > 0)
     ctx.close()
 
     # ---------- desde la ficha turística ----------
@@ -163,7 +172,7 @@ with sync_playwright() as pw:
     pg.locator("#btnCapas").click(); pg.locator("#chkSeg").check(); pg.wait_for_timeout(1500)
     t = pg.locator("#panelCuerpo").inner_text()
     ok("si no cargan los datos: mensaje claro y botón Reintentar", "No se pudieron cargar los datos de seguridad" in t and pg.locator('[data-seg="reintentar"]').count() == 1)
-    ok("y el mapa turístico sigue funcionando", pg.locator("#mapa .marcador, #mapa .cluster").count() > 0 and pg.locator("#chips .chip").count() > 5)
+    ok("y el mapa turístico sigue funcionando", lugares_siguen(pg) and pg.locator("#chips .chip").count() > 5)
     ctx.close()
 
     # ---------- capas por categoría ----------
@@ -176,9 +185,10 @@ with sync_playwright() as pw:
        # desde la fase de revisión visual, los servicios son capas propias (comisarías, hospitales, baños…) en «Servicios y capas de información»
        and pg.locator("#capasServ [data-capa-sw]").count() >= 7 and pg.locator("#chkSeg").count() == 1)
     for k in ["turismo", "cultura", "gastronomia", "naturaleza", "compras", "experiencias"]: pg.locator(f'#capasCats [data-capa="{k}"]').uncheck(); pg.wait_for_timeout(150)
-    ok("apagar todas las capas de lugares deja el mapa sin marcadores", pg.locator("#mapa .marcador, #mapa .cluster").count() == 0)
+    pg.wait_for_timeout(400)   # los iconos salen con un fundido corto
+    ok("apagar todas las capas de lugares deja el mapa sin marcadores", pg.locator("#mapa .pdi-mk").count() == 0)
     pg.locator('#capasCats [data-capa="cultura"]').check(); pg.wait_for_timeout(400)
-    ok("prender solo «Cultura» muestra solo cultura (y el chip se marca)", pg.locator("#mapa .marcador, #mapa .cluster").count() > 0 and pg.locator('#chips [data-cat="cultura"][aria-pressed="true"]').count() == 1)
+    ok("prender solo «Cultura» muestra solo cultura (y el chip se marca)", pg.locator("#mapa .pdi-mk").count() > 0 and pg.locator('#chips [data-cat="cultura"][aria-pressed="true"]').count() == 1)
     ctx.close()
 
     errs = [x for e in todos for x in e if "favicon" not in x]

@@ -10,4 +10,5 @@ python3 tests/pruebas_funcionales.py http://127.0.0.1:8790/ capturas
 python3 tests/pruebas_fase2.py http://127.0.0.1:8790/
 python3 tests/pruebas_seguridad_capa.py http://127.0.0.1:8790/
 python3 tests/pruebas_tutorial_capas.py http://127.0.0.1:8790/
+python3 tests/pruebas_mapa_lugares.py http://127.0.0.1:8790/
 python3 tests/auditoria_visual.py http://127.0.0.1:8790/
