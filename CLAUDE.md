@@ -1,0 +1,90 @@
+# Descubrí Montevideo — guía para Claude Code
+
+Guía turística independiente (no oficial) de Montevideo: mapa con ~1.900 lugares, fichas, recorridos, «cerca de vos»,
+capas de servicios y un mapa de calor de denuncias del Ministerio del Interior. Sitio estático (HTML/CSS/JS sin build)
+en Render. Idiomas: español (rioplatense), inglés y portugués. El dueño es Tincho: hablale en español rioplatense.
+
+## Reglas de Tincho (no negociables)
+
+- **No publicar en producción sin su autorización explícita.** Producción = rama `main`. Trabajar siempre en `rediseno-2026`
+  (o una rama que salga de ella). Un push a `rediseno-2026` se publica solo en la **vista previa**, eso sí está permitido.
+- No inventar datos ni información. No alterar las estadísticas existentes (denuncias oficiales). Lo que no es oficial va
+  separado y marcado como tal.
+- No eliminar funciones existentes ni reconstruir la app desde cero. Conservar el diseño actual.
+- No agregar botones decorativos que no hagan nada.
+- No exponer credenciales: nada de claves en el frontend, nunca subir `.env`, no tokens en JS público.
+- No cambiar credenciales, servicios ni configuraciones productivas sin su autorización.
+- No hacer pruebas destructivas ni de carga contra producción.
+- No guardar preferencias personales en servidores (hoy todo queda en `localStorage`, claves `dmvd:*`).
+- No afirmar que el sitio es «completamente seguro».
+- Antes de cambios grandes: rama de respaldo `backup/<nombre>` en GitHub. No tocar las copias de seguridad existentes.
+
+## Dónde está cada cosa
+
+| Qué | Dónde |
+|---|---|
+| Producción (piloto) | https://mapa-turistico-mvd.onrender.com — rama `main` (commit 6d8910a). No tocar sin permiso. |
+| Vista previa | https://descubri-montevideo-preview.onrender.com — rama `rediseno-2026`, se publica sola con cada push. Servicio Render `srv-dcgji9afngtc73eif010` (workspace `tea-dca1ocbrjlhs738hm2h0`). |
+| Respaldos | ramas `backup/antes-rediseno-2026`, `backup/fase1-rediseno`, `backup/fase3-mapa-calor`, `backup/fase4-tutorial-capas` |
+| Sitio | `app/` (es lo único que se publica: `staticPublishPath: ./app`) |
+| Lógica principal | `app/js/app.js` (mapa, vistas, panel, ficha compacta, capas), `app/js/tutorial.js`, `app/js/seguridad.js` |
+| Textos | `app/js/i18n.js` (es/en/pt, **misma cantidad de claves en los tres**), `app/js/i18n_seguridad.js` |
+| Estilos | `app/css/app.css` |
+| Datos | `app/data/lugares.json`, `app/data/seguridad/*`, `curado/` (datos curados a mano) |
+| Scripts de datos | `scripts/` (Python: lugares, enriquecimiento, seguridad trimestral) |
+| Backend opcional (no desplegado) | `backend/server.js` (Node ≥20, sin dependencias) |
+| Actualización trimestral de denuncias | `.github/workflows/actualizar-seguridad.yml` (abre un PR hacia `rediseno-2026`) |
+| Documentación | `README.md`, `DESPLIEGUE.md`, `SECURITY.md`, `METODOLOGIA_SEGURIDAD.md`, `RESTAURAR_VERSION_ANTERIOR.md` |
+
+## Cómo trabajar
+
+```bash
+git checkout rediseno-2026
+python3 tests/servir.py app 8790          # sitio local en http://127.0.0.1:8790/  (?prueba expone window.__dmvd)
+bash tests/correr_todo.sh                 # todas las pruebas (tarda ~15 min)
+```
+
+Requisitos para las pruebas: Node ≥20, Python 3 y Playwright (`pip install playwright && playwright install chromium`).
+Pruebas: `backend/server.test.js`, `tests/pruebas_util.mjs`, `pruebas_seguridad.py` (cabeceras HTTP),
+`pruebas_funcionales.py`, `pruebas_fase2.py`, `pruebas_seguridad_capa.py`, `pruebas_tutorial_capas.py`,
+`pruebas_mapa_lugares.py` y `auditoria_visual.py` (360 y 1280 px en es/en/pt: contraste, botones ≥40 px, texto ≥12 px,
+nada cortado ni superpuesto). **Todo tiene que pasar antes de hacer push.** Si una prueba vieja choca con un pedido nuevo
+de Tincho, actualizarla explicando el cambio; nunca borrarla para que pase.
+
+Para probar contra la vista previa: `python3 tests/pruebas_mapa_lugares.py https://descubri-montevideo-preview.onrender.com/`
+y `python3 tests/pruebas_seguridad.py https://descubri-montevideo-preview.onrender.com` (17/17).
+
+## Convenciones del código
+
+- **CSP estricta** (ver `render.yaml`): nada de `<script>` ni `style=""` en línea, ni `onclick`. Estilos desde JS solo con
+  `element.style.x = …`. Si se agrega un dominio externo, hay que sumarlo a la CSP del servicio en Render (pedir permiso).
+- Acciones con `data-accion="…"` manejadas en el `switch` de `initEventos()` en `app.js`.
+- Todo texto visible va en `i18n.js` en los tres idiomas. `node tests/pruebas_util.mjs` verifica que no falte ninguno.
+- Escapar siempre con `esc()` antes de meter texto en HTML. En el tutorial, `rico()` convierte `**…**` en negrita después de escapar.
+- Cada vez que cambian archivos de `app/`, subir `VERSION` en `app/sw.js` (`dmvd-v2-N`) para que el service worker se actualice.
+- Accesibilidad: botones ≥40 px, letra ≥12 px, contraste ≥4,5, estados anunciados (`aria-expanded`, `aria-pressed`), teclado
+  (Enter/Esc), y respetar `prefers-reduced-motion` (sin animaciones si el dispositivo lo pide).
+- Sin animaciones continuas (batería). Efectos cortos y discretos.
+
+## Cómo funciona el mapa (no volver a las agrupaciones con números)
+
+- Sin Leaflet.markercluster. `colocar(z)` en `app.js` decide qué lugares entran en cada zoom: ordena por relevancia
+  (`PESO` por tipo, destacado, foto, texto curado) y descarta los que quedarían a menos de `ESPACIO[z]` píxeles de otro.
+  Zoom ≤12: mapa limpio con la pista «Acercá el mapa…». 13–14: solo relevantes (`PUNTAJE_MIN`, salvo que haya filtros).
+  15+: todos los que entran. Nombres desde 16 (`ponerNombres`). Los valores se ajustaron midiendo en celular y PC.
+- Tocar un icono abre la **ficha compacta** (`abrirMini`); «Ver más» abre la ficha completa en el panel.
+- Panel: estados `oculto` / `min` / `medio` / `max` (`panel()`); botón «Ocultar / Mostrar información».
+- Capas (`S.capas`, guardadas en `localStorage`): Denuncias (encendida al entrar), comisarías, hospitales, baños,
+  estacionamientos, terminales, información turística, paradas de ómnibus.
+
+## Denuncias oficiales (mapa de calor)
+
+Datos abiertos del Ministerio del Interior, agregados por barrio × mes × franja horaria × tipo de día (ver
+`METODOLOGIA_SEGURIDAD.md`). Se actualizan cada trimestre con `scripts/actualizar_seguridad.py`. **No mezclar** con datos
+de otro origen: cualquier aporte de usuarios va en una capa aparte, marcada como no verificada.
+
+## Pendiente
+
+- Sección de **reportes de visitantes**: ver `docs/PLAN_REPORTES_VISITANTES.md` (hay decisiones de Tincho pendientes:
+  dónde guardar los datos, costo y moderación). No crear servicios ni bases de datos en Render sin su autorización.
+- Ideas priorizadas para la app: ver `docs/IDEAS.md`.
