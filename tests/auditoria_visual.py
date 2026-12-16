@@ -46,10 +46,13 @@ JS = r"""() => {
     if (!(el.innerText || "").trim() && !el.getAttribute("aria-label") && !el.getAttribute("title") && !el.querySelector("img[alt]:not([alt=''])")) out.push({ tipo: "ícono sin nombre", zona: zona(el), el: el.outerHTML.slice(0, 90) });
   }
   // 4. superposición de controles
+  const recorte = (e) => { const r = e.getBoundingClientRect(); let t = r.top, bo = r.bottom, l = r.left, ri = r.right;
+    for (let p = e.parentElement; p; p = p.parentElement) { const cs = getComputedStyle(p); if (cs.overflowY !== "visible" || cs.overflowX !== "visible") { const k = p.getBoundingClientRect(); t = Math.max(t, k.top); bo = Math.min(bo, k.bottom); l = Math.max(l, k.left); ri = Math.min(ri, k.right); } }
+    return { top: t, bottom: bo, left: l, right: ri }; };
   const ctr = [...document.querySelectorAll("button:not(.carr-btn), a.btn, .chip, .fab, .accion, .leaflet-control-zoom a, #leyendaSeg, .icono-btn")].filter(vis);   // las flechas de los carruseles van encima a propósito
   for (let i = 0; i < ctr.length; i++) for (let j = i + 1; j < ctr.length; j++) {
     const a = ctr[i], b = ctr[j]; if (a.contains(b) || b.contains(a)) continue;
-    const r = a.getBoundingClientRect(), q = b.getBoundingClientRect();
+    const r = recorte(a), q = recorte(b);   // solo la parte que se ve (lo que sale de una lista con desplazamiento no se ve ni se toca)
     const ix = Math.min(r.right, q.right) - Math.max(r.left, q.left), iy = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top);
     if (ix > 3 && iy > 3) {
       const ea = document.elementFromPoint((Math.max(r.left, q.left) + Math.min(r.right, q.right)) / 2, (Math.max(r.top, q.top) + Math.min(r.bottom, q.bottom)) / 2);

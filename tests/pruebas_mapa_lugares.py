@@ -194,6 +194,40 @@ with sync_playwright() as p:
     pg = ctx.new_page(); pg.goto(URL + "#l=im-cul-72"); pg.wait_for_timeout(2500)
     ok("enlace #l=… abre la ficha completa y resalta el lugar en el mapa", pg.locator("#panelCuerpo .fuente").count() > 0 and pg.locator(".pdi-mk.sel").count() == 1)
     ctx.close()
+    # ---------- 10. panel de información ocultable y tutorial con negritas ----------
+    for disp in DISP:
+        ctx = b.new_context(locale="es-UY", **DISP[disp]); pg = ctx.new_page(); err = []
+        pg.on("pageerror", lambda e: err.append(str(e)))
+        pg.goto(URL); pg.wait_for_selector(".tut-caja"); pg.wait_for_timeout(400)
+        txt = pg.locator(".tut-caja").inner_text()
+        ok(f"[{disp}] tutorial: descripciones con negritas y paréntesis (sin asteriscos a la vista)", pg.locator(".tut-desc b").count() >= 3 and "(" in pg.locator(".tut-desc").inner_text() and "**" not in txt)
+        pg.locator('.tut-punto[data-i="1"]').click(); pg.wait_for_timeout(300)
+        ok(f"[{disp}] tutorial paso 2: lista con negritas", pg.locator(".tut-lista b").count() >= 4 and "**" not in pg.locator(".tut-caja").inner_text())
+        pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
+        pg.goto(URL + "#b=1"); pg.wait_for_timeout(1500)
+        btn = pg.locator("#btnPanel"); h0 = pg.locator("#panel").bounding_box()["height"]
+        ok(f"[{disp}] panel: botón «Ocultar» visible, con estado anunciado", btn.is_visible() and btn.get_attribute("aria-expanded") == "true" and "Ocultar" in btn.inner_text())
+        izq = pg.evaluate("() => document.getElementById('mapa').getBoundingClientRect().left")
+        btn.click(); pg.wait_for_timeout(500)
+        h1 = pg.locator("#panel").bounding_box()["height"]
+        ok(f"[{disp}] panel oculto: queda solo «Mostrar información» y el mapa se ve entero", pg.locator("#panelCuerpo").is_hidden() and btn.get_attribute("aria-expanded") == "false" and "Mostrar información" in btn.inner_text() and h1 <= 70, round(h1))
+        if disp == "escritorio":
+            ok("[escritorio] panel oculto: el mapa ocupa también la columna del panel", pg.evaluate("() => document.getElementById('mapa').getBoundingClientRect().left") == 0 and izq > 0)
+        else:
+            ok("[celular] panel oculto: leyenda y botones bajan junto al panel", pg.locator("#leyendaSeg").bounding_box()["y"] + pg.locator("#leyendaSeg").bounding_box()["height"] > 844 - 52 - 30)
+        ok(f"[{disp}] panel oculto: «Mostrar información» se toca bien (40 px o más)", btn.bounding_box()["height"] >= 40)
+        btn.click(); pg.wait_for_timeout(500)
+        ok(f"[{disp}] «Mostrar información» vuelve a abrir el panel como estaba", pg.locator("#panelCuerpo").is_visible() and abs(pg.locator("#panel").bounding_box()["height"] - h0) < 2 and "Ciudad Vieja" in pg.locator("#panelCuerpo").inner_text())
+        btn.click(); pg.wait_for_timeout(300)
+        pg.locator('.chip[data-cat="cultura"]').click(); pg.wait_for_timeout(500)
+        ok(f"[{disp}] con el panel oculto, filtrar categorías no lo vuelve a abrir (mapa limpio)", pg.locator("#panelCuerpo").is_hidden())
+        pg.evaluate("() => window.__dmvd.mapa.setZoom(15, { animate: false })"); pg.wait_for_timeout(500)
+        pg.locator("#mapa .pdi-mk").first.focus(); pg.keyboard.press("Enter"); pg.wait_for_timeout(400)
+        ok(f"[{disp}] con el panel oculto, la ficha compacta igual se abre", pg.locator("#miniFicha").is_visible() and pg.locator("#panelCuerpo").is_hidden())
+        pg.locator("#miniFicha [data-accion=verFicha]").click(); pg.wait_for_timeout(700)
+        ok(f"[{disp}] con el panel oculto, «Ver más» lo vuelve a abrir con la ficha", pg.locator("#panelCuerpo").is_visible() and pg.locator("#panelCuerpo .fuente").count() > 0)
+        ok(f"[{disp}] panel ocultable: sin errores", not err, err[:2])
+        ctx.close()
     b.close()
 
 print(f"\nRESULTADO: {sum(RES)}/{len(RES)} pruebas OK")

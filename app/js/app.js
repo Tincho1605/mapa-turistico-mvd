@@ -44,6 +44,7 @@ function aplicarIdioma() {
   document.title = t("marca") + " · " + t("noOficial");
   if (S.seg) S.seg.setLang(S.lang);
   pintarChips();
+  botonPanel();
   if (S.colocacion) reiniciarMarcadores();   // los nombres de los iconos cambian con el idioma
   if (S.mini) { const p = S.porId.get(S.mini); if (p) abrirMini(p, { refrescar: true }); }
   if (S.vista) render(S.vista, true);
@@ -259,7 +260,7 @@ function abrirMini(p, { enfocarla = false, refrescar = false } = {}) {
   el.hidden = false; el.classList.remove("cierra", "abre"); clearTimeout(el._cierra);
   if (!reducido()) { void el.offsetWidth; el.classList.add("abre"); }
   document.documentElement.classList.add("con-mini");
-  if (window.innerWidth < 900 && estadoPanel !== "min") { S.panelAntesMini ??= estadoPanel; panel("min"); }
+  if (window.innerWidth < 900 && (estadoPanel === "medio" || estadoPanel === "max")) { S.panelAntesMini ??= estadoPanel; panel("min"); }
   requestAnimationFrame(() => verSobreMini(p));
   if (enfocarla) el.querySelector("[data-accion=verFicha]").focus();
 }
@@ -367,25 +368,44 @@ function cambioFiltros() {
 }
 
 // ---------- panel (bottom sheet) ----------
-const ALTOS = { min: () => 148, medio: () => Math.round(window.innerHeight * 0.46), max: () => window.innerHeight - Math.ceil($("chips").getBoundingClientRect().bottom + 6) };
+const ALTOS = { oculto: () => 52, min: () => 148, medio: () => Math.round(window.innerHeight * 0.46), max: () => window.innerHeight - Math.ceil($("chips").getBoundingClientRect().bottom + 6) };
 let estadoPanel = "medio";
 // con el panel muy alto (celular), los botones flotantes del mapa se esconden para no quedar debajo del buscador
 const marcarPanelAlto = (h) => document.documentElement.classList.toggle("panel-alto", window.innerWidth < 900 && h > window.innerHeight * 0.62);
 function panel(estado) {
   estadoPanel = estado;
+  // panel oculto: queda solo una barra con «Mostrar información» y el mapa se ve entero
+  const oculto = estado === "oculto", cambia = oculto !== document.documentElement.classList.contains("panel-oculto");
+  const izq0 = S.mapa ? S.mapa.getContainer().getBoundingClientRect().left : 0;
+  document.documentElement.classList.toggle("panel-oculto", oculto);
+  // en la computadora el mapa ocupa también la columna del panel; se corrige para que nada se mueva en la pantalla
+  if (cambia && S.mapa && window.innerWidth >= 900) { const dx = S.mapa.getContainer().getBoundingClientRect().left - izq0; S.mapa.invalidateSize({ pan: false }); if (dx) S.mapa.panBy([dx, 0], { animate: false }); }
+  $("panelCuerpo").hidden = oculto;
+  botonPanel();
   if (window.innerWidth >= 900) document.documentElement.style.setProperty("--panel-top", Math.ceil($("chips").getBoundingClientRect().bottom + 4) + "px");
   const alto = window.innerWidth >= 900 ? 0 : ALTOS[estado]();
   document.documentElement.style.setProperty("--panel-alto", alto + "px"); marcarPanelAlto(alto);
 }
+function botonPanel() {
+  const b = $("btnPanel"), oculto = estadoPanel === "oculto";
+  b.setAttribute("aria-expanded", String(!oculto));
+  b.querySelector(".txt").textContent = t(oculto ? "mostrarInfo" : "ocultarInfo");
+  b.title = t(oculto ? "mostrarInfoTit" : "ocultarInfoTit");
+}
+function alternarPanel() {
+  if (estadoPanel === "oculto") panel(S.panelAntesOculto || "medio");
+  else { S.panelAntesOculto = estadoPanel; panel("oculto"); }
+}
 function initArrastre() {
   const asa = $("asa"), pn = $("panel"); let y0 = null, h0 = 0;
   asa.addEventListener("pointerdown", (e) => { y0 = e.clientY; h0 = pn.getBoundingClientRect().height; pn.classList.add("arrastrando"); asa.setPointerCapture(e.pointerId); });
-  asa.addEventListener("pointermove", (e) => { if (y0 == null) return; const h = Math.min(ALTOS.max(), Math.max(110, h0 + (y0 - e.clientY))); document.documentElement.style.setProperty("--panel-alto", h + "px"); marcarPanelAlto(h); });
+  asa.addEventListener("pointermove", (e) => { if (y0 == null) return; const h = Math.min(ALTOS.max(), Math.max(52, h0 + (y0 - e.clientY))); document.documentElement.style.setProperty("--panel-alto", h + "px"); marcarPanelAlto(h); });
   const fin = (e) => {
     if (y0 == null) return; pn.classList.remove("arrastrando");
     const h = pn.getBoundingClientRect().height, dy = y0 - e.clientY; y0 = null;
-    if (Math.abs(dy) < 6) return panel(estadoPanel === "min" ? "medio" : estadoPanel === "medio" ? "max" : "min");
+    if (Math.abs(dy) < 6) return panel(estadoPanel === "min" || estadoPanel === "oculto" ? "medio" : estadoPanel === "medio" ? "max" : "min");
     const cerca = Object.entries(ALTOS).map(([k, f]) => [k, Math.abs(f() - h)]).sort((a, b) => a[1] - b[1])[0][0];
+    if (cerca === "oculto") S.panelAntesOculto = "min";
     panel(cerca);
   };
   asa.addEventListener("pointerup", fin); asa.addEventListener("pointercancel", fin);
@@ -414,7 +434,7 @@ function render(vista, silencioso = false) {
   if (vista.v !== "recorrido" && vista.v !== "mirec") limpiarRuta();
   VISTAS_POST[vista.v]?.(vista);
   cuerpo.querySelectorAll(".carrusel").forEach(prepararCarrusel);
-  if (!silencioso && estadoPanel === "min" && vista.v !== "inicio") panel("medio");
+  if (!silencioso && (estadoPanel === "min" || estadoPanel === "oculto") && vista.v !== "inicio") panel("medio");
 }
 // Carruseles: sin barra de desplazamiento visible; con mouse aparecen flechas, en pantallas táctiles se desliza.
 function prepararCarrusel(c) {
@@ -965,6 +985,7 @@ function initEventos() {
         return render(S.vista, true);
       }
       case "cerrarMini": return cerrarMini();
+      case "plegarPanel": return alternarPanel();
       case "plegarLeyenda": S.leyAbierta = !S.leyAbierta; actualizarLeyendaSeg(); return $("leyendaSeg").querySelector(".ley-plegar")?.focus();
       case "verFicha": if (!p) return; cerrarMini({ restaurar: false }); return abrir({ v: "lugar", id: p.id, zoomActual: true });
       case "acercar": return S.mapa.setZoomAround(S.mapa.getCenter(), ZOOM.lejos + 1, { animate: !reducido() });

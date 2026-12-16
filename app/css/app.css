@@ -498,3 +498,27 @@ svg.tut-logo { width: 72px; height: 72px; stroke: none; }
 .leyenda-seg:not(.plegada) .ley-plegar svg { transform: rotate(180deg); }
 .leyenda-seg.plegada .ley-sub, .leyenda-seg.plegada .ley-aviso { display: none; }
 .escala-mini .muestra { opacity: .8; }   /* igual de suave que en el mapa */
+
+/* panel de información: se oculta y se vuelve a mostrar (como la leyenda) */
+.panel-barra { position: relative; flex: none; min-height: 40px; }
+.asa { height: 40px; }
+.panel-plegar { position: absolute; top: 0; right: 8px; min-height: 40px; display: inline-flex; align-items: center; gap: 4px; padding: 0 10px 0 12px;
+  border: 0; border-radius: 999px; background: none; color: var(--tinta-2); font-weight: 600; font-size: 13px; }
+.panel-plegar svg { width: 18px; height: 18px; transition: transform var(--t); }
+.panel-oculto .asa { display: none; }
+.panel-oculto .panel-barra { min-height: 52px; }
+.panel-oculto .panel-plegar { left: 12px; right: 12px; top: 6px; justify-content: center; background: var(--fondo); color: var(--tinta); font-size: 14px; }
+.panel-oculto .panel-plegar svg { transform: rotate(180deg); }
+@media (min-width: 900px) {
+  .panel-barra { min-height: 44px; }
+  .panel-plegar { top: 4px; right: 10px; }
+  .panel-cuerpo { padding-top: 0; }
+  .panel-oculto .panel { bottom: auto; height: 64px !important; }
+}
+
+/* tutorial: palabras clave en negrita */
+.tut-desc b, .tut-nota b, .tut-lista b { font-weight: 700; color: var(--tinta); }
+@media (min-width: 900px) {
+  .panel-oculto #mapa { left: 0; }
+  .panel-oculto .pista-zoom { left: 50%; }
+}

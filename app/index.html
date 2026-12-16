@@ -79,7 +79,10 @@
 <div class="leyenda-seg" id="leyendaSeg" hidden></div>
 
 <section id="panel" class="panel" aria-live="polite" tabindex="-1">
-  <div class="asa" id="asa" role="button" tabindex="0" aria-label="Mover panel"><span></span></div>
+  <div class="panel-barra">
+    <div class="asa" id="asa" role="button" tabindex="0" aria-label="Mover panel"><span></span></div>
+    <button type="button" class="panel-plegar" id="btnPanel" data-accion="plegarPanel" aria-controls="panelCuerpo" aria-expanded="true"><span class="txt">Ocultar</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+  </div>
   <div class="panel-cuerpo" id="panelCuerpo"></div>
 </section>
 
