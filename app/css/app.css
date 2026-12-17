@@ -522,3 +522,38 @@ svg.tut-logo { width: 72px; height: 72px; stroke: none; }
   .panel-oculto #mapa { left: 0; }
   .panel-oculto .pista-zoom { left: 50%; }
 }
+
+/* accesos del inicio: modo crucero y planes bajo techo */
+.atajos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 8px; }
+.atajo { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 12px; border: 1px solid #d9e0e5; border-radius: var(--r); background: var(--blanco); text-align: left; color: var(--tinta); }
+.atajo svg { width: 22px; height: 22px; flex: none; color: var(--rio, #0b5f77); }
+.atajo b { display: block; font-size: 14px; line-height: 1.2; } .atajo small { display: block; font-size: 12px; color: var(--gris); line-height: 1.25; }
+/* cuenta regresiva del crucero */
+.chip-crucero { display: flex; align-items: center; gap: 10px; margin: 8px 0; padding: 8px 4px 8px 12px; border-radius: 12px; background: #e8f3f7; color: var(--tinta); }
+.chip-crucero > svg { width: 22px; height: 22px; flex: none; }
+.chip-crucero span { flex: 1; min-width: 0; } .chip-crucero b { display: block; font-size: 14px; } .chip-crucero small { display: block; font-size: 13px; color: var(--tinta-2); }
+.chip-crucero.urgente { background: #fdecea; } .chip-crucero.urgente b { color: #9b1c13; }
+.hora-bordo { display: block; min-height: 44px; margin-top: 4px; padding: 6px 12px; font: inherit; font-size: 18px; border: 1px solid #b9c4cc; border-radius: 10px; background: #fff; color: var(--tinta); }
+/* ayuda */
+.ayuda-intro { font-size: 16px; font-weight: 600; margin: 4px 0 0; }
+.btn-911.grande { font-size: 18px; padding: 16px; }
+.btn-fila .btn-911 { margin-top: 0; flex: 1 1 auto; }
+
+/* sorpresa */
+.sorpresa { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 16px; }
+.sorpresa-velo { position: absolute; inset: 0; background: rgba(60, 10, 35, .55); }
+.sorpresa-caja { position: relative; width: min(380px, 100%); padding: 26px 22px 20px; border-radius: 22px; background: #fff7f9; color: #4a1630; text-align: center;
+  box-shadow: 0 18px 50px rgba(60, 10, 35, .35); animation: sorpresa-entra 420ms cubic-bezier(.2, .8, .2, 1); }
+.sorpresa-caja h2 { font-size: 24px; margin: 6px 0 10px; color: #b0164e; outline: none; }
+.sorpresa-caja p { font-size: 16px; line-height: 1.5; margin: 0 0 8px; }
+.sorpresa-firma { font-weight: 700; margin-top: 12px !important; }
+.sorpresa-caja .btn { margin-top: 12px; background: #b0164e; }
+.sorpresa-icono svg { width: 54px; height: 54px; fill: #e0336e; stroke: none; animation: sorpresa-latido 1.1s ease-in-out 3; }
+.sorpresa-corazones { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.sorpresa-corazones span { position: absolute; bottom: -40px; opacity: 0; animation: sorpresa-sube 4.2s ease-out 1 forwards; }
+.sorpresa-corazones svg { width: 100%; height: 100%; fill: #ff6b98; stroke: none; }
+@keyframes sorpresa-entra { from { opacity: 0; transform: scale(.9) translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes sorpresa-latido { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.15); } }
+@keyframes sorpresa-sube { 0% { opacity: 0; transform: translateY(0) rotate(-8deg); } 15% { opacity: .9; } 100% { opacity: 0; transform: translateY(-105vh) rotate(12deg); } }
+@media (prefers-reduced-motion: reduce) { .sorpresa-caja, .sorpresa-icono svg { animation: none; } }
+.menu li a.menu-ayuda { color: var(--mal); font-weight: 700; }

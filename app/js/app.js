@@ -487,6 +487,9 @@ const VISTAS = {
     const prior = Object.keys(S.barriosInfo);
     return `<p class="lema">${esc(t("lema"))}</p>
       <button class="ahora-card" type="button" data-ir="ahora">${icono("reloj")}<span><b>${esc(t("ahora"))}</b><small>${esc(t("ahoraCorto"))}</small></span></button>
+      ${chipCrucero()}
+      <div class="atajos"><button class="atajo" type="button" data-ir="crucero">${icono("ruta")}<span><b>${esc(t("cruceroCorto"))}</b><small>${esc(t("cruceroSub"))}</small></span></button>
+      <button class="atajo" type="button" data-ir="lluvia">${icono("agua")}<span><b>${esc(t("lluviaCorto"))}</b><small>${esc(t("lluviaSub"))}</small></span></button></div>
       ${S.pos ? "" : `<button class="btn sec ancho" type="button" data-accion="ubicacion">${icono("pin")}${esc(t("cerca"))}</button>`}
       ${S.pos ? `<h3>${esc(t("cerca"))}<button type="button" data-ir="cerca">${esc(t("verTodos"))}</button></h3><div class="carrusel">${filtrados({ radio: 1500 }).sort((a, b) => distA(a) - distA(b)).slice(0, 10).map(tarjeta).join("") || `<p class="nota">${esc(t("sinResultados"))}</p>`}</div>` : ""}
       <h3>${esc(t("destacados"))}<button type="button" data-ir="lista">${esc(t("verTodos"))}</button></h3><div class="carrusel">${dest.slice(0, 14).map(tarjeta).join("")}</div>
@@ -578,7 +581,7 @@ const VISTAS = {
       <div class="form-grupo"><b>${esc(t("tiempo"))}</b><div class="segmentado">${[[2, "t2"], [4, "t4"], [8, "t8"]].map(([x, k]) => op("tiempo", x, t(k), f.tiempo === x)).join("")}</div></div>
       <div class="form-grupo"><b>${esc(t("intereses"))}</b><div class="segmentado">${Object.keys(TXT.es.int).map((k) => op("ints", k, t("int." + k), f.ints.has(k))).join("")}</div></div>
       <div class="form-grupo"><b>${esc(t("modo"))}</b><div class="segmentado">${["pie", "transporte", "auto"].map((m) => op("modo", m, t(m), f.modo === m)).join("")}</div></div>
-      <div class="form-grupo"><b>${esc(t("inicio"))}</b><div class="segmentado">${op("inicio", "centro", t("inicioCentro"), f.inicio === "centro")}${op("inicio", "ubic", t("inicioUbic"), f.inicio === "ubic")}</div></div>
+      <div class="form-grupo"><b>${esc(t("inicio"))}</b><div class="segmentado">${op("inicio", "centro", t("inicioCentro"), f.inicio === "centro")}${op("inicio", "puerto", t("inicioPuerto"), f.inicio === "puerto")}${op("inicio", "ubic", t("inicioUbic"), f.inicio === "ubic")}</div></div>
       <button class="btn ancho" type="button" data-accion="generar">${esc(t("generar"))}</button><p class="nota">${esc(t("privRuta"))}</p>`;
   },
   barrios() {
@@ -608,7 +611,8 @@ const VISTAS = {
   info() {
     const ls = S.lugares.filter((p) => p.sub === "info_turistica" || p.sub === "terminal");
     return cab(t("m.info")) + `<p class="nota">${esc(t("infoTurNota"))}</p><ul class="lista">${ls.map(fila).join("")}</ul>
-      <p><a class="btn sec ancho" href="https://www.descubrimontevideo.uy/" target="_blank" rel="noopener">${icono("web")}descubrimontevideo.uy (Intendencia de Montevideo)</a></p>`;
+      <p><a class="btn sec ancho" href="https://www.descubrimontevideo.uy/" target="_blank" rel="noopener">${icono("web")}descubrimontevideo.uy (Intendencia de Montevideo)</a></p>
+      <p><button class="btn sec ancho" type="button" data-ir="beneficios">${esc(t("benefTit"))}</button></p>`;
   },
   accesibilidad() {
     const conf = S.lugares.filter((p) => p.acceso?.estado === "confirmada" && p.cat !== "servicios");
@@ -625,14 +629,55 @@ const VISTAS = {
     return cab(t("segTitulo")) + `<label class="interruptor fuerte"><input type="checkbox" data-accion="toggleSeg" ${activa ? "checked" : ""}><span>${esc(t("mostrarCapa"))}</span></label>
       ${activa ? `<label class="interruptor"><input type="checkbox" data-accion="verLugares" ${S.ocultarLugares ? "" : "checked"}><span>${esc(t("verLugaresEncima"))}</span></label>` : ""}
       ${S.seg.panelHTML()}
-      <p class="nota">${esc(t("servSeg"))}</p><a class="btn-911" href="tel:911">${icono("tel")}${esc(t("emergencia"))}</a>`;
+      <p class="nota">${esc(t("servSeg"))}</p><div class="btn-fila"><a class="btn-911" href="tel:911">${icono("tel")}${esc(t("emergencia"))}</a><button class="btn sec" type="button" data-ir="ayuda">${esc(t("ayudaTit"))}</button></div>`;
   },
   segzona(v) {
     const nombre = S.seg.st.B ? S.seg.nombreZona(v.tipo, v.cod) : v.tipo === "barrio" ? nombreBarrio(v.cod) : "";
-    return cab(nombre || t("segTitulo")) + (S.seg.st.activa ? "" : `<p><button type="button" class="btn sec" data-accion="segEnMapa">${esc(t("verEnMapa"))}</button></p>`) + `<div class="ficha-seg">${S.seg.fichaHTML(v.tipo, v.cod)}</div>`;
+    return cab(nombre || t("segTitulo")) + (S.seg.st.activa ? "" : `<p><button type="button" class="btn sec" data-accion="segEnMapa">${esc(t("verEnMapa"))}</button></p>`) + `<div class="ficha-seg">${S.seg.fichaHTML(v.tipo, v.cod)}</div><p><button class="btn sec ancho" type="button" data-ir="ayuda">${esc(t("ayudaTit"))}</button></p>`;
   },
   segcomparar() { return cab(t("segComparar")) + `<div class="ficha-seg">${S.seg.compararHTML()}</div>`; },
   segmetodo() { return cab(t("segMetodo")) + S.seg.metodoHTML(); },
+  // ---------- ayuda: ¿te pasó algo? (canales oficiales; un reporte en esta guía no es una denuncia) ----------
+  ayuda() {
+    return cab(t("ayudaTit")) + `<p class="ayuda-intro">${esc(t("ayudaIntro"))}</p>
+      <a class="btn-911 grande" href="tel:911">${icono("tel")}${esc(t("ayuda911"))}</a>
+      <h3>${esc(t("ayudaAppTit"))}</h3><p>${esc(t("ayudaAppTxt"))}</p>
+      <p><a class="btn sec ancho" href="${AYUDA.app911}" target="_blank" rel="noopener">${icono("web")}${esc(t("ayudaAppBtn"))}</a></p>
+      <p class="nota">${esc(t("ayudaAppAndroid"))}</p>
+      <h3>${esc(t("ayudaDenTit"))}</h3><p>${esc(t("ayudaDenTxt"))}</p>
+      <div class="btn-fila"><a class="btn" href="${AYUDA.denuncia}" target="_blank" rel="noopener">${icono("web")}${esc(t("ayudaDenBtn"))}</a>
+      <button class="btn sec" type="button" data-accion="ayudaCapa" data-capa="comisaria">${icono("comisaria")}${esc(t("ayudaComisarias"))}</button></div>
+      <h3>${esc(t("ayudaSaludTit"))}</h3>
+      <div class="btn-fila"><button class="btn sec" type="button" data-accion="ayudaCapa" data-capa="hospital">${icono("hospital")}${esc(t("ayudaHospitales"))}</button></div>
+      <h3>${esc(t("ayudaDocTit"))}</h3><p>${esc(t("ayudaDocTxt"))}</p>
+      <p class="nota">${esc(t("ayudaFuente"))}</p>`;
+  },
+  // ---------- planes bajo techo (por si llueve) ----------
+  lluvia() {
+    const grupos = [["lluviaCultura", ["museo", "teatro", "centro_cultural", "galeria", "biblioteca"]], ["lluviaMercados", ["mercado", "centro_comercial"]], ["lluviaCafes", ["cafe"]]];
+    const orden = (a, b) => (S.pos ? distA(a) - distA(b) : puntaje(b) - puntaje(a));
+    return cab(t("lluviaTit")) + `<p class="nota">${esc(t("lluviaIntro"))}</p>` + grupos.map(([k, subs]) => {
+      const ls = S.lugares.filter((p) => subs.includes(p.sub) && p.cat !== "servicios").sort(orden).slice(0, 12);
+      return ls.length ? `<h3>${esc(t(k))}</h3><ul class="lista">${ls.map((p) => fila(p)).join("")}</ul>` : "";
+    }).join("") + `<p class="nota">${esc(t("lluviaHorarios"))}</p>`;
+  },
+  // ---------- beneficios para extranjeros (solo lo estable; lo que cambia por temporada, en la página oficial) ----------
+  beneficios() {
+    return cab(t("benefTit")) + `<p>${esc(t("benefIntro"))}</p>
+      <ul class="consejos"><li><b>${esc(t("benefAlojTit"))}</b> ${esc(t("benefAlojTxt"))}</li><li><b>${esc(t("benefOtrosTit"))}</b> ${esc(t("benefOtrosTxt"))}</li></ul>
+      <p><a class="btn ancho" href="${AYUDA.beneficios}" target="_blank" rel="noopener">${icono("web")}${esc(t("benefBtn"))}</a></p>
+      <p class="nota">${esc(t("benefNota"))}</p>`;
+  },
+  // ---------- modo crucero: «tengo X horas» desde el puerto ----------
+  crucero() {
+    const c = S.crucero, f = S.formCrucero || (S.formCrucero = { ints: new Set(["historia", "gastronomia"]) });
+    const op = (k) => `<button type="button" class="opcion" data-form-crucero="${k}" aria-pressed="${f.ints.has(k)}">${esc(t("int." + k))}</button>`;
+    return cab(t("cruceroTit")) + `<p>${esc(t("cruceroIntro"))}</p>${chipCrucero()}
+      <div class="form-grupo"><label for="horaBordo"><b>${esc(t("cruceroHora"))}</b></label><input type="time" id="horaBordo" class="hora-bordo" value="${esc(c?.hora || "")}" required></div>
+      <div class="form-grupo"><b>${esc(t("intereses"))}</b><div class="segmentado">${["historia", "gastronomia", "cultura", "fotografia", "playas"].map(op).join("")}</div></div>
+      <button class="btn ancho" type="button" data-accion="generarCrucero">${icono("ruta")}${esc(t("cruceroArmar"))}</button>
+      <p class="nota">${esc(t("cruceroNota", { m: CRUCERO_MARGEN }))}</p>`;
+  },
   fuentes() {
     const cuenta = {}; S.lugares.forEach((p) => { cuenta[p.fuente] = (cuenta[p.fuente] || 0) + 1; });
     const m = S.metaLugares;
@@ -838,7 +883,7 @@ const INTERES = {
   poco: (p) => !p.destacado && p.validacion === "oficial" && ["monumento", "museo", "centro_cultural", "memoria", "carnaval"].includes(p.sub) && ![1, 2].includes(p.barrio_cod),
 };
 function generarRecorrido(f) {
-  const inicio = f.inicio === "ubic" && S.pos ? S.pos : CENTRO;
+  const inicio = f.inicio === "ubic" && S.pos ? S.pos : f.inicio === "puerto" ? PUERTO : CENTRO;
   const n = { 2: 4, 4: 6, 8: 9 }[f.tiempo];
   const radio = f.modo === "pie" ? { 2: 2500, 4: 4000, 8: 6000 }[f.tiempo] : 14000;
   const ints = [...f.ints];
@@ -855,6 +900,66 @@ function generarRecorrido(f) {
     usados[p.sub] = (usados[p.sub] || 0) + 1; elegidos.push(p); actual = [p.lat, p.lon];
   }
   return elegidos;
+}
+
+// ---------- modo crucero ----------
+// Punto de partida y de vuelta: la zona del puerto frente al Mercado del Puerto (Ciudad Vieja). El barco puede estar más
+// adentro del puerto, por eso se deja margen y se recuerda revisar la hora de embarque que da la naviera.
+const PUERTO = [-34.905649, -56.211742];
+const CRUCERO_MARGEN = 45;                       // minutos de margen antes de la hora de volver a bordo
+const AYUDA = {
+  denuncia: "https://denuncia.minterior.gub.uy/",                                                   // Denuncia en línea, Ministerio del Interior
+  app911: "https://apps.apple.com/uy/app/emergencia-9-1-1/id1190346513",                            // app oficial Emergencia 9-1-1 (iPhone)
+  beneficios: "https://www.gub.uy/ministerio-turismo/comunicacion/comunicados/beneficios-para-no-residentes",
+};
+// Minutos que faltan para la hora de volver a bordo (hoy; si ya pasó, negativo).
+function faltaCrucero(c = S.crucero) {
+  if (!c?.hora) return null;
+  const [h, m] = c.hora.split(":").map(Number), ahora = new Date(), lim = new Date(c.fecha + "T00:00:00");
+  lim.setHours(h, m, 0, 0);
+  return Math.round((lim - ahora) / 60000);
+}
+const fDuracion = (min) => (min >= 60 ? (min % 60 ? t("horasMin", { h: Math.floor(min / 60), m: String(min % 60).padStart(2, "0") }) : `${min / 60} h`) : t("minutos", { m: min }));
+// Aviso fijo con la cuenta regresiva (en el inicio y en el modo crucero).
+function chipCrucero() {
+  const f = faltaCrucero();
+  if (f == null) return "";
+  if (f < -60) { S.crucero = null; almacen.guardar("crucero", null); return ""; }   // ya pasó: se borra solo
+  const urg = f <= CRUCERO_MARGEN + vueltaPuerto();
+  return `<div class="chip-crucero${urg ? " urgente" : ""}" id="chipCrucero" role="status">${icono("reloj")}<span><b>${esc(t("cruceroChip", { h: S.crucero.hora }))}</b>
+    <small>${esc(f > 0 ? t("cruceroFalta", { d: fDuracion(f) }) : t("cruceroYa"))}${S.pos && f > 0 ? " · " + esc(t("cruceroVuelta", { m: vueltaPuerto() })) : ""}</small></span>
+    <button type="button" class="icono-btn" data-accion="quitarCrucero" aria-label="${esc(t("cruceroQuitar"))}">×</button></div>`;
+}
+// Minutos aproximados para volver caminando al puerto desde donde está la persona (si compartió la ubicación).
+function vueltaPuerto() { return S.pos ? Math.round((distancia(S.pos, PUERTO) * 1.3) / 75) : 0; }   // 4,5 km/h, calles no rectas
+// Cada minuto: actualiza la cuenta regresiva y avisa una vez cuando ya conviene volver.
+function relojCrucero() {
+  clearInterval(S.relojCrucero);
+  if (!S.crucero) return;
+  const tic = () => {
+    const f = faltaCrucero();
+    if (f == null || f < -60) { clearInterval(S.relojCrucero); return; }
+    const el = $("chipCrucero"); if (el) el.outerHTML = chipCrucero();
+    if (!S.crucero.avisado && f <= CRUCERO_MARGEN + vueltaPuerto()) { S.crucero.avisado = true; almacen.guardar("crucero", S.crucero); aviso(t("cruceroVolver"), 10000); }
+  };
+  tic(); S.relojCrucero = setInterval(tic, 60000);
+}
+function generarCrucero() {
+  const hora = $("horaBordo")?.value;
+  if (!hora) { $("horaBordo")?.focus(); return aviso(t("cruceroSinHora"), 4000); }
+  const hoy = new Date(), fecha = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}-${String(hoy.getDate()).padStart(2, "0")}`;
+  const c = { hora, fecha }, f = faltaCrucero(c);
+  if (f <= 0) return aviso(t("cruceroPaso"), 5000);
+  const libre = f - CRUCERO_MARGEN - 25;   // margen + vuelta desde la Ciudad Vieja
+  if (libre < 90) return aviso(t("cruceroPoco"), 6000);
+  const tiempo = libre >= 8 * 60 ? 8 : libre >= 4 * 60 ? 4 : 2;
+  const ints = S.formCrucero?.ints?.size ? S.formCrucero.ints : new Set(["historia"]);
+  const ls = generarRecorrido({ tiempo, ints, modo: "pie", inicio: "puerto" });
+  if (ls.length < 2) return aviso(t("pocosLugares"), 4000);
+  S.crucero = c; almacen.guardar("crucero", c); relojCrucero();
+  S.miRec = { ids: ls.map((p) => p.id), modo: "pie" }; guardarRec(); abrir({ v: "mirec" });
+  aviso(t("cruceroListo", { d: fDuracion(tiempo * 60) }), 5000);
+  return calcularRuta();
 }
 
 // ---------- ubicación (opcional, solo en el dispositivo) ----------
@@ -893,6 +998,11 @@ function initBuscador() {
   const inp = $("buscar"), ul = $("sugerencias"); let sel = -1, res = [];
   const pintar = () => {
     const q = inp.value.trim(); $("limpiarBusq").hidden = !q;
+    if (["paulita", "pauli"].includes(normalizar(q))) {
+      ul.hidden = true; inp.setAttribute("aria-expanded", "false");
+      if (!S.sorpresaAbierta) { S.sorpresaAbierta = true; import("./sorpresa.js").then((m) => m.mostrar({ reducido: reducido(), alCerrar: () => { S.sorpresaAbierta = false; inp.focus(); } })); }
+      return;
+    }
     res = buscar(q).slice(0, 8);
     if (!q || q.length < 2) { ul.hidden = true; inp.setAttribute("aria-expanded", "false"); return; }
     ul.innerHTML = res.length ? res.map((it, i) => `<li role="option" id="sug${i}" data-i="${i}" aria-selected="${i === sel}">${it.tipo === "lugar" ? iconoLugar(it.p) : icono(it.tipo === "barrio" ? "pin" : "ruta")}<span>${esc(it.tipo === "lugar" ? nombreDe(it.p) : it.tipo === "barrio" ? it.nombre : it.nombre[S.lang] || it.nombre.es)}</span><span class="tipo">${esc(it.tipo === "lugar" ? subDe(it.p) : it.tipo === "barrio" ? t("barrios") : t("recorridos"))}</span></li>`).join("")
@@ -947,7 +1057,7 @@ async function compartir(p) {
 }
 function initEventos() {
   document.body.addEventListener("click", async (e) => {
-    const el = e.target.closest("[data-lugar],[data-accion],[data-ir],[data-rec],[data-barrio],[data-cat],[data-acc],[data-radio],[data-orden],[data-modo],[data-form],[data-seg],[data-corden],[data-ahora]");
+    const el = e.target.closest("[data-lugar],[data-accion],[data-ir],[data-rec],[data-barrio],[data-cat],[data-acc],[data-radio],[data-orden],[data-modo],[data-form],[data-form-crucero],[data-seg],[data-corden],[data-ahora]");
     if (!el || el.matches("input")) return;
     const ds = el.dataset;
     if (ds.cat === "servicios") { const on = !SERV.some((k) => S.capas.serv[k]); SERV.forEach((k) => { S.capas.serv[k] = on; }); guardarCapas(); refrescarMarcadores(); pintarChips(); sincronizarCapas(); if (["lista", "cerca"].includes(S.vista?.v)) render(S.vista, true); return; }
@@ -968,6 +1078,12 @@ function initEventos() {
     }
     if (ds.orden) return render({ v: "favoritos", orden: ds.orden }, true);
     if (ds.modo) { S.miRec.modo = ds.modo; guardarRec(); return render(S.vista, true); }
+    if (ds.formCrucero) {   // intereses del modo crucero: se cambia en el lugar para no perder la hora escrita
+      const ints = S.formCrucero.ints, k = ds.formCrucero;
+      ints.has(k) ? ints.delete(k) : ints.add(k); if (!ints.size) ints.add(k);
+      document.querySelectorAll("[data-form-crucero]").forEach((b) => b.setAttribute("aria-pressed", String(ints.has(b.dataset.formCrucero))));
+      return;
+    }
     if (ds.form) {
       const f = S.formArma;
       if (ds.form === "ints") { f.ints.has(ds.val) ? f.ints.delete(ds.val) : f.ints.add(ds.val); if (!f.ints.size) f.ints.add(ds.val); }
@@ -985,6 +1101,13 @@ function initEventos() {
         return render(S.vista, true);
       }
       case "cerrarMini": return cerrarMini();
+      case "ayudaCapa": {   // enciende la capa pedida y muestra el mapa cerca de la persona (o del centro)
+        aplicarCapa(ds.capa, true); panel("min");
+        S.mapa.setView(S.pos && LIMITES.contains(S.pos) ? S.pos : CENTRO, 14, { animate: !reducido() });
+        return aviso(t(ds.capa === "hospital" ? "ayudaHospOk" : "ayudaComOk"), 4000);
+      }
+      case "generarCrucero": return generarCrucero();
+      case "quitarCrucero": S.crucero = null; almacen.guardar("crucero", null); clearInterval(S.relojCrucero); return render(S.vista, true);
       case "plegarPanel": return alternarPanel();
       case "plegarLeyenda": S.leyAbierta = !S.leyAbierta; actualizarLeyendaSeg(); return $("leyendaSeg").querySelector(".ley-plegar")?.focus();
       case "verFicha": if (!p) return; cerrarMini({ restaurar: false }); return abrir({ v: "lugar", id: p.id, zoomActual: true });
@@ -1066,6 +1189,7 @@ function irAHash() {
 async function iniciar() {
   S.lang = idiomaInicial();
   crearMapa(); initArrastre(); panel("medio"); initEventos(); aplicarIdioma(); contadorFavs();
+  S.crucero = almacen.leer("crucero"); relojCrucero();
   $("panelCuerpo").innerHTML = '<p class="nota">…</p>';
   try {
     const [lug, geo, seg, bi, rec] = await Promise.all(["data/lugares.json", "data/barrios.geojson", "data/datos.json", "data/barrios_info.json", "data/recorridos.json"].map(cargar));

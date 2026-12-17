@@ -47,7 +47,7 @@ bash tests/correr_todo.sh                 # todas las pruebas (tarda ~15 min)
 Requisitos para las pruebas: Node ≥20, Python 3 y Playwright (`pip install playwright && playwright install chromium`).
 Pruebas: `backend/server.test.js`, `tests/pruebas_util.mjs`, `pruebas_seguridad.py` (cabeceras HTTP),
 `pruebas_funcionales.py`, `pruebas_fase2.py`, `pruebas_seguridad_capa.py`, `pruebas_tutorial_capas.py`,
-`pruebas_mapa_lugares.py` y `auditoria_visual.py` (360 y 1280 px en es/en/pt: contraste, botones ≥40 px, texto ≥12 px,
+`pruebas_mapa_lugares.py`, `pruebas_novedades.py` y `auditoria_visual.py` (360 y 1280 px en es/en/pt: contraste, botones ≥40 px, texto ≥12 px,
 nada cortado ni superpuesto). **Todo tiene que pasar antes de hacer push.** Si una prueba vieja choca con un pedido nuevo
 de Tincho, actualizarla explicando el cambio; nunca borrarla para que pase.
 
@@ -77,6 +77,16 @@ y `python3 tests/pruebas_seguridad.py https://descubri-montevideo-preview.onrend
 - Capas (`S.capas`, guardadas en `localStorage`): Denuncias (encendida al entrar), comisarías, hospitales, baños,
   estacionamientos, terminales, información turística, paradas de ómnibus.
 
+## Secciones agregadas en diciembre de 2026
+
+- `#ayuda` «¿Te pasó algo?»: 911, app Emergencia 9-1-1 y Denuncia en línea (URLs en la constante `AYUDA` de `app.js`). Es la
+  fase 1 de los reportes de visitantes.
+- `#crucero` Modo crucero: `generarCrucero()` usa `generarRecorrido()` con inicio en `PUERTO`; cuenta regresiva en
+  `chipCrucero()` / `relojCrucero()` (un tic por minuto, sin animaciones), guardada en `dmvd:crucero`.
+- `#lluvia` Planes bajo techo y `#beneficios` Beneficios para extranjeros (solo lo estable; lo de cada temporada, enlace oficial).
+- **Sorpresa para Paulita** (la novia de Tincho): `app/js/sorpresa.js`, se abre al escribir «Paulita» o «Pauli» en el
+  buscador y solo entonces se descarga. El mensaje está en `MENSAJE`. No quitarla ni anunciarla.
+
 ## Denuncias oficiales (mapa de calor)
 
 Datos abiertos del Ministerio del Interior, agregados por barrio × mes × franja horaria × tipo de día (ver
@@ -85,6 +95,6 @@ de otro origen: cualquier aporte de usuarios va en una capa aparte, marcada como
 
 ## Pendiente
 
-- Sección de **reportes de visitantes**: ver `docs/PLAN_REPORTES_VISITANTES.md` (hay decisiones de Tincho pendientes:
-  dónde guardar los datos, costo y moderación). No crear servicios ni bases de datos en Render sin su autorización.
+- Reportes de visitantes, fases 2 y 3 (formulario, servidor, base de datos, capa aparte): ver `docs/PLAN_REPORTES_VISITANTES.md`.
+  Faltan decisiones de Tincho (dónde guardar los datos, costo, moderación). No crear servicios ni bases de datos sin su autorización.
 - Ideas priorizadas para la app: ver `docs/IDEAS.md`.

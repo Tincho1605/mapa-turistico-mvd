@@ -1,6 +1,6 @@
 # Plan: sección «Reportá lo que pasó» (reportes de visitantes)
 
-Estado: **propuesta, sin construir.** Faltan decisiones de Tincho (al final). No crear servicios ni bases de datos en
+Estado: **fase 1 hecha** (vista «¿Te pasó algo?», diciembre de 2026); fases 2 y 3 sin construir. Faltan decisiones de Tincho (al final). No crear servicios ni bases de datos en
 Render sin su autorización.
 
 ## Para qué
@@ -70,7 +70,7 @@ un abogado antes de lanzar. Escribir una política de privacidad para esta secci
 
 ## Fases
 
-1. **Ya, sin servidor:** botón «¿Te pasó algo?» con 911, app Emergencia 911, Denuncia en línea y consulados.
+1. **Hecha:** vista «¿Te pasó algo?» con 911, app Emergencia 9-1-1, Denuncia en línea, comisarías y hospitales cercanos, y qué hacer si se pierde el documento.
 2. Formulario + servidor + base de datos + moderación (los reportes todavía no se muestran).
 3. Capa pública de reportes agregados, cuando haya volumen suficiente.
 
