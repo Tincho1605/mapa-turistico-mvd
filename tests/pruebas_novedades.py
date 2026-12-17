@@ -120,7 +120,7 @@ with sync_playwright() as p:
         ok(f"[{disp}] sorpresa: no aparece con una búsqueda parecida", pg.locator(".sorpresa").count() == 0)
         pg.fill("#buscar", "Paulita"); pg.wait_for_timeout(1200)
         caja = pg.locator(".sorpresa-caja")
-        ok(f"[{disp}] sorpresa: aparece al buscar «Paulita», con su mensaje y firma", caja.is_visible() and "Para Paulita" in caja.inner_text() and "Te amo mucho" in caja.inner_text() and "Martín" in caja.inner_text()
+        ok(f"[{disp}] sorpresa: aparece al buscar «Paulita», con su mensaje y firma", caja.is_visible() and "Para Paulita" in caja.inner_text() and "Te amo mucho" in caja.inner_text() and "Martín" in caja.inner_text() and "Te amo 💛" in caja.locator("[data-sorpresa]").inner_text()
            and pg.locator("#sugerencias").is_hidden())
         ok(f"[{disp}] sorpresa: es un diálogo accesible con el foco en el título", caja.get_attribute("role") == "dialog" and caja.get_attribute("aria-modal") == "true" and pg.evaluate("() => document.activeElement.id") == "sorpresaTit")
         ok(f"[{disp}] sorpresa: tiene corazones que suben una sola vez", pg.locator(".sorpresa-corazones span").count() == 14 and pg.evaluate("() => getComputedStyle(document.querySelector('.sorpresa-corazones span')).animationIterationCount") == "1")

@@ -11,7 +11,7 @@ const MENSAJE = {
     "Gracias por acompañarme en todo. Te amo mucho.",
   ],
   firma: "Martín",
-  boton: "Te quiero 💛",
+  boton: "Te amo 💛",
 };
 
 const CORAZON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.1C.9 8.6 2.9 5 6.4 5c2 0 3.4 1.1 4.1 2.3h3C14.2 6.1 15.6 5 17.6 5c3.5 0 5.5 3.6 4 6.9C19.5 16.4 12 21 12 21z"/></svg>';
