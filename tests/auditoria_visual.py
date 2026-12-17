@@ -11,7 +11,7 @@ L = json.load(open(APP + "/data/lugares.json"))["lugares"]
 con_todo = next(p for p in L if p.get("foto") and p.get("contexto") and p.get("horario"))
 sin_foto = next(p for p in L if not p.get("foto") and p["cat"] == "gastronomia" and p.get("horario"))
 VISTAS = ["", "#l=" + con_todo["id"], "#l=" + sin_foto["id"], "#recorridos", "#r=ciudad_vieja", "#arma", "#mi-recorrido", "#barrios", "#b=1",
-          "#playas", "#info", "#accesibilidad", "#seguridad", "#segcomparar", "#segmetodo", "#fuentes", "#privacidad", "#creditos", "#favoritos", "#cerca", "#ahora", "#ayuda", "#lluvia", "#beneficios", "#crucero"]
+          "#playas", "#info", "#accesibilidad", "#seguridad", "#segcomparar", "#segmetodo", "#fuentes", "#privacidad", "#creditos", "#favoritos", "#cerca", "#ahora", "#ayuda", "#lluvia", "#beneficios", "#crucero", "#moneda", "#l=osm-r7130760"]
 
 JS = r"""() => {
   const out = [];

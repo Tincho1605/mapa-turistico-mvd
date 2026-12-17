@@ -47,7 +47,7 @@ bash tests/correr_todo.sh                 # todas las pruebas (tarda ~15 min)
 Requisitos para las pruebas: Node ≥20, Python 3 y Playwright (`pip install playwright && playwright install chromium`).
 Pruebas: `backend/server.test.js`, `tests/pruebas_util.mjs`, `pruebas_seguridad.py` (cabeceras HTTP),
 `pruebas_funcionales.py`, `pruebas_fase2.py`, `pruebas_seguridad_capa.py`, `pruebas_tutorial_capas.py`,
-`pruebas_mapa_lugares.py`, `pruebas_novedades.py` y `auditoria_visual.py` (360 y 1280 px en es/en/pt: contraste, botones ≥40 px, texto ≥12 px,
+`pruebas_mapa_lugares.py`, `pruebas_novedades.py`, `pruebas_datos_diarios.py` y `auditoria_visual.py` (360 y 1280 px en es/en/pt: contraste, botones ≥40 px, texto ≥12 px,
 nada cortado ni superpuesto). **Todo tiene que pasar antes de hacer push.** Si una prueba vieja choca con un pedido nuevo
 de Tincho, actualizarla explicando el cambio; nunca borrarla para que pase.
 
@@ -84,8 +84,15 @@ y `python3 tests/pruebas_seguridad.py https://descubri-montevideo-preview.onrend
 - `#crucero` Modo crucero: `generarCrucero()` usa `generarRecorrido()` con inicio en `PUERTO`; cuenta regresiva en
   `chipCrucero()` / `relojCrucero()` (un tic por minuto, sin animaciones), guardada en `dmvd:crucero`.
 - `#lluvia` Planes bajo techo y `#beneficios` Beneficios para extranjeros (solo lo estable; lo de cada temporada, enlace oficial).
+- `#moneda` Conversor de moneda y bloque «Calidad del agua» de las playas: leen `app/data/cotizaciones.json` (BCU, servicio web
+  público) y `app/data/playas.json` (CKAN de la Intendencia), que genera `scripts/actualizar_datos_diarios.py` (valida rangos y
+  no pisa el archivo anterior si algo falla). Tarea `.github/workflows/datos-diarios.yml` (2 veces por día, rama `RAMA`). No se
+  clasifica la aptitud de las playas: solo lo medido, con fecha, y el enlace al estado oficial de hoy. Correspondencia de nombres
+  en `curado/playas_im.json`.
+- Agenda de eventos: **descartada** por ahora (no hay fuente gratis con eventos para turistas en un formato estable; la agenda
+  JSON:API de montevideo.gub.uy es institucional).
 - **Sorpresa para Paulita** (la novia de Tincho): `app/js/sorpresa.js`, se abre al escribir «Paulita» o «Pauli» en el
-  buscador y solo entonces se descarga. El mensaje está en `MENSAJE`. No quitarla ni anunciarla.
+  buscador y solo entonces se descarga. El mensaje está en `MENSAJE` (firma «Martín»). No quitarla ni anunciarla.
 
 ## Denuncias oficiales (mapa de calor)
 

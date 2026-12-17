@@ -120,7 +120,7 @@ with sync_playwright() as p:
         ok(f"[{disp}] sorpresa: no aparece con una búsqueda parecida", pg.locator(".sorpresa").count() == 0)
         pg.fill("#buscar", "Paulita"); pg.wait_for_timeout(1200)
         caja = pg.locator(".sorpresa-caja")
-        ok(f"[{disp}] sorpresa: aparece al buscar «Paulita», con su mensaje y firma", caja.is_visible() and "Para Paulita" in caja.inner_text() and "Tincho" in caja.inner_text()
+        ok(f"[{disp}] sorpresa: aparece al buscar «Paulita», con su mensaje y firma", caja.is_visible() and "Para Paulita" in caja.inner_text() and "Te amo mucho" in caja.inner_text() and "Martín" in caja.inner_text()
            and pg.locator("#sugerencias").is_hidden())
         ok(f"[{disp}] sorpresa: es un diálogo accesible con el foco en el título", caja.get_attribute("role") == "dialog" and caja.get_attribute("aria-modal") == "true" and pg.evaluate("() => document.activeElement.id") == "sorpresaTit")
         ok(f"[{disp}] sorpresa: tiene corazones que suben una sola vez", pg.locator(".sorpresa-corazones span").count() == 14 and pg.evaluate("() => getComputedStyle(document.querySelector('.sorpresa-corazones span')).animationIterationCount") == "1")
@@ -133,6 +133,77 @@ with sync_playwright() as p:
         ok(f"[{disp}] sin errores en la consola", not err, err[:3])
         ctx.close()
 
+    # ---------- conversor de moneda y agua de las playas (datos diarios) ----------
+    import pathlib
+    raiz = pathlib.Path(__file__).resolve().parent.parent
+    cot = json.loads((raiz / "app/data/cotizaciones.json").read_text(encoding="utf-8"))
+    pla = json.loads((raiz / "app/data/playas.json").read_text(encoding="utf-8"))
+    for disp in DISP:
+        ctx, pg, err = nueva(b, disp)
+        pg.goto(URL); pg.wait_for_selector(".tarjeta"); pg.wait_for_timeout(600)
+        ok(f"[{disp}] inicio: acceso al conversor de moneda", pg.locator('.atajo[data-ir="moneda"]').is_visible())
+        pg.locator("#btnMenu").click(); pg.wait_for_timeout(300)
+        ok(f"[{disp}] menú: Conversor de moneda", pg.locator('#menu a[href="#moneda"]').is_visible())
+        pg.locator('#menu a[href="#moneda"]').click(); pg.wait_for_timeout(1000)
+        ok(f"[{disp}] conversor: con el navegador en Uruguay (es-UY) arranca en pesos uruguayos", pg.input_value("#monedaDe") == "UYU")
+        pg.select_option("#monedaDe", "USD"); pg.fill("#montoMoneda", "100"); pg.wait_for_timeout(200)
+        filas = pg.locator("#convRes li").all_inner_texts()
+        uyu = 100 * cot["monedas"]["USD"]["uyu"]
+        num = lambda x: float(x.split("\n")[-1].split()[0].replace(".", "").replace(",", "."))   # «4176,1 UYU» → 4176.1
+        ok(f"[{disp}] conversor: 100 USD en pesos uruguayos con la cotización oficial", any("UYU" in x and abs(num(x) - uyu) < 0.06 for x in filas), filas[:1])
+        brl = 100 * cot["monedas"]["USD"]["uyu"] / cot["monedas"]["BRL"]["uyu"]
+        ok(f"[{disp}] conversor: también en reales, pesos argentinos y euros", len(filas) == 4 and any(f"{brl:.2f}".replace(".", ",") in x for x in filas))
+        pg.select_option("#monedaDe", "UYU"); pg.fill("#montoMoneda", "1000"); pg.wait_for_timeout(200)
+        usd = 1000 / cot["monedas"]["USD"]["uyu"]
+        ok(f"[{disp}] conversor: se actualiza al escribir y al cambiar de moneda", any(f"{usd:.2f}".replace(".", ",") in x and "USD" in x for x in pg.locator("#convRes li").all_inner_texts()))
+        pg.fill("#montoMoneda", ""); pg.wait_for_timeout(200)
+        ok(f"[{disp}] conversor: sin monto pide escribir uno", "Escribí un monto" in pg.locator("#convRes").inner_text())
+        ok(f"[{disp}] conversor: fuente oficial con fecha y aviso de que las casas de cambio usan otro precio", "Banco Central del Uruguay" in pg.locator("#panelCuerpo").inner_text() and "casas de cambio" in pg.locator("#panelCuerpo").inner_text())
+        # playas
+        pg.goto(URL + "#playas"); pg.wait_for_timeout(1500)
+        txt = pg.locator("#panelCuerpo").inner_text()
+        ok(f"[{disp}] playas: recomendación oficial (24 h después de la lluvia) y playas no habilitadas", "24 horas" in txt and "Miramar" in txt)
+        con_dato = [i for i, d in pla["playas"].items() if d["temp"] is not None]
+        ok(f"[{disp}] playas: la lista muestra la temperatura medida y la fecha", pg.locator(".fila .agua-mini").count() > 0 and "°C" in pg.locator(".fila .agua-mini").first.inner_text())
+        pg.goto(URL + "#l=" + con_dato[0]); pg.wait_for_timeout(1500)
+        agua = pg.locator(".dato:has-text('Calidad del agua')").inner_text()
+        ok(f"[{disp}] ficha de playa: último muestreo, temperatura, recomendación y enlace al estado de hoy", "Último muestreo" in agua and "°C" in agua and "24 horas" in agua
+           and pg.locator(".dato:has-text('Calidad del agua') a[href*='montevideo.gub.uy']").count() == 1)
+        ok(f"[{disp}] sin errores en la consola (conversor y playas)", not err, err[:3])
+        ctx.close()
+
+    # datos raros: muestreo viejo, espuma de cianobacterias y cotizaciones que no cargan
+    def con_datos(playas=None, cotiz=None, cotiz_falla=False, locale="es-UY"):
+        ctx = b.new_context(locale=locale, **DISP["celular"])
+        ctx.add_init_script("localStorage.setItem('dmvd:tutorial', JSON.stringify('completo'));")
+        ctx.route("**/sw.js", lambda r: r.abort())
+        if playas is not None: ctx.route("**/data/playas.json", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(playas)))
+        if cotiz is not None: ctx.route("**/data/cotizaciones.json", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(cotiz)))
+        if cotiz_falla: ctx.route("**/data/cotizaciones.json", lambda r: r.abort())
+        return ctx, ctx.new_page()
+    id0 = next(iter(pla["playas"]))
+    viejo = {**pla, "playas": {id0: {**pla["playas"][id0], "fecha": "2026-01-02", "temp": 21.0, "ciano": "Ausencia"}}}
+    ctx, pg = con_datos(playas=viejo); pg.goto(URL + "#l=" + id0); pg.wait_for_timeout(1800)
+    agua = pg.locator(".dato:has-text('Calidad del agua')").inner_text()
+    ok("ficha de playa: un muestreo viejo no se muestra como actual", "No hay muestreos recientes" in agua and "21" not in agua)
+    ctx.close()
+    hoyf = datetime.date.today().isoformat()
+    espuma = {**pla, "playas": {id0: {**pla["playas"][id0], "fecha": hoyf, "ciano": "Espuma", "representativa": False}}}
+    ctx, pg = con_datos(playas=espuma); pg.goto(URL + "#l=" + id0); pg.wait_for_timeout(1800)
+    agua = pg.locator(".dato:has-text('Calidad del agua')").inner_text()
+    ok("ficha de playa: espuma de cianobacterias → aviso destacado con la recomendación oficial", "espuma de cianobacterias" in agua and pg.locator(".aviso-agua").count() == 1 and "después de lluvias" in agua)
+    ctx.close()
+    ctx, pg = con_datos(cotiz_falla=True); pg.goto(URL + "#moneda"); pg.wait_for_timeout(1800)
+    ok("conversor: si no cargan las cotizaciones lo dice (no inventa valores)", "No se pudieron cargar" in pg.locator("#panelCuerpo").inner_text() and pg.locator("#convRes").count() == 0)
+    ctx.close()
+    ctx, pg = con_datos(cotiz={**cot, "fecha": "2026-01-05"}); pg.goto(URL + "#moneda"); pg.wait_for_timeout(1800)
+    ok("conversor: avisa si la cotización es vieja", "puede haber cambiado" in pg.locator("#panelCuerpo").inner_text())
+    ctx.close()
+    for loc, esperado in (("pt-BR", "BRL"), ("es-AR", "ARS"), ("en-US", "USD")):
+        ctx, pg = con_datos(locale=loc); pg.goto(URL + "#moneda"); pg.wait_for_timeout(1500)
+        ok(f"conversor [{loc}]: arranca en {esperado}", pg.input_value("#monedaDe") == esperado)
+        ctx.close()
+
     # ---------- movimiento reducido ----------
     ctx, pg, err = nueva(b, "celular", extra={"reduced_motion": "reduce"})
     pg.goto(URL); pg.wait_for_selector(".tarjeta"); pg.fill("#buscar", "Paulita"); pg.wait_for_timeout(1000)
@@ -141,7 +212,7 @@ with sync_playwright() as p:
     ctx.close()
 
     # ---------- idiomas ----------
-    for loc, palabras in (("en-US", ("Did something happen?", "Cruise mode", "Indoor plans", "Benefits for foreign visitors")), ("pt-BR", ("Aconteceu algo?", "Modo cruzeiro", "Programas em lugar fechado", "Benefícios para estrangeiros"))):
+    for loc, palabras in (("en-US", ("Did something happen?", "Cruise mode", "Indoor plans", "Benefits for foreign visitors", "Currency converter")), ("pt-BR", ("Aconteceu algo?", "Modo cruzeiro", "Programas em lugar fechado", "Benefícios para estrangeiros", "Conversor de moedas"))):
         ctx, pg, err = nueva(b, "celular", locale=loc)
         pg.goto(URL); pg.wait_for_selector(".tarjeta"); pg.wait_for_timeout(500)
         menu = pg.locator("#menu").inner_text()

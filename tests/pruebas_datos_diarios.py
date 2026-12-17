@@ -1,0 +1,53 @@
+# Pruebas del script de datos diarios (sin internet): resumen de playas, lectura del BCU y validaciones.
+# Uso: python3 tests/pruebas_datos_diarios.py
+import datetime as dt, importlib.util, sys
+from pathlib import Path
+
+spec = importlib.util.spec_from_file_location("dd", Path(__file__).resolve().parent.parent / "scripts" / "actualizar_datos_diarios.py")
+dd = importlib.util.module_from_spec(spec); spec.loader.exec_module(dd)
+RES = []
+def ok(n, c, x=""): c = bool(c); RES.append(c); print(("OK   " if c else "FALLA") + " " + n + (" · " + str(x) if x else ""))
+def falla(fn, *a):
+    try: fn(*a); return False
+    except ValueError: return True
+
+CSV = """fecha_muestra,desc_abreviada_punto,desc_lugar_muestreo,playa,coliformes,salinidad,temperatura,enterococos,cianobacterias,turbidez,ph,tipo
+2026-12-14 09:40,PO1,Pocitos 1,Pocitos,,3,24.0,100,Ausencia,10,,Representativo
+2026-12-14 09:45,PO2,Pocitos 2,Pocitos,,3,25.0,90,Presencia,10,,Representativo
+2026-12-07 09:40,PO1,Pocitos 1,Pocitos,,3,20.0,100,Espuma,10,,No Representativo
+2026-12-14 09:00,BU,Buceo,Buceo,,3,,100,Ausencia,10,,No Representativo
+2026-12-14 10:00,XX,Otra,Playa que no está en la app,,3,22,100,Espuma,10,,Representativo
+fecha rota,PO1,Pocitos 1,Pocitos,,3,99,100,Espuma,10,,Representativo
+"""
+CORR = {"Pocitos": ["osm-pocitos"], "Buceo": ["osm-buceo-a", "osm-buceo-b"]}
+r = dd.resumir_playas(CSV, CORR)
+ok("playas: usa solo el último día de muestreo de cada playa", r["osm-pocitos"]["fecha"] == "2026-12-14")
+ok("playas: temperatura = promedio de los puntos de ese día", r["osm-pocitos"]["temp"] == 24.5, r["osm-pocitos"]["temp"])
+ok("playas: cianobacterias = estadío más alto de ese día (no de días anteriores)", r["osm-pocitos"]["ciano"] == "Presencia")
+ok("playas: sin temperatura → null (no se inventa)", r["osm-buceo-a"]["temp"] is None)
+ok("playas: marca la muestra no representativa (lluvias)", r["osm-buceo-a"]["representativa"] is False and r["osm-pocitos"]["representativa"] is True)
+ok("playas: una playa del monitoreo puede ir a dos lugares de la app", r["osm-buceo-a"] == r["osm-buceo-b"])
+ok("playas: ignora playas que no están en la app y filas con fecha rota", set(r) == {"osm-pocitos", "osm-buceo-a", "osm-buceo-b"})
+hoy = dt.date(2026, 12, 16)
+ok("validación: rechaza muy pocas playas", falla(dd.validar_playas, r, hoy))
+muchas = {f"p{i}": {"fecha": "2026-12-14", "temp": 24.0} for i in range(6)}
+ok("validación: acepta datos normales", not falla(dd.validar_playas, muchas, hoy))
+ok("validación: rechaza temperatura imposible", falla(dd.validar_playas, {**muchas, "x": {"fecha": "2026-12-14", "temp": 80}}, hoy))
+ok("validación: rechaza fecha del futuro", falla(dd.validar_playas, {**muchas, "x": {"fecha": "2027-03-01", "temp": 20}}, hoy))
+
+def dato(f, m, n, tcv): return f"<datoscotizaciones.dato xmlns=\"Cotiza\"><Fecha>{f}</Fecha><Moneda>{m}</Moneda><Nombre>{n}</Nombre><TCC>{tcv}</TCC><TCV>{tcv}</TCV></datoscotizaciones.dato>"
+XML = ("<Salida><respuestastatus><status>1</status><codigoerror>0</codigoerror><mensaje/></respuestastatus><datoscotizaciones>"
+       + dato("2026-12-15", 2225, "DLS. USA BILLETE", 41.8) + dato("2026-12-16", 2225, "DLS. USA BILLETE", 41.761) + dato("2026-12-16", 501, "PESO ARG.BILLETE", 0.026)
+       + dato("2026-12-16", 1001, "REAL BILLETE", 7.593) + dato("2026-12-16", 1111, "EURO", 44.53) + dato("2026-12-16", 9999, "OTRA", 1) + "</datoscotizaciones></Salida>")
+u = dd.leer_bcu(XML)
+ok("BCU: toma la última fecha de cada moneda", u[2225]["fecha"] == "2026-12-16" and u[2225]["uyu"] == 41.761)
+ok("BCU: ignora monedas que no se usan", 9999 not in u and len(u) == 4)
+ok("validación BCU: acepta cotizaciones normales", not falla(dd.validar_cotizaciones, u, hoy))
+ok("validación BCU: rechaza si falta una moneda", falla(dd.validar_cotizaciones, {k: v for k, v in u.items() if k != 1001}, hoy))
+ok("validación BCU: rechaza un valor absurdo", falla(dd.validar_cotizaciones, {**u, 2225: {**u[2225], "uyu": 4176.1}}, hoy))
+ok("validación BCU: rechaza cotizaciones viejas", falla(dd.validar_cotizaciones, u, dt.date(2027, 1, 30)))
+ok("BCU: una respuesta con error no se toma como datos", falla(dd.leer_bcu, "<status>0</status><mensaje>Sin datos</mensaje>"))
+ok("BCU: el pedido incluye las cuatro monedas y el rango de fechas", all(f"<cot:item>{c}</cot:item>" in dd.pedido_bcu("2026-12-06", "2026-12-16").decode() for c in dd.MONEDAS))
+
+print(f"\nRESULTADO: {sum(RES)}/{len(RES)} pruebas OK")
+sys.exit(0 if all(RES) else 1)

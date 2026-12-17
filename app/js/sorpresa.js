@@ -8,9 +8,9 @@ const MENSAJE = {
   texto: [
     "Hice esta guía para descubrir cada rincón de Montevideo…",
     "pero mi lugar favorito de la ciudad siempre va a ser al lado tuyo.",
-    "Gracias por acompañarme en todo. Te quiero mucho.",
+    "Gracias por acompañarme en todo. Te amo mucho.",
   ],
-  firma: "Tincho",
+  firma: "Martín",
   boton: "Te quiero 💛",
 };
 

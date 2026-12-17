@@ -1,0 +1,21 @@
+{
+  "nota": "Correspondencia entre los nombres de playa del monitoreo de la Intendencia de Montevideo (columna «playa» del CSV de datos abiertos) y los lugares de la app. Revisada a mano en diciembre de 2026. Las playas del monitoreo que no están en la app (Del Nacional, Punta Espinillo, Brava, Miramar, Puerto del Buceo) se ignoran.",
+  "playas": {
+    "Ramirez": ["osm-r17915254"],
+    "Del Cerro": ["osm-r6729188"],
+    "Santa Catalina": ["osm-r15738255", "osm-r15738253"],
+    "Punta Yeguas": ["osm-r15740131"],
+    "De Los Cilindros": ["osm-r6737526"],
+    "Zabala": ["osm-w223930469"],
+    "Pajas Blancas": ["osm-w37380971"],
+    "Honda": ["osm-r2554677"],
+    "Carrasco": ["osm-r3474219"],
+    "De La Mulata": ["osm-r18660841"],
+    "Verde": ["osm-r18660843"],
+    "De Los Ingleses": ["osm-r2554679"],
+    "Malvin": ["osm-r2554678"],
+    "Buceo": ["osm-w37351175"],
+    "Pocitos": ["osm-r7130760"],
+    "La Colorada": ["osm-r3013045"]
+  }
+}

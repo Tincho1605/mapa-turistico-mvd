@@ -1,10 +1,11 @@
 // Service worker: guarda la interfaz y los datos para abrir rápido y sin conexión.
 // No guarda las imágenes del mapa (política de uso de OpenStreetMap) ni pedidos a terceros.
-const VERSION = "dmvd-v2-8";
+const VERSION = "dmvd-v2-10";
 const BASE = ["./", "index.html", "css/app.css", "js/app.js", "js/util.js", "js/i18n.js", "js/i18n_seguridad.js", "js/seguridad.js",
   "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css",
   "fonts/inter-latin.woff2", "manifest.webmanifest", "img/icono-192.png",
-  "data/lugares.json", "data/barrios.geojson", "data/datos.json", "data/barrios_info.json", "data/recorridos.json"];
+  "data/lugares.json", "data/barrios.geojson", "data/datos.json", "data/barrios_info.json", "data/recorridos.json",
+  "data/playas.json", "data/cotizaciones.json"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(BASE)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()));

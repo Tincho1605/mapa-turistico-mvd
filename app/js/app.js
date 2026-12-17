@@ -489,7 +489,8 @@ const VISTAS = {
       <button class="ahora-card" type="button" data-ir="ahora">${icono("reloj")}<span><b>${esc(t("ahora"))}</b><small>${esc(t("ahoraCorto"))}</small></span></button>
       ${chipCrucero()}
       <div class="atajos"><button class="atajo" type="button" data-ir="crucero">${icono("ruta")}<span><b>${esc(t("cruceroCorto"))}</b><small>${esc(t("cruceroSub"))}</small></span></button>
-      <button class="atajo" type="button" data-ir="lluvia">${icono("agua")}<span><b>${esc(t("lluviaCorto"))}</b><small>${esc(t("lluviaSub"))}</small></span></button></div>
+      <button class="atajo" type="button" data-ir="lluvia">${icono("agua")}<span><b>${esc(t("lluviaCorto"))}</b><small>${esc(t("lluviaSub"))}</small></span></button>
+      <button class="atajo ancho" type="button" data-ir="moneda">${icono("ticket")}<span><b>${esc(t("monedaTit"))}</b><small>${esc(t("monedaSub"))}</small></span></button></div>
       ${S.pos ? "" : `<button class="btn sec ancho" type="button" data-accion="ubicacion">${icono("pin")}${esc(t("cerca"))}</button>`}
       ${S.pos ? `<h3>${esc(t("cerca"))}<button type="button" data-ir="cerca">${esc(t("verTodos"))}</button></h3><div class="carrusel">${filtrados({ radio: 1500 }).sort((a, b) => distA(a) - distA(b)).slice(0, 10).map(tarjeta).join("") || `<p class="nota">${esc(t("sinResultados"))}</p>`}</div>` : ""}
       <h3>${esc(t("destacados"))}<button type="button" data-ir="lista">${esc(t("verTodos"))}</button></h3><div class="carrusel">${dest.slice(0, 14).map(tarjeta).join("")}</div>
@@ -606,13 +607,14 @@ const VISTAS = {
   },
   playas() {
     const ls = S.lugares.filter((p) => p.sub === "playa").sort((a, b) => (b.foto ? 1 : 0) - (a.foto ? 1 : 0) || nombreDe(a).localeCompare(nombreDe(b)));
-    return cab(t("m.playas")) + `<p class="nota">${esc(t("aguaNota"))}</p><p><a class="btn sec ancho" href="${PLAYAS_OFICIAL}" target="_blank" rel="noopener">${icono("agua")}${esc(t("estadoOficial"))}</a></p><ul class="lista">${ls.map(fila).join("")}</ul>`;
+    return cab(t("m.playas")) + `<p class="nota">${esc(t("aguaNota"))}</p><p><a class="btn sec ancho" href="${PLAYAS_OFICIAL}" target="_blank" rel="noopener">${icono("agua")}${esc(t("estadoOficial"))}</a></p>
+      <p class="nota">${esc(t("aguaRecom"))} ${esc(t("noHabilitadas"))}</p><ul class="lista">${ls.map(filaPlaya).join("")}</ul>${S.playasIM ? `<p class="nota">${esc(t("aguaFuente"))}</p>` : ""}`;
   },
   info() {
     const ls = S.lugares.filter((p) => p.sub === "info_turistica" || p.sub === "terminal");
     return cab(t("m.info")) + `<p class="nota">${esc(t("infoTurNota"))}</p><ul class="lista">${ls.map(fila).join("")}</ul>
       <p><a class="btn sec ancho" href="https://www.descubrimontevideo.uy/" target="_blank" rel="noopener">${icono("web")}descubrimontevideo.uy (Intendencia de Montevideo)</a></p>
-      <p><button class="btn sec ancho" type="button" data-ir="beneficios">${esc(t("benefTit"))}</button></p>`;
+      <p><button class="btn sec ancho" type="button" data-ir="beneficios">${esc(t("benefTit"))}</button></p><p><button class="btn sec ancho" type="button" data-ir="moneda">${esc(t("monedaTit"))}</button></p>`;
   },
   accesibilidad() {
     const conf = S.lugares.filter((p) => p.acceso?.estado === "confirmada" && p.cat !== "servicios");
@@ -666,7 +668,7 @@ const VISTAS = {
     return cab(t("benefTit")) + `<p>${esc(t("benefIntro"))}</p>
       <ul class="consejos"><li><b>${esc(t("benefAlojTit"))}</b> ${esc(t("benefAlojTxt"))}</li><li><b>${esc(t("benefOtrosTit"))}</b> ${esc(t("benefOtrosTxt"))}</li></ul>
       <p><a class="btn ancho" href="${AYUDA.beneficios}" target="_blank" rel="noopener">${icono("web")}${esc(t("benefBtn"))}</a></p>
-      <p class="nota">${esc(t("benefNota"))}</p>`;
+      <p class="nota">${esc(t("benefNota"))}</p><p><button class="btn sec ancho" type="button" data-ir="moneda">${esc(t("monedaTit"))}</button></p>`;
   },
   // ---------- modo crucero: «tengo X horas» desde el puerto ----------
   crucero() {
@@ -678,6 +680,20 @@ const VISTAS = {
       <button class="btn ancho" type="button" data-accion="generarCrucero">${icono("ruta")}${esc(t("cruceroArmar"))}</button>
       <p class="nota">${esc(t("cruceroNota", { m: CRUCERO_MARGEN }))}</p>`;
   },
+  // ---------- conversor de moneda (cotización oficial del BCU, bajada cada día) ----------
+  moneda() {
+    const c = S.cotiz;
+    if (!c) return cab(t("monedaTit")) + `<p class="nota">${esc(t(S.cotizError ? "monedaSinDatos" : "cargando"))}</p>`;
+    const de = S.monedaDe || monedaInicial();
+    const vieja = diasDesde(c.fecha) > 5;
+    return cab(t("monedaTit")) + `<p>${esc(t("monedaIntro"))}</p>
+      <div class="conversor"><label for="montoMoneda"><b>${esc(t("monedaMonto"))}</b></label>
+        <div class="conv-fila"><input id="montoMoneda" type="number" inputmode="decimal" min="0" step="any" value="${esc(String(S.montoMoneda ?? 100))}">
+        <select id="monedaDe" aria-label="${esc(t("monedaDe"))}">${MONEDAS_APP.map((m) => `<option value="${m}"${m === de ? " selected" : ""}>${esc(t("mon." + m))} (${m})</option>`).join("")}</select></div>
+        <ul class="conv-res" id="convRes" aria-live="polite">${filasConversion()}</ul></div>
+      <p class="nota">${esc(t("monedaFuente", { f: fFecha(c.fecha) }))}</p>${vieja ? `<p class="aviso-cierre">${esc(t("monedaVieja", { f: fFecha(c.fecha) }))}</p>` : ""}
+      <p><button class="btn sec ancho" type="button" data-ir="beneficios">${esc(t("benefTit"))}</button></p>`;
+  },
   fuentes() {
     const cuenta = {}; S.lugares.forEach((p) => { cuenta[p.fuente] = (cuenta[p.fuente] || 0) + 1; });
     const m = S.metaLugares;
@@ -685,7 +701,8 @@ const VISTAS = {
       <h4>${esc(t("fuentesFechas"))}</h4><ul class="consejos">${Object.entries(m.fuentes_fecha || {}).map(([k, v]) => `<li><b>${esc(k)}</b>: ${esc(v.fecha.length === 4 ? v.fecha : fFecha(v.fecha))} · ${esc(t(v.tipo === "oficial" ? "tipoOficial" : "tipoColab"))}${v.nota ? ` <span class="nota">(${esc(v.nota)})</span>` : ""}</li>`).join("")}</ul>
       <h4>${esc(t("licencias"))}</h4><ul class="consejos">${Object.entries(m.fuentes).map(([k, v]) => `<li><b>${esc(k)}:</b> ${esc(v)}</li>`).join("")}</ul>
       <p class="nota">${esc(t("verificado", { f: fFecha(m.generado) }))} · ${m.total}</p>
-      <p class="nota">Paradas: Intendencia de Montevideo. Recorridos: OSRM / routing.openstreetmap.de (FOSSGIS). ${esc(t("segTitulo"))}: Ministerio del Interior, INE.</p>`;
+      <p class="nota">Paradas: Intendencia de Montevideo. Recorridos: OSRM / routing.openstreetmap.de (FOSSGIS). ${esc(t("segTitulo"))}: Ministerio del Interior, INE.
+        ${esc(t("agua"))}: Intendencia de Montevideo (datos abiertos)${S.playasIM ? " · " + esc(fFecha(S.playasIM.generado.slice(0, 10))) : ""}. ${esc(t("monedaTit"))}: Banco Central del Uruguay${S.cotiz ? " · " + esc(fFecha(S.cotiz.fecha)) : ""}.</p>`;
   },
   privacidad() { return cab(t("privTitulo")) + `<div class="texto">${PAGINAS.privacidad[S.lang].map((p) => `<p>${esc(p)}</p>`).join("")}</div>`; },
   creditos() { return cab(t("creditosTitulo")) + `<div class="texto">${PAGINAS.creditos[S.lang].map((p) => `<p>${esc(p)}</p>`).join("")}</div><p><a class="btn sec" href="https://github.com/Tincho1605/mapa-turistico-mvd" target="_blank" rel="noopener">GitHub</a></p>`; },
@@ -772,7 +789,7 @@ function fichaLugar(p) {
   h += dato("web", t("web"), web ? `<a href="${esc(web)}" target="_blank" rel="noopener nofollow">${esc(textoWeb(web))}</a><br><small class="nota">${esc(t("webSegun", { f: p.web_fuente || p.fuente }))}</small>` : `<span class="sin">${esc(t("sinWeb"))}</span>`);
   const tel = telSeguro(p.tel); if (tel) h += dato("tel", t("telefono"), `<a href="${esc(tel)}">${esc(p.tel)}</a>`);
   if (p.datos?.inicio || p.datos?.arquitectos) h += dato("edificio", t("datosExtra"), [p.datos.inicio ? esc(t("desde", { a: p.datos.inicio })) : "", p.datos.arquitectos ? esc(t("arquitecto", { a: p.datos.arquitectos.join(", ") })) : ""].filter(Boolean).join("<br>") + `<br><small class="nota">Wikidata</small>`);
-  if (p.sub === "playa") h += dato("agua", t("agua"), `${p.agua ? esc(t("ultimoMuestreo", { f: fFecha(p.agua.ultimo_muestreo) })) + "<br>" : ""}<small class="nota">${esc(t("aguaNota"))}</small><br><a href="${PLAYAS_OFICIAL}" target="_blank" rel="noopener">${esc(t("estadoOficial"))}</a>`);
+  if (p.sub === "playa") h += dato("agua", t("agua"), datoAgua(p));
   h += '</div><div id="paradasCerca"></div>';
   const wiki = p.datos?.wiki && (p.datos.wiki[S.lang] || p.datos.wiki.es);
   if (p.barrio_cod != null) h += `<p><button type="button" class="btn sec ancho" data-accion="segBarrio" data-cod="${esc(p.barrio_cod)}">${icono("grafico")}${esc(t("estadZona", { b: p.barrio }))}</button></p>`;
@@ -900,6 +917,58 @@ function generarRecorrido(f) {
     usados[p.sub] = (usados[p.sub] || 0) + 1; elegidos.push(p); actual = [p.lat, p.lon];
   }
   return elegidos;
+}
+
+// ---------- datos diarios: agua de las playas y cotizaciones (archivos que se bajan cada día de fuentes oficiales) ----------
+async function cargarDiarios() {
+  const [pl, co] = await Promise.allSettled([cargar("data/playas.json"), cargar("data/cotizaciones.json")]);
+  if (pl.status === "fulfilled") S.playasIM = pl.value;
+  if (co.status === "fulfilled") S.cotiz = co.value; else S.cotizError = true;
+  const v = S.vista?.v;
+  if (v === "playas" || v === "moneda" || (v === "lugar" && S.porId.get(S.vista.id)?.sub === "playa")) render(S.vista, true);
+}
+const diasDesde = (iso) => Math.floor((Date.now() - new Date(iso + "T12:00:00-03:00").getTime()) / 86400000);
+// Último muestreo de la Intendencia para una playa (el diario si está, si no el que vino con los lugares). Sin clasificar:
+// solo lo medido, con su fecha, las recomendaciones oficiales y el enlace al estado de hoy.
+function aguaDe(p) {
+  const d = S.playasIM?.playas?.[p.id];
+  if (d) return d;
+  return p.agua ? { fecha: p.agua.ultimo_muestreo, temp: null, ciano: null, representativa: true } : null;
+}
+function datoAgua(p) {
+  const a = aguaDe(p); let h = "";
+  if (a && diasDesde(a.fecha) <= 15) {
+    h += esc(t("ultimoMuestreo", { f: fFecha(a.fecha) })) + "<br>";
+    if (a.temp != null) h += esc(t("aguaTemp", { t: fNum(a.temp, 1) })) + "<br>";
+    if (a.ciano === "Ausencia") h += esc(t("aguaCiano0")) + "<br>";
+    else if (a.ciano) h += `<span class="aviso-agua">${esc(t(a.ciano === "Espuma" ? "aguaCiano2" : "aguaCiano1"))}</span><br>`;
+    if (a.representativa === false) h += `<small class="nota">${esc(t("aguaLluviaMuestra"))}</small><br>`;
+  } else if (a) h += esc(t("aguaViejo")) + "<br>";
+  return h + `<small class="nota">${esc(t("aguaRecom"))} ${esc(t("aguaNota"))}</small><br><a href="${PLAYAS_OFICIAL}" target="_blank" rel="noopener">${esc(t("estadoOficial"))}</a>`;
+}
+// En la lista de playas: temperatura y fecha del último muestreo, si es reciente.
+function filaPlaya(p) {
+  const a = S.playasIM?.playas?.[p.id], h = fila(p);
+  if (!a || diasDesde(a.fecha) > 15) return h;
+  const txt = (a.temp != null ? t("aguaMini", { t: fNum(a.temp, 1) }) + " · " : "") + fFechaCorta(a.fecha) + (a.ciano && a.ciano !== "Ausencia" ? " · " + t("aguaCianoCorto") : "");
+  return h.replace("</small>", `</small><small class="agua-mini${a.ciano && a.ciano !== "Ausencia" ? " alerta" : ""}">${esc(txt)}</small>`);
+}
+const fNum = (n, dec = 2) => new Intl.NumberFormat(S.lang, { minimumFractionDigits: 0, maximumFractionDigits: dec }).format(n);
+const fFechaCorta = (iso) => { try { return new Date(iso + "T12:00:00").toLocaleDateString(S.lang, { day: "numeric", month: "short" }); } catch { return iso; } };
+const MONEDAS_APP = ["UYU", "USD", "ARS", "BRL", "EUR"];
+// Moneda de partida según el idioma o la región del navegador (no se guarda).
+function monedaInicial() {
+  const l = (navigator.language || "").toLowerCase();
+  return l.endsWith("-ar") ? "ARS" : l.startsWith("pt") ? "BRL" : l.endsWith("-uy") ? "UYU" : "USD";
+}
+const uyuPor = (m) => (m === "UYU" ? 1 : S.cotiz?.monedas?.[m]?.uyu);
+function filasConversion() {
+  const de = S.monedaDe || monedaInicial(), monto = Number(S.montoMoneda ?? 100);
+  if (!(monto >= 0) || !uyuPor(de)) return `<li class="nota">${esc(t("monedaMontoInv"))}</li>`;
+  return MONEDAS_APP.filter((m) => m !== de && uyuPor(m)).map((m) => {
+    const v = (monto * uyuPor(de)) / uyuPor(m);
+    return `<li><span>${esc(t("mon." + m))}</span><b>${esc(fNum(v, m === "ARS" ? 0 : 2))} ${m}</b></li>`;
+  }).join("");
 }
 
 // ---------- modo crucero ----------
@@ -1056,6 +1125,13 @@ async function compartir(p) {
   try { await navigator.clipboard.writeText(url); aviso(t("copiado")); } catch { aviso(url, 6000); }
 }
 function initEventos() {
+  document.body.addEventListener("input", (e) => {
+    if (e.target.id === "montoMoneda" || e.target.id === "monedaDe") {
+      if (e.target.id === "montoMoneda") S.montoMoneda = e.target.value === "" ? NaN : Number(e.target.value);
+      else S.monedaDe = e.target.value;
+      const r = $("convRes"); if (r) r.innerHTML = filasConversion();
+    }
+  });
   document.body.addEventListener("click", async (e) => {
     const el = e.target.closest("[data-lugar],[data-accion],[data-ir],[data-rec],[data-barrio],[data-cat],[data-acc],[data-radio],[data-orden],[data-modo],[data-form],[data-form-crucero],[data-seg],[data-corden],[data-ahora]");
     if (!el || el.matches("input")) return;
@@ -1204,6 +1280,7 @@ async function iniciar() {
   S.seg = crearSeguridad({ mapa: S.mapa, geoBarrios: S.geo, lang: S.lang, alAbrirZona: (tipo, cod) => abrir({ v: "segzona", tipo, cod }),
     alCambiar: () => { actualizarLeyendaSeg(); if (["seguridad", "segzona", "segcomparar", "segmetodo"].includes(S.vista?.v)) render(S.vista, true); } });
   construirIndice(); initBuscador(); refrescarMarcadores(); pintarChips();
+  cargarDiarios();   // agua de las playas y cotizaciones: no frena el arranque
   if (S.capas.seg) setSeg(true);   // configuración inicial: Denuncias activada (o lo que la persona haya guardado)
   if (S.capas.paradas) actualizarParadas();
   render({ v: "inicio" });

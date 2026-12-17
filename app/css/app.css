@@ -557,3 +557,22 @@ svg.tut-logo { width: 72px; height: 72px; stroke: none; }
 @keyframes sorpresa-sube { 0% { opacity: 0; transform: translateY(0) rotate(-8deg); } 15% { opacity: .9; } 100% { opacity: 0; transform: translateY(-105vh) rotate(12deg); } }
 @media (prefers-reduced-motion: reduce) { .sorpresa-caja, .sorpresa-icono svg { animation: none; } }
 .menu li a.menu-ayuda { color: var(--mal); font-weight: 700; }
+
+/* conversor de moneda */
+.atajo.ancho { grid-column: 1 / -1; }
+.conversor { margin: 10px 0; padding: 12px; border: 1px solid #d9e0e5; border-radius: var(--r); background: var(--blanco); }
+.conversor label b { display: block; font-size: 14px; margin-bottom: 4px; }
+.conv-fila { display: flex; gap: 8px; }
+.conv-fila input, .conv-fila select { min-height: 44px; font: inherit; font-size: 17px; border: 1px solid #b9c4cc; border-radius: 10px; background: #fff; color: var(--tinta); padding: 6px 10px; }
+.conv-fila input { flex: 1 1 40%; min-width: 0; }
+.conv-fila select { flex: 1 1 60%; min-width: 0; }
+.conv-res { list-style: none; margin: 10px 0 0; padding: 0; }
+.conv-res li { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 9px 2px; border-top: 1px solid var(--linea); font-size: 15px; }
+.conv-res li b { font-size: 17px; white-space: nowrap; }
+/* agua de las playas */
+.aviso-agua { display: inline-block; margin: 2px 0; padding: 4px 8px; border-radius: 8px; background: #fff4d6; color: #6b3f00; font-weight: 600; }
+.fila .agua-mini { color: var(--rio); font-weight: 600; } .fila .agua-mini.alerta { color: #8a4b00; }
+.fila .agua-mini { display: block; }
+.conv-fila { flex-wrap: wrap; }
+.conv-fila input { flex: 1 1 96px; }
+.conv-fila select { flex: 3 1 214px; font-size: 16px; }
