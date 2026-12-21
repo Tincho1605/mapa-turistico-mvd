@@ -49,5 +49,27 @@ ok("validación BCU: rechaza cotizaciones viejas", falla(dd.validar_cotizaciones
 ok("BCU: una respuesta con error no se toma como datos", falla(dd.leer_bcu, "<status>0</status><mensaje>Sin datos</mensaje>"))
 ok("BCU: el pedido incluye las cuatro monedas y el rango de fechas", all(f"<cot:item>{c}</cot:item>" in dd.pedido_bcu("2026-12-06", "2026-12-16").decode() for c in dd.MONEDAS))
 
+# ---------- actividades ----------
+HOY = dt.date(2026, 12, 21)
+LUG = [{"id": "osm-honda", "nombre": "Playa Honda"}, {"id": "x1", "nombre": "Plaza"}, {"id": "x2", "nombre": "Plaza"}]
+def act(nid, titulo, desde, hasta, costo="0", donde="<p>Playa Honda</p>", alias="/escuela-de-mar/a"):
+    return {"id": "u" + str(nid), "attributes": {"drupal_internal__nid": nid, "title": titulo, "field_fechas": {"value": desde + "T09:00:00-03:00", "end_value": hasta + "T18:00:00-03:00"},
+            "field_costo": costo, "field_donde": {"value": donde}, "field_resumen": {"value": "<p>Clases de Kayaks&nbsp;y Surf</p>"}, "path": {"alias": alias}}}
+ra = dd.resumir_agenda([act(1, "Surf", "2027-01-04", "2027-02-28"), act(2, "Vieja", "2026-01-04", "2026-02-28"), act(3, "Plaza", "2027-01-04", "2027-01-05", costo="250", donde="Plaza"),
+                        act(4, "Sin enlace", "2027-01-04", "2027-01-05", alias="")], "deportes", HOY, LUG)
+ok("actividades: saca las que ya terminaron y las que no tienen enlace", [a["titulo"] for a in ra] == ["Surf", "Plaza"], [a["titulo"] for a in ra])
+ok("actividades: texto sin HTML y enlace a la web oficial", ra[0]["resumen"] == "Clases de Kayaks y Surf" and ra[0]["url"] == "https://eventos.montevideo.gub.uy/escuela-de-mar/a")
+ok("actividades: gratis solo si el costo es 0; el costo se guarda tal cual", ra[0]["gratis"] and ra[0]["costo"] is None and not ra[1]["gratis"] and ra[1]["costo"] == 250)
+ok("actividades: une con el lugar de la app solo si el nombre coincide con uno solo", ra[0]["lugar"] == "osm-honda" and ra[1]["lugar"] is None)
+ok("actividades: valida fechas", falla(dd.validar_actividades, [dict(ra[0], hasta="2026-01-01")], HOY) and not falla(dd.validar_actividades, ra, HOY))
+ro = dd.resumir_osm([{"type": "node", "id": 1, "lat": -34.9, "lon": -56.1, "tags": {"name": "Muro", "sport": "climbing", "website": "https://muro.uy"}},
+                     {"type": "way", "id": 2, "center": {"lat": -34.91, "lon": -56.12}, "tags": {"name": "Club", "sport": "rowing;sailing", "website": "javascript:alert(1)"}},
+                     {"type": "node", "id": 3, "lat": -34.9, "lon": -56.1, "tags": {"sport": "climbing"}},
+                     {"type": "node", "id": 4, "lat": -34.9, "lon": -56.1, "tags": {"name": "Muro", "sport": "climbing"}},
+                     {"type": "node", "id": 5, "lat": -34.9, "lon": -56.1, "tags": {"name": "Cancha", "sport": "soccer"}}])
+ok("OpenStreetMap: clasifica, usa el centro de las áreas, saca repetidos, sin nombre y otros deportes", [(x["nombre"], x["tipo"]) for x in ro] == [("Muro", "escalada"), ("Club", "vela")], ro)
+ok("OpenStreetMap: solo enlaces http(s)", ro[0]["web"] == "https://muro.uy" and ro[1]["web"] is None)
+ok("OpenStreetMap: valida que haya lugares y que estén en Montevideo", falla(dd.validar_osm, []) and falla(dd.validar_osm, [dict(ro[0], lat=-30)]) and not falla(dd.validar_osm, ro))
+
 print(f"\nRESULTADO: {sum(RES)}/{len(RES)} pruebas OK")
 sys.exit(0 if all(RES) else 1)

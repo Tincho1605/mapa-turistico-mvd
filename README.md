@@ -109,6 +109,7 @@ python3 scripts/seguridad_verificar.py otros-delitos-2.csv homicidios_dolosos_co
 - Mapa de calles: © colaboradores de OpenStreetMap (ODbL). Si la app tiene mucho tráfico, conviene pasar a un proveedor de mapas propio, según la [política de uso de OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/).
 - Lugares: Intendencia de Montevideo (Licencia de Datos Abiertos del Uruguay), OpenStreetMap (ODbL), Wikidata (CC0). Las fotos vienen de Wikimedia Commons, con la licencia que indica cada una.
 - Rutas: OSRM en routing.openstreetmap.de (FOSSGIS), con uso justo.
+- Actividades al aire libre: agenda oficial de la Intendencia de Montevideo (eventos.montevideo.gub.uy) y lugares de deporte de OpenStreetMap (ODbL), bajados cada día por `scripts/actualizar_datos_diarios.py`.
 - Leaflet: licencia BSD-2 (`app/vendor/leaflet/LICENSE`). Inter: OFL.
 
 ## Seguridad, privacidad y despliegue

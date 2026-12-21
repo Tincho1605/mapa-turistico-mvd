@@ -34,6 +34,15 @@ function idiomaInicial() {
   const g = almacen.leer("idioma"); if (g && TXT[g]) return g;
   const n = (navigator.language || "es").slice(0, 2).toLowerCase(); return TXT[n] ? n : "es";
 }
+// ---------- modo nocturno: sigue al sistema hasta que la persona elige (se guarda solo en el dispositivo) ----------
+const temaActual = () => document.documentElement.dataset.tema || (matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "claro");
+function aplicarTema(tema, guardar = false) {
+  if (tema) document.documentElement.dataset.tema = tema;
+  if (guardar) almacen.guardar("tema", tema);
+  const oscuro = temaActual() === "oscuro", b = $("btnTema");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", oscuro ? "#0d1820" : "#0f2a3d");
+  if (b) { b.setAttribute("aria-pressed", String(oscuro)); b.setAttribute("aria-label", t(oscuro ? "temaClaro" : "temaOscuro")); b.title = t(oscuro ? "temaClaro" : "temaOscuro"); }
+}
 function aplicarIdioma() {
   document.documentElement.lang = S.lang;
   document.querySelectorAll("[data-t]").forEach((el) => { const v = t(el.dataset.t); if (typeof v === "string") el.textContent = v; });
@@ -44,7 +53,7 @@ function aplicarIdioma() {
   document.title = t("marca") + " · " + t("noOficial");
   if (S.seg) S.seg.setLang(S.lang);
   pintarChips();
-  botonPanel();
+  botonPanel(); aplicarTema();
   if (S.colocacion) reiniciarMarcadores();   // los nombres de los iconos cambian con el idioma
   if (S.mini) { const p = S.porId.get(S.mini); if (p) abrirMini(p, { refrescar: true }); }
   if (S.vista) render(S.vista, true);
@@ -422,7 +431,7 @@ function abrir(vista, { reemplazar = false } = {}) {
 function volver() { const v = S.pila.pop() || { v: "inicio" }; render(v); history.replaceState(null, "", hashDe(v) || location.pathname); }
 function hashDe(v) {
   return { lugar: "#l=" + v.id, recorrido: "#r=" + v.id, barrio: "#b=" + v.cod, inicio: "", favoritos: "#favoritos", mirec: "#mi-recorrido" }[v.v] ??
-    (["recorridos", "barrios", "playas", "seguridad", "accesibilidad", "fuentes", "privacidad", "creditos", "info", "cerca", "arma", "ahora", "segcomparar", "segmetodo"].includes(v.v) ? "#" + v.v : null);
+    (["recorridos", "barrios", "playas", "seguridad", "accesibilidad", "fuentes", "privacidad", "creditos", "info", "cerca", "arma", "ahora", "segcomparar", "segmetodo", "actividades"].includes(v.v) ? "#" + v.v : null);
 }
 function render(vista, silencioso = false) {
   S.vista = vista;
@@ -432,6 +441,7 @@ function render(vista, silencioso = false) {
   if (!silencioso) cuerpo.scrollTop = 0;
   if (vista.v !== "lugar" && !S.mini) resaltar(null);
   if (vista.v !== "recorrido" && vista.v !== "mirec") limpiarRuta();
+  if (vista.v !== "actividades") quitarPunto();
   VISTAS_POST[vista.v]?.(vista);
   cuerpo.querySelectorAll(".carrusel").forEach(prepararCarrusel);
   if (!silencioso && (estadoPanel === "min" || estadoPanel === "oculto") && vista.v !== "inicio") panel("medio");
@@ -490,7 +500,8 @@ const VISTAS = {
       ${chipCrucero()}
       <div class="atajos"><button class="atajo" type="button" data-ir="crucero">${icono("ruta")}<span><b>${esc(t("cruceroCorto"))}</b><small>${esc(t("cruceroSub"))}</small></span></button>
       <button class="atajo" type="button" data-ir="lluvia">${icono("agua")}<span><b>${esc(t("lluviaCorto"))}</b><small>${esc(t("lluviaSub"))}</small></span></button>
-      <button class="atajo ancho" type="button" data-ir="moneda">${icono("ticket")}<span><b>${esc(t("monedaTit"))}</b><small>${esc(t("monedaSub"))}</small></span></button></div>
+      <button class="atajo" type="button" data-ir="actividades">${icono("agua")}<span><b>${esc(t("actTit"))}</b><small>${esc(t("actSub"))}</small></span></button>
+      <button class="atajo" type="button" data-ir="moneda">${icono("ticket")}<span><b>${esc(t("monedaTit"))}</b><small>${esc(t("monedaSub"))}</small></span></button></div>
       ${S.pos ? "" : `<button class="btn sec ancho" type="button" data-accion="ubicacion">${icono("pin")}${esc(t("cerca"))}</button>`}
       ${S.pos ? `<h3>${esc(t("cerca"))}<button type="button" data-ir="cerca">${esc(t("verTodos"))}</button></h3><div class="carrusel">${filtrados({ radio: 1500 }).sort((a, b) => distA(a) - distA(b)).slice(0, 10).map(tarjeta).join("") || `<p class="nota">${esc(t("sinResultados"))}</p>`}</div>` : ""}
       <h3>${esc(t("destacados"))}<button type="button" data-ir="lista">${esc(t("verTodos"))}</button></h3><div class="carrusel">${dest.slice(0, 14).map(tarjeta).join("")}</div>
@@ -680,6 +691,29 @@ const VISTAS = {
       <button class="btn ancho" type="button" data-accion="generarCrucero">${icono("ruta")}${esc(t("cruceroArmar"))}</button>
       <p class="nota">${esc(t("cruceroNota", { m: CRUCERO_MARGEN }))}</p>`;
   },
+  // ---------- actividades al aire libre: agenda oficial de la Intendencia (se renueva sola) + lugares de OpenStreetMap ----------
+  actividades(v) {
+    const A = S.acts;
+    if (!A) return cab(t("actTit")) + `<p class="nota">${esc(t(S.actsError ? "sinResultados" : "cargando"))}</p>`;
+    const acts = actividadesVigentes(), deps = A.osm?.lugares || [];
+    const grupos = Object.keys(t("actTipo")).map((k) => [k, deps.filter((d) => d.tipo === k)]).filter(([, ls]) => ls.length);
+    const fechas = (a) => (a.desde === a.hasta ? fFechaCorta(a.desde) : t("actFechas", { d: fFechaCorta(a.desde), h: fFechaCorta(a.hasta) }));
+    return cab(t("actTit")) + `<p>${esc(t("actIntro"))}</p>
+      <h3>${esc(t("actTemporada"))}</h3>${t("actIdioma") ? `<p class="nota">${esc(t("actIdioma"))}</p>` : ""}
+      ${acts.length ? `<ul class="acts">${acts.map((a) => `<li class="act${v.foco === a.id ? " foco" : ""}" id="act-${esc(a.id)}">
+        <div class="act-cab"><b>${esc(a.titulo)}</b>${a.gratis ? `<span class="etq gratis">${esc(t("actGratis"))}</span>` : ""}</div>
+        ${a.resumen ? `<p>${esc(a.resumen)}</p>` : ""}
+        <small>${esc(fechas(a))}${a.donde ? " · " + esc(t("actDonde", { d: a.donde })) : ""}${a.costo ? " · " + esc(t("actCosto", { c: fNum(a.costo, 0) })) : ""}</small>
+        <div class="act-acc">${a.lugar && S.porId.has(a.lugar) ? `<a class="btn sec" href="#l=${esc(a.lugar)}">${icono("pin")}${esc(t("actVerMapa"))}</a>` : ""}<a class="btn sec" href="${esc(a.url)}" target="_blank" rel="noopener">${icono("web")}${esc(t("actWeb"))}</a></div></li>`).join("")}</ul>`
+      : `<p class="nota">${esc(t("actNinguna"))}</p>`}
+      <p><button class="btn sec ancho" type="button" data-ir="playas">${icono("agua")}${esc(t("m.playas"))}</button></p>
+      <h3>${esc(t("actLugares"))}</h3><p class="nota">${esc(t("actLugaresIntro"))}</p>
+      ${grupos.length ? grupos.map(([k, ls]) => `<h4>${esc(t("actTipo." + k))}</h4><ul class="deps">${ls.map((d) => `<li class="dep${v.foco === d.id ? " foco" : ""}" id="act-${esc(d.id)}"><span>${esc(d.nombre)}</span>
+        <button class="mini-btn" type="button" data-accion="verPunto" data-id="${esc(d.id)}">${icono("pin")}<span class="vh">${esc(t("actVerMapa"))}: ${esc(d.nombre)}</span></button>${d.web ? `<a class="mini-btn" href="${esc(d.web)}" target="_blank" rel="noopener" title="${esc(t("actSitio"))}">${icono("web")}<span class="vh">${esc(t("actSitio"))}: ${esc(d.nombre)}</span></a>` : ""}</li>`).join("")}</ul>`).join("")
+      : `<p class="nota">${esc(t("actLugaresNo"))}</p>`}
+      <p class="nota">${esc(t("actPrivados"))}</p>
+      <p class="nota">${A.agenda ? esc(t("actFuenteAg", { f: fFecha(A.agenda.generado.slice(0, 10)) })) + " " : ""}${A.osm ? esc(t("actFuenteOsm")) : ""}</p>`;
+  },
   // ---------- conversor de moneda (cotización oficial del BCU, bajada cada día) ----------
   moneda() {
     const c = S.cotiz;
@@ -702,13 +736,15 @@ const VISTAS = {
       <h4>${esc(t("licencias"))}</h4><ul class="consejos">${Object.entries(m.fuentes).map(([k, v]) => `<li><b>${esc(k)}:</b> ${esc(v)}</li>`).join("")}</ul>
       <p class="nota">${esc(t("verificado", { f: fFecha(m.generado) }))} · ${m.total}</p>
       <p class="nota">Paradas: Intendencia de Montevideo. Recorridos: OSRM / routing.openstreetmap.de (FOSSGIS). ${esc(t("segTitulo"))}: Ministerio del Interior, INE.
-        ${esc(t("agua"))}: Intendencia de Montevideo (datos abiertos)${S.playasIM ? " · " + esc(fFecha(S.playasIM.generado.slice(0, 10))) : ""}. ${esc(t("monedaTit"))}: Banco Central del Uruguay${S.cotiz ? " · " + esc(fFecha(S.cotiz.fecha)) : ""}.</p>`;
+        ${esc(t("agua"))}: Intendencia de Montevideo (datos abiertos)${S.playasIM ? " · " + esc(fFecha(S.playasIM.generado.slice(0, 10))) : ""}. ${esc(t("monedaTit"))}: Banco Central del Uruguay${S.cotiz ? " · " + esc(fFecha(S.cotiz.fecha)) : ""}.
+        ${esc(t("actTit"))}: Intendencia de Montevideo (eventos.montevideo.gub.uy)${S.acts?.agenda ? " · " + esc(fFecha(S.acts.agenda.generado.slice(0, 10))) : ""}; © OpenStreetMap.</p>`;
   },
   privacidad() { return cab(t("privTitulo")) + `<div class="texto">${PAGINAS.privacidad[S.lang].map((p) => `<p>${esc(p)}</p>`).join("")}</div>`; },
   creditos() { return cab(t("creditosTitulo")) + `<div class="texto">${PAGINAS.creditos[S.lang].map((p) => `<p>${esc(p)}</p>`).join("")}</div><p><a class="btn sec" href="https://github.com/Tincho1605/mapa-turistico-mvd" target="_blank" rel="noopener">GitHub</a></p>`; },
 };
 
 const VISTAS_POST = {
+  actividades(v) { if (v.foco) document.getElementById("act-" + v.foco)?.scrollIntoView({ block: "center", behavior: reducido() ? "auto" : "smooth" }); },
   lugar(v) { const p = S.porId.get(v.id); if (!p) return; cerrarMini({ restaurar: false }); resaltar(p); if (!v.sinZoom) enfocar(p.lat, p.lon, v.zoomActual ? S.mapa.getZoom() : 16); cargarParadas().then(() => pintarParadasCerca(p)); },
   recorrido(v) { const r = S.recorridos.find((x) => x.id === v.id); if (r) dibujarRuta(r.lugares.map((i) => S.porId.get(i)).filter(Boolean), r.geometria); },
   mirec() { const ls = S.miRec.ids.map((i) => S.porId.get(i)).filter(Boolean); const c = S.miRec.calc; dibujarRuta(ls, c && c.firma === firmaRec() ? c.geometria : null); },
@@ -921,11 +957,12 @@ function generarRecorrido(f) {
 
 // ---------- datos diarios: agua de las playas y cotizaciones (archivos que se bajan cada día de fuentes oficiales) ----------
 async function cargarDiarios() {
-  const [pl, co] = await Promise.allSettled([cargar("data/playas.json"), cargar("data/cotizaciones.json")]);
+  const [pl, co, ac] = await Promise.allSettled([cargar("data/playas.json"), cargar("data/cotizaciones.json"), cargar("data/actividades.json")]);
   if (pl.status === "fulfilled") S.playasIM = pl.value;
   if (co.status === "fulfilled") S.cotiz = co.value; else S.cotizError = true;
+  if (ac.status === "fulfilled") { S.acts = ac.value; construirIndice(); } else S.actsError = true;   // las actividades también se buscan
   const v = S.vista?.v;
-  if (v === "playas" || v === "moneda" || (v === "lugar" && S.porId.get(S.vista.id)?.sub === "playa")) render(S.vista, true);
+  if (v === "playas" || v === "moneda" || v === "actividades" || (v === "lugar" && S.porId.get(S.vista.id)?.sub === "playa")) render(S.vista, true);
 }
 const diasDesde = (iso) => Math.floor((Date.now() - new Date(iso + "T12:00:00-03:00").getTime()) / 86400000);
 // Último muestreo de la Intendencia para una playa (el diario si está, si no el que vino con los lugares). Sin clasificar:
@@ -970,6 +1007,16 @@ function filasConversion() {
     return `<li><span>${esc(t("mon." + m))}</span><b>${esc(fNum(v, m === "ARS" ? 0 : 2))} ${m}</b></li>`;
   }).join("");
 }
+
+// Lugar para hacer deporte (de OpenStreetMap, no forma parte de los lugares de la guía): marca temporal en el mapa.
+function verPunto(d) {
+  quitarPunto();
+  S.marcaPunto = L.marker([d.lat, d.lon], { keyboard: false, zIndexOffset: 1500, icon: L.divIcon({ className: "", html: `<div class="punto-act">${icono("pin")}</div>`, iconSize: [34, 34], iconAnchor: [17, 34] }) })
+    .bindTooltip(esc(d.nombre), { permanent: true, direction: "top", offset: [0, -34], className: "tip-act" }).addTo(S.mapa);
+  if (window.innerWidth < 900) panel("min");
+  S.mapa.flyTo([d.lat, d.lon], 16, { animate: !reducido() });
+}
+function quitarPunto() { if (S.marcaPunto) { S.mapa.removeLayer(S.marcaPunto); S.marcaPunto = null; } }
 
 // ---------- modo crucero ----------
 // Punto de partida y de vuelta: la zona del puerto frente al Mercado del Puerto (Ciudad Vieja). El barco puede estar más
@@ -1050,19 +1097,39 @@ let indice = [];
 function construirIndice() {
   indice = S.lugares.map((p) => ({ tipo: "lugar", id: p.id, txt: normalizar([p.nombre, p.nombre_en, p.nombre_pt, t("sub." + p.sub), p.barrio].join(" ")), p }))
     .concat(Object.entries(S.datosSeg.barrios).map(([c, b]) => ({ tipo: "barrio", id: c, txt: normalizar(b.nombre), nombre: b.nombre })))
-    .concat(S.recorridos.map((r) => ({ tipo: "rec", id: r.id, txt: normalizar(Object.values(r.nombre).join(" ")), nombre: r.nombre })));
+    .concat(S.recorridos.map((r) => ({ tipo: "rec", id: r.id, txt: normalizar(Object.values(r.nombre).join(" ")), nombre: r.nombre })))
+    .concat(Object.entries(SECCIONES).map(([v, [ic, claves]]) => ({ tipo: "seccion", id: v, ic, txt: normalizar(t("m." + v) + " " + claves), nombre: t("m." + v) })))
+    .concat(actividadesVigentes().map((a) => ({ tipo: "act", id: a.id, txt: normalizar([a.titulo, a.resumen, a.donde, t("actCat." + a.categoria)].join(" ")), nombre: a.titulo })))
+    .concat((S.acts?.osm?.lugares || []).map((d) => ({ tipo: "dep", id: d.id, txt: normalizar([d.nombre, t("actTipo." + d.tipo), PALABRAS_DEP[d.tipo] || ""].join(" ")), nombre: d.nombre, d })));
 }
+// Secciones de la app que también aparecen en el buscador: [icono, palabras clave en los tres idiomas]
+const SECCIONES = {
+  actividades: ["agua", "actividades aire libre deporte deportes kayak canoa surf escalada stand up paddle sup bodyboard vela remo buceo skate nautica nautico outdoor activities sports climbing sailing rowing diving atividades esportes caiaque surfe mergulho"],
+  playas: ["agua", "playa playas agua banarse beach beaches swim praia praias"],
+  ayuda: ["tel", "ayuda robo robaron denuncia emergencia policia perdi help robbed theft police emergency ajuda roubo policia"],
+  crucero: ["ruta", "crucero barco puerto cruise ship port cruzeiro navio porto"],
+  lluvia: ["agua", "lluvia bajo techo llueve museos rain indoor chuva coberto"],
+  beneficios: ["ticket", "beneficios iva extranjeros tax free devolucion impuestos benefits vat refund tourists beneficios imposto estrangeiros"],
+  moneda: ["ticket", "moneda cambio dolar dolares peso pesos real reales euro cotizacion currency exchange dollar moeda cambio dolar"],
+  seguridad: ["grafico", "seguridad denuncias zonas peligrosas safety crime seguranca"],
+};
+const PALABRAS_DEP = { escalada: "escalada climbing muro", kayak: "kayak canoa paddle sup caiaque", surf: "surf surfe windsurf kitesurf kite", vela: "vela sailing velero", remo: "remo rowing", buceo: "buceo diving mergulho", skate: "skate skatepark patineta", puerto: "puerto deportivo marina yate", tienda: "tienda deportes outdoor shop loja" };
+const actividadesVigentes = () => (S.acts?.agenda?.actividades || []).filter((a) => diasDesde(a.hasta) <= 0);
 function buscar(q) {
   const n = normalizar(q).slice(0, 80); if (n.length < 2) return [];
   const pal = n.split(" ");
   return indice.map((it) => {
     if (!pal.every((w) => it.txt.includes(w))) return null;
     let s = it.txt.startsWith(n) ? 3 : it.txt.includes(" " + n) ? 2 : 1;
-    if (it.tipo === "barrio" || it.tipo === "rec") s += 2;
+    if (it.tipo === "barrio" || it.tipo === "rec" || it.tipo === "act") s += 2;
+    if (it.tipo === "seccion") s += 3;
     if (it.p?.destacado) s += 2; if (it.p?.foto) s += 0.5;
     return [it, s];
   }).filter(Boolean).sort((a, b) => b[1] - a[1]).map((x) => x[0]);
 }
+const sugIcono = (it) => (it.tipo === "lugar" ? iconoLugar(it.p) : icono({ barrio: "pin", rec: "ruta", act: "reloj", dep: "pin" }[it.tipo] || SECCIONES[it.id]?.[0] || "ruta"));
+const sugNombre = (it) => (it.tipo === "lugar" ? nombreDe(it.p) : it.tipo === "rec" ? it.nombre[S.lang] || it.nombre.es : it.nombre);
+const sugTipo = (it) => (it.tipo === "lugar" ? subDe(it.p) : it.tipo === "barrio" ? t("barrios") : it.tipo === "seccion" ? t("busqSeccion") : it.tipo === "act" ? t("busqActividad") : it.tipo === "dep" ? t("actTipo." + it.d.tipo) : t("recorridos"));
 function initBuscador() {
   const inp = $("buscar"), ul = $("sugerencias"); let sel = -1, res = [];
   const pintar = () => {
@@ -1074,13 +1141,15 @@ function initBuscador() {
     }
     res = buscar(q).slice(0, 8);
     if (!q || q.length < 2) { ul.hidden = true; inp.setAttribute("aria-expanded", "false"); return; }
-    ul.innerHTML = res.length ? res.map((it, i) => `<li role="option" id="sug${i}" data-i="${i}" aria-selected="${i === sel}">${it.tipo === "lugar" ? iconoLugar(it.p) : icono(it.tipo === "barrio" ? "pin" : "ruta")}<span>${esc(it.tipo === "lugar" ? nombreDe(it.p) : it.tipo === "barrio" ? it.nombre : it.nombre[S.lang] || it.nombre.es)}</span><span class="tipo">${esc(it.tipo === "lugar" ? subDe(it.p) : it.tipo === "barrio" ? t("barrios") : t("recorridos"))}</span></li>`).join("")
+    ul.innerHTML = res.length ? res.map((it, i) => `<li role="option" id="sug${i}" data-i="${i}" aria-selected="${i === sel}">${sugIcono(it)}<span>${esc(sugNombre(it))}</span><span class="tipo">${esc(sugTipo(it))}</span></li>`).join("")
       : `<li class="vacio">${esc(t("sinResultadosBusq", { q }))}</li>`;
     ul.hidden = false; inp.setAttribute("aria-expanded", "true");
   };
   const elegir = (it) => {
     ul.hidden = true; inp.blur();
-    if (it.tipo === "lugar") abrir({ v: "lugar", id: it.id }); else if (it.tipo === "barrio") abrir({ v: "barrio", cod: it.id }); else abrir({ v: "recorrido", id: it.id });
+    if (it.tipo === "lugar") abrir({ v: "lugar", id: it.id }); else if (it.tipo === "barrio") abrir({ v: "barrio", cod: it.id });
+    else if (it.tipo === "seccion") abrir({ v: it.id }); else if (it.tipo === "act") abrir({ v: "actividades", foco: it.id });
+    else if (it.tipo === "dep") { abrir({ v: "actividades", foco: it.id }); verPunto(it.d); } else abrir({ v: "recorrido", id: it.id });
   };
   inp.addEventListener("input", debounce(() => { sel = -1; pintar(); }, 120));
   inp.addEventListener("keydown", (e) => {
@@ -1177,6 +1246,8 @@ function initEventos() {
         return render(S.vista, true);
       }
       case "cerrarMini": return cerrarMini();
+      case "verPunto": { const d = S.acts?.osm?.lugares?.find((x) => x.id === ds.id); return d && verPunto(d); }
+      case "tema": return aplicarTema(temaActual() === "oscuro" ? "claro" : "oscuro", true);
       case "ayudaCapa": {   // enciende la capa pedida y muestra el mapa cerca de la persona (o del centro)
         aplicarCapa(ds.capa, true); panel("min");
         S.mapa.setView(S.pos && LIMITES.contains(S.pos) ? S.pos : CENTRO, 14, { animate: !reducido() });
@@ -1264,6 +1335,8 @@ function irAHash() {
 // ---------- arranque ----------
 async function iniciar() {
   S.lang = idiomaInicial();
+  aplicarTema(almacen.leer("tema"));
+  matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => aplicarTema());
   crearMapa(); initArrastre(); panel("medio"); initEventos(); aplicarIdioma(); contadorFavs();
   S.crucero = almacen.leer("crucero"); relojCrucero();
   $("panelCuerpo").innerHTML = '<p class="nota">…</p>';

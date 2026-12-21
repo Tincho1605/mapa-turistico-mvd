@@ -576,3 +576,128 @@ svg.tut-logo { width: 72px; height: 72px; stroke: none; }
 .conv-fila { flex-wrap: wrap; }
 .conv-fila input { flex: 1 1 96px; }
 .conv-fila select { flex: 3 1 214px; font-size: 16px; }
+
+/* Actividades al aire libre */
+.vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.acts, .deps { list-style: none; margin: 0 0 8px; padding: 0; }
+.act { padding: 12px; margin: 8px 0; border: 1px solid var(--linea); border-radius: var(--r); background: var(--blanco); }
+.act-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.act p { margin: 6px 0; font-size: 14px; color: var(--tinta-2); }
+.act small { display: block; color: var(--gris); font-size: 13px; }
+.act-acc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.act-acc .btn { padding: 8px 12px; font-size: 13px; min-height: 40px; }
+.act-acc .btn svg { width: 18px; height: 18px; }
+.etq.gratis { background: #e1f3e6; color: var(--ok); flex: none; }
+.act.foco, .dep.foco { border-color: var(--rio); box-shadow: 0 0 0 2px color-mix(in srgb, var(--rio) 30%, transparent); }
+.dep { display: flex; align-items: center; gap: 6px; padding: 6px 4px; border-bottom: 1px solid var(--linea); border-radius: 8px; }
+.dep > span { flex: 1; min-width: 0; }
+.dep .mini-btn { margin: 0; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: var(--tinta); }
+.dep .mini-btn svg { width: 18px; height: 18px; }
+.punto-act { width: 34px; height: 34px; display: grid; place-items: end center; color: var(--rio); filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .35)); }
+.punto-act svg { width: 34px; height: 34px; fill: #fff; stroke-width: 2.2; }
+.leaflet-tooltip.tip-act { font-weight: 600; font-size: 12px; border-radius: 8px; }
+.atajos .atajo:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+/* Botón de modo nocturno */
+#btnTema .ic-sol { display: none; }
+#btnTema[aria-pressed="true"] .ic-sol { display: block; }
+#btnTema[aria-pressed="true"] .ic-luna { display: none; }
+
+/* Más minimalista: sombras y bordes más livianos */
+:root { --sombra: 0 4px 16px rgba(15, 42, 61, .10); }
+.chip { box-shadow: none; border-color: color-mix(in srgb, var(--linea) 70%, transparent); }
+.atajo, .conversor { border-color: var(--linea); }
+
+/* ---------- Modo nocturno ----------
+   Se aplica si la persona lo elige (data-tema="oscuro") o, mientras no elija, si el sistema está en modo oscuro. */
+html[data-tema="oscuro"] {
+  --tinta: #e6eef3; --tinta-2: #b9c8d2; --gris: #9fb0bb; --linea: #26394a; --fondo: #0c1720; --blanco: #142430;
+  --rio: #5fc6de; --ok: #74d394; --aviso: #f2b35b; --mal: #ff8c80; --sombra: 0 4px 18px rgba(0, 0, 0, .45);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-tema="claro"]) {
+    --tinta: #e6eef3; --tinta-2: #b9c8d2; --gris: #9fb0bb; --linea: #26394a; --fondo: #0c1720; --blanco: #142430;
+    --rio: #5fc6de; --ok: #74d394; --aviso: #f2b35b; --mal: #ff8c80; --sombra: 0 4px 18px rgba(0, 0, 0, .45);
+    color-scheme: dark;
+  }
+}
+
+html[data-tema="oscuro"] .barra { background: rgba(14, 26, 35, .94); }
+html[data-tema="oscuro"] #mapa, html[data-tema="oscuro"] .tut-mini-mapa { background-color: #18252e; }
+html[data-tema="oscuro"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.7); }
+html[data-tema="oscuro"] .leaflet-control-attribution { background: rgba(14, 26, 35, .8) !important; color: #b9c8d2; }
+html[data-tema="oscuro"] .leaflet-control-attribution a { color: #7fd3e6; }
+html[data-tema="oscuro"] .leaflet-bar a { background: #142430; color: #e6eef3; border-color: #26394a; }
+html[data-tema="oscuro"] .leaflet-tooltip { background: #142430; color: #e6eef3; border-color: #26394a; }
+html[data-tema="oscuro"] .leaflet-tooltip-top::before { border-top-color: #142430; }
+html[data-tema="oscuro"] .btn, html[data-tema="oscuro"] .segmentado button[aria-pressed="true"], html[data-tema="oscuro"] .opcion[aria-pressed="true"], html[data-tema="oscuro"] .tut-acciones .opcion.sel, html[data-tema="oscuro"] .num-parada, html[data-tema="oscuro"] .paso .n, html[data-tema="oscuro"] .aviso, html[data-tema="oscuro"] .leyenda-seg .franjas button[aria-pressed="true"] { background: #d6e6ee; color: #0c1720; border-color: #d6e6ee; }
+html[data-tema="oscuro"] .btn.sec { background: var(--blanco); color: var(--tinta); }
+html[data-tema="oscuro"] .chip[aria-pressed="true"] { color: #fff; }
+html[data-tema="oscuro"] .volver, html[data-tema="oscuro"] .etq, html[data-tema="oscuro"] .capa-sw .ic, html[data-tema="oscuro"] .tut-x, html[data-tema="oscuro"] .limpiar-busq { background: #1d3140; color: var(--tinta); }
+html[data-tema="oscuro"] .volver:hover, html[data-tema="oscuro"] .mini-btn:hover, html[data-tema="oscuro"] button.etq:hover, html[data-tema="oscuro"] .tut-x:hover, html[data-tema="oscuro"] .icono-btn:hover { background: #26394a; }
+html[data-tema="oscuro"] .tut-barra { background: #26394a; }
+html[data-tema="oscuro"] .carr-btn { background: rgba(20, 36, 48, .95); color: var(--tinta); }
+html[data-tema="oscuro"] .mini-btn, html[data-tema="oscuro"] .atajo, html[data-tema="oscuro"] .conversor, html[data-tema="oscuro"] .hora-bordo, html[data-tema="oscuro"] .conv-fila input, html[data-tema="oscuro"] .conv-fila select { border-color: #33495a; background: var(--blanco); color: var(--tinta); }
+html[data-tema="oscuro"] .etq.cat { color: #fff; }
+html[data-tema="oscuro"] .etq.aviso, html[data-tema="oscuro"] .etq.dest, html[data-tema="oscuro"] .fuente .etq.noconf, html[data-tema="oscuro"] .aviso-cierre, html[data-tema="oscuro"] .aviso-agua { background: #3a2c10; color: #f6cf86; }
+html[data-tema="oscuro"] .etq.abierto, html[data-tema="oscuro"] .estado.abierto, html[data-tema="oscuro"] .fuente .etq.conf, html[data-tema="oscuro"] .etq.acc-confirmada, html[data-tema="oscuro"] .tut-estado, html[data-tema="oscuro"] .etq.gratis { background: #143322; color: #8ee0a8; }
+html[data-tema="oscuro"] .etq.cerrado, html[data-tema="oscuro"] .estado.cerrado { background: #1d3140; color: var(--gris); }
+html[data-tema="oscuro"] .etq.acc-barreras, html[data-tema="oscuro"] .capa-sw[data-capa-fila="seg"] .ic { background: #3b1c1a; color: #ffaaa1; }
+html[data-tema="oscuro"] .porque { background: #2a2414; }
+html[data-tema="oscuro"] .aviso-seg, html[data-tema="oscuro"] .seg-aviso { background: #172b38; color: var(--tinta-2); }
+html[data-tema="oscuro"] .ayuda-vd { background: #2a2140; }
+html[data-tema="oscuro"] .chip-crucero { background: #13303b; }
+html[data-tema="oscuro"] .chip-crucero.urgente { background: #3b1c1a; }
+html[data-tema="oscuro"] .chip-crucero.urgente b { color: #ffaaa1; }
+html[data-tema="oscuro"] .etiqueta-barrio span { color: #e6eef3; text-shadow: 0 0 3px #0c1720, 0 0 3px #0c1720, 0 0 3px #0c1720; }
+html[data-tema="oscuro"] .pdi-nom { color: #e6eef3; text-shadow: 0 0 2px #0c1720, 0 0 2px #0c1720, 0 0 3px #0c1720, 0 0 4px #0c1720; }
+html[data-tema="oscuro"] .pdi-mk.sel .pdi-nom { background: #142430; color: #e6eef3; }
+html[data-tema="oscuro"] .pista-zoom, html[data-tema="oscuro"] .pista { background: rgba(20, 36, 48, .94); color: var(--tinta); }
+html[data-tema="oscuro"] .capa-sw input[role="switch"]::before { background: #e6eef3; }
+@media (prefers-color-scheme: dark) {
+  html:not([data-tema="claro"]) .barra { background: rgba(14, 26, 35, .94); }
+  html:not([data-tema="claro"]) #mapa, html:not([data-tema="claro"]) .tut-mini-mapa { background-color: #18252e; }
+  html:not([data-tema="claro"]) .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.7); }
+  html:not([data-tema="claro"]) .leaflet-control-attribution { background: rgba(14, 26, 35, .8) !important; color: #b9c8d2; }
+  html:not([data-tema="claro"]) .leaflet-control-attribution a { color: #7fd3e6; }
+  html:not([data-tema="claro"]) .leaflet-bar a { background: #142430; color: #e6eef3; border-color: #26394a; }
+  html:not([data-tema="claro"]) .leaflet-tooltip { background: #142430; color: #e6eef3; border-color: #26394a; }
+  html:not([data-tema="claro"]) .leaflet-tooltip-top::before { border-top-color: #142430; }
+  html:not([data-tema="claro"]) .btn, html:not([data-tema="claro"]) .segmentado button[aria-pressed="true"], html:not([data-tema="claro"]) .opcion[aria-pressed="true"], html:not([data-tema="claro"]) .tut-acciones .opcion.sel, html:not([data-tema="claro"]) .num-parada, html:not([data-tema="claro"]) .paso .n, html:not([data-tema="claro"]) .aviso, html:not([data-tema="claro"]) .leyenda-seg .franjas button[aria-pressed="true"] { background: #d6e6ee; color: #0c1720; border-color: #d6e6ee; }
+  html:not([data-tema="claro"]) .btn.sec { background: var(--blanco); color: var(--tinta); }
+  html:not([data-tema="claro"]) .chip[aria-pressed="true"] { color: #fff; }
+  html:not([data-tema="claro"]) .volver, html:not([data-tema="claro"]) .etq, html:not([data-tema="claro"]) .capa-sw .ic, html:not([data-tema="claro"]) .tut-x, html:not([data-tema="claro"]) .limpiar-busq { background: #1d3140; color: var(--tinta); }
+  html:not([data-tema="claro"]) .volver:hover, html:not([data-tema="claro"]) .mini-btn:hover, html:not([data-tema="claro"]) button.etq:hover, html:not([data-tema="claro"]) .tut-x:hover, html:not([data-tema="claro"]) .icono-btn:hover { background: #26394a; }
+  html:not([data-tema="claro"]) .tut-barra { background: #26394a; }
+  html:not([data-tema="claro"]) .carr-btn { background: rgba(20, 36, 48, .95); color: var(--tinta); }
+  html:not([data-tema="claro"]) .mini-btn, html:not([data-tema="claro"]) .atajo, html:not([data-tema="claro"]) .conversor, html:not([data-tema="claro"]) .hora-bordo, html:not([data-tema="claro"]) .conv-fila input, html:not([data-tema="claro"]) .conv-fila select { border-color: #33495a; background: var(--blanco); color: var(--tinta); }
+  html:not([data-tema="claro"]) .etq.cat { color: #fff; }
+  html:not([data-tema="claro"]) .etq.aviso, html:not([data-tema="claro"]) .etq.dest, html:not([data-tema="claro"]) .fuente .etq.noconf, html:not([data-tema="claro"]) .aviso-cierre, html:not([data-tema="claro"]) .aviso-agua { background: #3a2c10; color: #f6cf86; }
+  html:not([data-tema="claro"]) .etq.abierto, html:not([data-tema="claro"]) .estado.abierto, html:not([data-tema="claro"]) .fuente .etq.conf, html:not([data-tema="claro"]) .etq.acc-confirmada, html:not([data-tema="claro"]) .tut-estado, html:not([data-tema="claro"]) .etq.gratis { background: #143322; color: #8ee0a8; }
+  html:not([data-tema="claro"]) .etq.cerrado, html:not([data-tema="claro"]) .estado.cerrado { background: #1d3140; color: var(--gris); }
+  html:not([data-tema="claro"]) .etq.acc-barreras, html:not([data-tema="claro"]) .capa-sw[data-capa-fila="seg"] .ic { background: #3b1c1a; color: #ffaaa1; }
+  html:not([data-tema="claro"]) .porque { background: #2a2414; }
+  html:not([data-tema="claro"]) .aviso-seg, html:not([data-tema="claro"]) .seg-aviso { background: #172b38; color: var(--tinta-2); }
+  html:not([data-tema="claro"]) .ayuda-vd { background: #2a2140; }
+  html:not([data-tema="claro"]) .chip-crucero { background: #13303b; }
+  html:not([data-tema="claro"]) .chip-crucero.urgente { background: #3b1c1a; }
+  html:not([data-tema="claro"]) .chip-crucero.urgente b { color: #ffaaa1; }
+  html:not([data-tema="claro"]) .etiqueta-barrio span { color: #e6eef3; text-shadow: 0 0 3px #0c1720, 0 0 3px #0c1720, 0 0 3px #0c1720; }
+  html:not([data-tema="claro"]) .pdi-nom { color: #e6eef3; text-shadow: 0 0 2px #0c1720, 0 0 2px #0c1720, 0 0 3px #0c1720, 0 0 4px #0c1720; }
+  html:not([data-tema="claro"]) .pdi-mk.sel .pdi-nom { background: #142430; color: #e6eef3; }
+  html:not([data-tema="claro"]) .pista-zoom, html:not([data-tema="claro"]) .pista { background: rgba(20, 36, 48, .94); color: var(--tinta); }
+  html:not([data-tema="claro"]) .capa-sw input[role="switch"]::before { background: #e6eef3; }
+}
+
+html[data-tema="oscuro"] .btn-911, html[data-tema="oscuro"] .contador { background: #c0392b; color: #fff; }
+@media (prefers-color-scheme: dark) { html:not([data-tema="claro"]) .btn-911, html:not([data-tema="claro"]) .contador { background: #c0392b; color: #fff; } }
+
+html[data-tema="oscuro"] h3 button { color: var(--rio); }
+@media (prefers-color-scheme: dark) { html:not([data-tema="claro"]) h3 button { color: var(--rio); } }
+html[data-tema="oscuro"] .porque h4 { color: #f6cf86; }
+@media (prefers-color-scheme: dark) { html:not([data-tema="claro"]) .porque h4 { color: #f6cf86; } }
+html[data-tema="oscuro"] .fila .agua-mini.alerta { color: #f6cf86; }
+@media (prefers-color-scheme: dark) { html:not([data-tema="claro"]) .fila .agua-mini.alerta { color: #f6cf86; } }
+html[data-tema="oscuro"] .tut-zoom { background: #142430; }
+@media (prefers-color-scheme: dark) { html:not([data-tema="claro"]) .tut-zoom { background: #142430; } }

@@ -11,7 +11,7 @@ L = json.load(open(APP + "/data/lugares.json"))["lugares"]
 con_todo = next(p for p in L if p.get("foto") and p.get("contexto") and p.get("horario"))
 sin_foto = next(p for p in L if not p.get("foto") and p["cat"] == "gastronomia" and p.get("horario"))
 VISTAS = ["", "#l=" + con_todo["id"], "#l=" + sin_foto["id"], "#recorridos", "#r=ciudad_vieja", "#arma", "#mi-recorrido", "#barrios", "#b=1",
-          "#playas", "#info", "#accesibilidad", "#seguridad", "#segcomparar", "#segmetodo", "#fuentes", "#privacidad", "#creditos", "#favoritos", "#cerca", "#ahora", "#ayuda", "#lluvia", "#beneficios", "#crucero", "#moneda", "#l=osm-r7130760"]
+          "#playas", "#info", "#accesibilidad", "#seguridad", "#segcomparar", "#segmetodo", "#fuentes", "#privacidad", "#creditos", "#favoritos", "#cerca", "#ahora", "#ayuda", "#lluvia", "#beneficios", "#crucero", "#moneda", "#actividades", "#l=osm-r7130760"]
 
 JS = r"""() => {
   const out = [];
@@ -86,7 +86,7 @@ def nuevo(b, w, h, lang):
     ctx = b.new_context(viewport={"width": w, "height": h}, locale={"es": "es-UY", "en": "en-US", "pt": "pt-BR"}[lang], timezone_id="America/Montevideo",
                         has_touch=w < 900, is_mobile=w < 900)
     ctx.route("https://tile.openstreetmap.org/**", lambda r: r.fulfill(body=PNG, content_type="image/png"))
-    ctx.add_init_script("try{localStorage.setItem('dmvd:tutorial','\"visto\"');localStorage.setItem('dmvd:capas',JSON.stringify({v:1,seg:true,paradas:false,serv:{comisaria:true,hospital:true}}));localStorage.setItem('dmvd:idioma',JSON.stringify(%r))}catch(e){}" % lang)
+    ctx.add_init_script("try{localStorage.setItem('dmvd:tutorial','\"visto\"');localStorage.setItem('dmvd:capas',JSON.stringify({v:1,seg:true,paradas:false,serv:{comisaria:true,hospital:true}}));localStorage.setItem('dmvd:idioma',JSON.stringify(%r));%s}catch(e){}" % (lang, "localStorage.setItem('dmvd:tema','\"oscuro\"');" if "--oscuro" in sys.argv else ""))
     pg = ctx.new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
     return ctx, pg, errs

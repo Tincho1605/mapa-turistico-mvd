@@ -89,8 +89,18 @@ y `python3 tests/pruebas_seguridad.py https://descubri-montevideo-preview.onrend
   no pisa el archivo anterior si algo falla). Tarea `.github/workflows/datos-diarios.yml` (2 veces por día, rama `RAMA`). No se
   clasifica la aptitud de las playas: solo lo medido, con fecha, y el enlace al estado oficial de hoy. Correspondencia de nombres
   en `curado/playas_im.json`.
-- Agenda de eventos: **descartada** por ahora (no hay fuente gratis con eventos para turistas en un formato estable; la agenda
-  JSON:API de montevideo.gub.uy es institucional).
+- `#actividades` Actividades al aire libre: lee `app/data/actividades.json`, que arma el mismo script con dos partes
+  independientes: (1) actividades de las categorías Deportes, Paseos y Recreación de la agenda oficial
+  (eventos.montevideo.gub.uy, JSON:API de Drupal) que todavía no terminaron — se renuevan solas cada temporada — y (2) lugares
+  de deporte de OpenStreetMap (escalada, kayak, surf, vela, remo, buceo, skate, marinas, tiendas) por Overpass. Si una parte
+  falla se conserva la anterior. Los lugares de OSM NO entran en `lugares.json`: se muestran con una marca temporal
+  (`verPunto`). Las actividades, los lugares de deporte y las secciones de la app (`SECCIONES`) también se buscan en el buscador.
+  Negocios privados (alquiler de kayak, gimnasios de escalada) no: no hay datos abiertos y no se cargan a mano sin verificar.
+- Modo nocturno: variables de color en `app.css` bajo `html[data-tema="oscuro"]` y, si no se eligió, `prefers-color-scheme`.
+  El mapa se oscurece con un filtro sobre las teselas. La elección se guarda en `dmvd:tema`. Probar con
+  `tests/auditoria_visual.py URL --oscuro` (contraste).
+- Agenda de eventos culturales: **descartada** por ahora (no hay fuente gratis con eventos para turistas en un formato estable);
+  de la agenda oficial se usan solo las actividades al aire libre.
 - **Sorpresa para Paulita** (la novia de Tincho): `app/js/sorpresa.js`, se abre al escribir «Paulita» o «Pauli» en el
   buscador y solo entonces se descarga. El mensaje está en `MENSAJE` (firma «Martín»). No quitarla ni anunciarla.
 
