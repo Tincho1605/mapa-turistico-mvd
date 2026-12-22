@@ -71,5 +71,22 @@ ok("OpenStreetMap: clasifica, usa el centro de las áreas, saca repetidos, sin n
 ok("OpenStreetMap: solo enlaces http(s)", ro[0]["web"] == "https://muro.uy" and ro[1]["web"] is None)
 ok("OpenStreetMap: valida que haya lugares y que estén en Montevideo", falla(dd.validar_osm, []) and falla(dd.validar_osm, [dict(ro[0], lat=-30)]) and not falla(dd.validar_osm, ro))
 
+# ---------- servicios de OpenStreetMap (cajeros, cambio, alojamiento, alquiler de autos y bicis) ----------
+rs = dd.resumir_servicios([
+    {"type": "node", "id": 10, "lat": -34.906, "lon": -56.19, "tags": {"amenity": "atm", "brand": "BROU"}},
+    {"type": "node", "id": 11, "lat": -34.906, "lon": -56.19, "tags": {"amenity": "atm", "brand": "BROU"}},          # repetido
+    {"type": "node", "id": 12, "lat": -34.907, "lon": -56.20, "tags": {"amenity": "atm"}},                            # sin nombre → genérico
+    {"type": "way", "id": 13, "center": {"lat": -34.91, "lon": -56.16}, "tags": {"tourism": "hostel", "name": "Hostel X", "website": "javascript:alert(1)"}},
+    {"type": "node", "id": 14, "lat": -34.90, "lon": -56.18, "tags": {"amenity": "car_rental", "name": "Motor Oil Shop"}},  # etiqueta mal puesta
+    {"type": "node", "id": 15, "lat": -34.90, "lon": -56.18, "tags": {"amenity": "car_rental"}},                      # alquiler sin nombre → fuera
+    {"type": "node", "id": 16, "lat": -34.90, "lon": -56.17, "tags": {"amenity": "bureau_de_change", "name": "Cambio Y", "phone": "+598 2 900 0000"}},
+    {"type": "node", "id": 17, "lat": -34.90, "lon": -56.17, "tags": {"amenity": "pharmacy", "name": "Farmacia"}},   # no es servicio de esta lista
+])
+por = {x["nombre"]: x for x in rs}
+ok("servicios: clasifica, saca repetidos y etiquetas mal puestas", sorted((x["nombre"], x["sub"]) for x in rs) == [("BROU", "cajero"), ("Cajero automático", "cajero"), ("Cambio Y", "cambio"), ("Hostel X", "alojamiento")], rs)
+ok("servicios: usa el centro de las áreas y guarda el tipo de alojamiento", por["Hostel X"]["lat"] == -34.91 and por["Hostel X"]["tipo"] == "hostel")
+ok("servicios: solo enlaces http(s); teléfono válido se guarda", por["Hostel X"]["web"] is None and por["Cambio Y"]["tel"] == "+598 2 900 0000")
+ok("servicios: valida cantidad mínima y que estén en Montevideo", falla(dd.validar_servicios, rs) and falla(dd.validar_servicios, [dict(rs[0], lat=-30)] * 40) and not falla(dd.validar_servicios, [rs[0]] * 40))
+
 print(f"\nRESULTADO: {sum(RES)}/{len(RES)} pruebas OK")
 sys.exit(0 if all(RES) else 1)

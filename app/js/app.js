@@ -1006,6 +1006,7 @@ function agregarServiciosOsm(d) {
     S.lugares.push(p); S.porId.set(p.id, p);
   }
   construirIndice(); refrescarMarcadores(); pintarChips();   // pintarChips rehace el panel de capas: las capas nuevas pasan a estar disponibles
+  if (["transporte", "cerca", "lista"].includes(S.vista?.v)) render(S.vista, true);   // si la sección ya estaba abierta, que aparezcan
 }
 // En qué barrio cae un punto (los polígonos de barrios.geojson)
 function enAnillo([y, x], anillo) {

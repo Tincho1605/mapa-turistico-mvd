@@ -766,6 +766,7 @@ h3 { font-size: 15px; margin: 16px 0 8px; }
   :root { --tope: calc(env(safe-area-inset-top) + 6px); --bus-alto: 42px; --chips-alto: 36px; }
   .panel { bottom: max(6px, env(safe-area-inset-bottom)); }
   .flotantes { bottom: 16px; }
+  .leyenda-seg { max-width: calc(100vw - var(--lat) - 84px); }
   .atajo-r { width: 62px; } .atajo-r .ic { width: 40px; height: 40px; }
   .tut-caja { max-height: calc(100dvh - 12px); }
 }
@@ -908,4 +909,4 @@ html[data-tema="oscuro"] .sorpresa-caja { background: #fff7f9; }
 .menu-idioma button, .ajuste { min-height: 40px; }
 .atajo-r { font-size: 12px; }
 .panel-plegar { top: -16px; }
-.flotantes { bottom: calc(var(--panel-alto, 118px) + 26px); }
+@media (max-width: 899px) and (orientation: portrait), (max-width: 559px), (max-width: 899px) and (min-height: 601px) { .flotantes { bottom: calc(var(--panel-alto, 118px) + 26px); } }

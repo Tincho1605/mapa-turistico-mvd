@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Corre todas las pruebas: backend, utilidades, seguridad HTTP, funcionales, segunda fase, capa de seguridad, tutorial y capas, y la auditoría visual (Playwright).
+# Corre todas las pruebas: backend, utilidades, datos diarios, seguridad HTTP, funcionales, fases, capas, mapa, novedades, actividades, rediseño y la auditoría visual (Playwright).
 set -e
 cd "$(dirname "$0")/.."
 node --test backend/server.test.js
@@ -14,5 +14,6 @@ python3 tests/pruebas_tutorial_capas.py http://127.0.0.1:8790/
 python3 tests/pruebas_mapa_lugares.py http://127.0.0.1:8790/
 python3 tests/pruebas_novedades.py http://127.0.0.1:8790/
 python3 tests/pruebas_actividades.py http://127.0.0.1:8790/
+python3 tests/pruebas_rediseno.py http://127.0.0.1:8790/
 python3 tests/auditoria_visual.py http://127.0.0.1:8790/
 python3 tests/auditoria_visual.py http://127.0.0.1:8790/ --oscuro

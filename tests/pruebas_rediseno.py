@@ -1,0 +1,144 @@
+"""Pruebas del rediseño centrado en el mapa (diciembre 2026).
+
+Cubre: cuánto ocupa el mapa en pantallas chicas, vista horizontal, el aviso por zona (en lugar del mapa de calor),
+la sección Transporte, francés y chino, el modo nocturno sin colores neón y que la guía no interrumpa.
+Uso: python3 tests/pruebas_rediseno.py http://127.0.0.1:8790/
+"""
+import re, sys
+from playwright.sync_api import sync_playwright
+
+URL = sys.argv[1].rstrip("/") + "/?prueba"
+RES = []
+def ok(n, c, x=""): c = bool(c); RES.append(c); print(("OK   " if c else "FALLA") + " " + n + (" · " + str(x) if x and not c else ""))
+
+PNG = bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010806000000" "1f15c4890000000d49444154789c63f8ffff3f0005fe02fea7d6a4b30000000049454e44ae426082")
+
+def nueva(b, w=390, h=844, lang="es", geo=None, tutorial=True, tema=None, **kw):
+    op = dict(viewport={"width": w, "height": h}, locale={"es": "es-UY", "en": "en-US", "fr": "fr-FR", "zh": "zh-CN"}[lang], timezone_id="America/Montevideo",
+              has_touch=w < 900 or h < 600, is_mobile=w < 900 or h < 600, **kw)
+    if geo: op.update(geolocation={"latitude": geo[0], "longitude": geo[1]}, permissions=["geolocation"])
+    ctx = b.new_context(**op)
+    ctx.route("https://tile.openstreetmap.org/**", lambda r: r.fulfill(body=PNG, content_type="image/png"))
+    pre = ""
+    if tutorial: pre += "localStorage.setItem('dmvd:tutorial','\"visto\"');"
+    if tema: pre += "localStorage.setItem('dmvd:tema','\"%s\"');" % tema
+    if pre: ctx.add_init_script("try{" + pre + "}catch(e){}")
+    pg = ctx.new_page(); err = []
+    pg.on("pageerror", lambda e: err.append(str(e))); pg.on("console", lambda m: err.append(m.text) if m.type == "error" else None)
+    return ctx, pg, err
+
+def area_mapa(pg):
+    """Parte de la pantalla donde se ve el mapa sin nada encima (muestreo en una grilla)."""
+    return pg.evaluate("""() => { let libre = 0, n = 0;
+      for (let y = 4; y < innerHeight; y += 12) for (let x = 4; x < innerWidth; x += 12) { n++;
+        const e = document.elementFromPoint(x, y); if (e && e.closest('#mapa') && !e.closest('.leaflet-control-container, .leaflet-marker-pane')) libre++; }
+      return libre / n; }""")
+
+with sync_playwright() as p:
+    b = p.chromium.launch()
+
+    # ---------- el mapa es el protagonista ----------
+    for (w, h, minimo) in [(320, 568, .58), (360, 640, .61), (390, 844, .72), (768, 1024, .74), (1366, 768, .60)]:
+        ctx, pg, err = nueva(b, w, h); pg.goto(URL); pg.wait_for_selector(".atajos-fila"); pg.wait_for_timeout(900)
+        a = area_mapa(pg)
+        ok(f"{w}×{h}: el mapa se ve en al menos {round(minimo * 100)} % de la pantalla", a >= minimo, round(a, 2))
+        ok(f"{w}×{h}: nada se sale de la pantalla", pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight + 1"))
+        ok(f"{w}×{h}: sin errores de consola", not err, err[:2]); ctx.close()
+
+    ctx, pg, err = nueva(b, 390, 844); pg.goto(URL); pg.wait_for_selector(".atajos-fila"); pg.wait_for_timeout(600)
+    ok("arriba solo buscador (con menú adentro), categorías y capas", pg.locator(".buscador #btnMenu").is_visible() and pg.locator("#btnCapas").is_visible() and pg.locator(".barra").count() == 0)
+    ok("el panel arranca bajo (solo los accesos rápidos)", pg.locator("#panel").bounding_box()["height"] <= 130)
+    ok("al empezar no se ve nada de denuncias ni rapiñas", not re.search(r"rapiñ|denuncia", pg.locator("body").inner_text(), re.I) or not pg.locator("#leyendaSeg").is_visible())
+    ok("el mapa de denuncias arranca apagado", pg.evaluate("() => !document.querySelector('#chkSeg')?.checked"))
+    pg.locator("#btnCapas").click(); pg.wait_for_timeout(300)
+    ok("el mapa de denuncias está al final de capas, como opcional", "opcional" in pg.locator("#panelCapas").inner_text().lower())
+    pg.keyboard.press("Escape"); ctx.close()
+
+    # ---------- vista horizontal y cambio de orientación ----------
+    ctx, pg, err = nueva(b, 844, 390); pg.goto(URL); pg.wait_for_selector(".atajos-fila"); pg.wait_for_timeout(700)
+    caja = pg.locator("#panel").bounding_box()
+    ok("celular girado: panel flotante al costado (no tapa el mapa desde abajo)", caja["x"] < 20 and caja["width"] < 844 * 0.5, caja)
+    ok("celular girado: buscador y botón de ubicación visibles", pg.locator(".buscador input").is_visible() and pg.locator("#btnUbic").is_visible())
+    ok("celular girado: el mapa ocupa la mayor parte", area_mapa(pg) >= .5, round(area_mapa(pg), 2))
+    pg.set_viewport_size({"width": 390, "height": 844}); pg.wait_for_timeout(700)
+    caja = pg.locator("#panel").bounding_box()
+    ok("al volver a vertical, el panel vuelve abajo y el mapa se reacomoda", caja["y"] > 600 and abs(pg.locator("#mapa").bounding_box()["width"] - 390) < 2, caja)
+    ok("sin errores al girar", not err, err[:2]); ctx.close()
+
+    # ---------- aviso por zona (en lugar del mapa de calor) ----------
+    ctx, pg, err = nueva(b, geo=(-34.9058, -56.1913)); pg.goto(URL); pg.wait_for_selector(".atajos-fila"); pg.wait_for_timeout(500)
+    ok("no avisa nada sin que la persona active su ubicación", pg.locator("#avisoZona").is_hidden())
+    pg.locator("#btnUbic").click(); pg.wait_for_timeout(400)
+    ok("el botón de ubicación primero explica y pide permiso", pg.locator('#panelCuerpo [data-accion="ubicacion"]').is_visible())
+    pg.locator('#panelCuerpo [data-accion="ubicacion"]').click(); pg.wait_for_selector("#avisoZona:not([hidden])", timeout=8000)
+    txt = pg.locator("#avisoZona").inner_text()
+    ok("en el Centro avisa con precaución y un porcentaje", "precaución" in txt.lower() and re.search(r"\d+\s*%", txt) and "Centro" in txt, txt[:160])
+    ok("el aviso no muestra rojo ni manchas: solo el mensaje", pg.locator(".capa-calor, .seg-celda").count() == 0 or not pg.evaluate("() => document.querySelector('#chkSeg')?.checked"))
+    pg.locator('#avisoZona [data-accion="cerrarZona"]').click(); pg.wait_for_timeout(200)
+    ok("se cierra con «Entendido»", pg.locator("#avisoZona").is_hidden())
+    ctx.set_geolocation({"latitude": -34.9062, "longitude": -56.1900}); pg.wait_for_timeout(1500)
+    ok("no repite el aviso en el mismo barrio", pg.locator("#avisoZona").is_hidden())
+    ok("sin errores", not err, err[:2]); ctx.close()
+
+    ctx, pg, err = nueva(b, geo=(-34.8870, -56.0560)); pg.goto(URL); pg.wait_for_selector(".atajos-fila")
+    pg.locator("#btnUbic").click(); pg.wait_for_timeout(400); pg.locator('#panelCuerpo [data-accion="ubicacion"]').click(); pg.wait_for_timeout(2500)
+    ok("en Carrasco (por debajo del umbral) no avisa", pg.locator("#avisoZona").is_hidden())
+    ok("el cálculo da el barrio correcto", pg.evaluate("() => window.__dmvd.barrioEn([-34.8870, -56.0560])?.nombre || ''").lower().startswith("carrasco"))
+    ctx.close()
+
+    # ---------- transporte ----------
+    ctx, pg, err = nueva(b); pg.goto(URL + "#transporte"); pg.wait_for_timeout(1500)
+    c = pg.locator("#panelCuerpo")
+    ok("transporte: botón de Uber con enlace oficial", c.locator('a[href^="https://m.uber.com/ul/"]').count() >= 1)
+    ok("transporte: botón de Cabify", c.locator('a[href^="https://cabify.com/"]').count() >= 1)
+    ok("transporte: llamar a Radio Taxi 141", c.locator('a[href="tel:141"]').count() == 1)
+    ok("transporte: apps de taxi y Cómo Ir de la Intendencia", c.locator('a[href*="apps.apple.com"]').count() >= 2 and c.locator('a[href^="https://m.montevideo.gub.uy/comoir"]').count() == 1)
+    ok("transporte: lista lugares para alquilar autos y bicis", c.locator("[data-lugar]").count() >= 5)
+    ok("transporte: los enlaces externos abren aparte y sin pasar datos", all((a.get_attribute("rel") or "").find("noopener") >= 0 for a in c.locator('a[target="_blank"]').all()))
+    ok("transporte: dice de dónde salen los datos", "OpenStreetMap" in c.inner_text())
+    s = pg.evaluate("() => { const i = document.querySelector('.buscador input'); i.value = 'uber'; i.dispatchEvent(new Event('input', { bubbles: true })); return 1; }"); pg.wait_for_timeout(500)
+    ok("buscar «uber» lleva a Transporte", "Transporte" in pg.locator("#sugerencias").inner_text())
+    pg.goto(URL); pg.wait_for_selector(".atajos-fila"); pg.wait_for_timeout(400)
+    ok("acceso rápido a Transporte en el inicio", pg.locator('.atajo-r[data-ir="transporte"]').is_visible())
+    ok("sin errores", not err, err[:2]); ctx.close()
+
+    # ---------- francés y chino ----------
+    for lang, palabra in [("fr", "Chercher"), ("zh", "搜索")]:
+        ctx, pg, err = nueva(b, lang=lang); pg.goto(URL); pg.wait_for_selector(".atajos-fila"); pg.wait_for_timeout(500)
+        ok(f"{lang}: toma el idioma del navegador", pg.evaluate("() => document.documentElement.lang").startswith(lang))
+        ok(f"{lang}: el buscador está traducido", palabra in (pg.locator(".buscador input").get_attribute("placeholder") or ""), pg.locator(".buscador input").get_attribute("placeholder"))
+        pg.goto(URL + "#transporte"); pg.wait_for_timeout(800)
+        ok(f"{lang}: la sección Transporte está traducida (sin textos en español)", "Llamar" not in pg.locator("#panelCuerpo").inner_text())
+        ok(f"{lang}: sin errores", not err, err[:2]); ctx.close()
+    ctx, pg, err = nueva(b, lang="es"); ctx.add_init_script("Object.defineProperty(navigator, 'languages', { get: () => ['de-DE', 'de'] }); Object.defineProperty(navigator, 'language', { get: () => 'de-DE' });")
+    pg.goto(URL); pg.wait_for_selector(".atajos-fila")
+    ok("un idioma que no está (alemán) abre en inglés", pg.evaluate("() => document.documentElement.lang") == "en"); ctx.close()
+
+    # ---------- modo nocturno sin neón ----------
+    ctx, pg, err = nueva(b, tema="oscuro"); pg.goto(URL); pg.wait_for_selector(".atajos-fila"); pg.wait_for_timeout(500)
+    sat = pg.evaluate("""() => { const sat = (c) => { const m = c.match(/\\d+(\\.\\d+)?/g).map(Number); const [r, g, b] = m; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); return mx ? (mx - mn) / mx : 0; };
+      return Math.max(...[...document.querySelectorAll('body, .buscador input, .atajo-r .tx, .chip, #panelCuerpo')].map((e) => sat(getComputedStyle(e).color))); }""")
+    ok("nocturno: letras de color apagado (nada saturado tipo neón)", sat < .25, round(sat, 2))
+    ok("nocturno: fondo bien oscuro", pg.evaluate("() => getComputedStyle(document.body).backgroundColor") == "rgb(15, 17, 19)")
+    ctx.close()
+
+    # ---------- guía de bienvenida: no interrumpe ----------
+    ctx, pg, err = nueva(b, tutorial=False); pg.goto(URL); pg.wait_for_selector(".atajos-fila"); pg.wait_for_timeout(2500)
+    ok("guía: aparece sola si la persona no tocó nada", pg.locator(".tut-caja").is_visible())
+    ok("guía: tiene 3 pasos cortos", pg.locator(".tut-punto").count() == 3)
+    ctx.close()
+    ctx, pg, err = nueva(b, tutorial=False); pg.goto(URL); pg.wait_for_selector(".atajos-fila"); pg.locator(".buscador input").click(); pg.keyboard.type("museo"); pg.wait_for_timeout(2500)
+    ok("guía: si la persona ya empezó a usar la app, no la interrumpe", pg.locator(".tut-caja").count() == 0 or not pg.locator(".tut-caja").is_visible())
+    ctx.close()
+
+    # ---------- puntos de interés chicos ----------
+    ctx, pg, err = nueva(b); pg.goto(URL); pg.wait_for_selector(".atajos-fila"); pg.wait_for_timeout(500)
+    pg.evaluate("() => window.__dmvd.mapa.setView([-34.906, -56.199], 15, { animate: false })"); pg.wait_for_timeout(900)
+    tam = pg.evaluate("() => Math.max(...[...document.querySelectorAll('.pdi:not(.dest)')].map((e) => e.getBoundingClientRect().width))")
+    ok("los puntos del mapa son chicos (≤ 22 px) para no tapar la pantalla", 0 < tam <= 22, tam)
+    ok("los nombres aparecen recién con mucho zoom", pg.locator(".pdi-nom:visible").count() == 0)
+    ctx.close()
+    b.close()
+
+print(f"\nRESULTADO: {sum(RES)}/{len(RES)} pruebas OK")
+sys.exit(0 if all(RES) else 1)
