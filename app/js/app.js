@@ -102,8 +102,9 @@ function crearMapa() {
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, updateWhenZooming: false, keepBuffer: 1,   // menos imágenes: no baja los zooms intermedios ni tanto borde
     attribution: '© <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">OpenStreetMap</a>' }).addTo(m);
   m.attributionControl.setPosition("bottomleft");   // abajo a la izquierda: no choca con el botón de ubicación
-  S.mapa = m;
+  S.mapa = m; m.attributionControl.setPrefix('<a href="https://leafletjs.com" rel="noopener" target="_blank">Leaflet</a>');
   S.capaLug = L.layerGroup().addTo(m);
+  m.on("moveend", anotarCentro);
   m.on("moveend", mostrarLugares);           // también se dispara al terminar cada cambio de zoom
   m.on("zoomend moveend", actualizarParadas);
   m.on("click", () => cerrarMini());         // tocar el mapa vacío cierra la ficha compacta
@@ -301,21 +302,36 @@ function cerrarMini({ restaurar = true } = {}) {
   if (restaurar && S.panelAntesMini && !lateral()) panel(S.panelAntesMini);
   S.panelAntesMini = null;
 }
+// Con el panel al costado (computadora o celular girado) los controles tapan la izquierda del mapa: todo se centra en la parte libre.
+const columna = () => (lateral() ? Math.round(document.querySelector(".buscador").getBoundingClientRect().right) + 12 : 0);
+const CIUDAD = [-34.905, -56.18];
+function ir(punto, zoom, { dy = 0, animar = !reducido(), duracion } = {}) {
+  const m = S.mapa, c = m.unproject(m.project(punto, zoom).add([-columna() / 2, dy]), zoom);
+  if (animar) m.flyTo(c, zoom, duracion ? { duration: duracion } : {}); else m.setView(c, zoom, { animate: false });
+}
+// lo que la persona está mirando (centro de la parte libre), para conservarlo al girar el celular
+function anotarCentro() { const z = S.mapa.getSize(); if (S.anchoMapa === z.x) S.centroVisto = S.mapa.containerPointToLatLng([z.x / 2 + columna() / 2, z.y / 2]); }
 function enfocar(lat, lon, zoom = 16) {
   const m = S.mapa; const z = Math.max(m.getZoom(), zoom);
   // deja visible el punto por encima del panel en celulares
   const panel = !lateral() ? (parseInt(getComputedStyle(document.documentElement).getPropertyValue("--panel-alto")) || 150) : 0;
-  const pt = m.project([lat, lon], z).add([0, panel / 2]);
-  if (reducido()) m.setView(m.unproject(pt, z), z, { animate: false }); else m.flyTo(m.unproject(pt, z), z, { duration: 0.6 });
+  ir([lat, lon], z, { dy: panel / 2, duracion: 0.6 });
 }
 
 // ---------- chips de categorías ----------
+// los bordes se difuminan solo del lado donde quedan más categorías por ver
+function bordesChips() {
+  const c = $("chips"), max = c.scrollWidth - c.clientWidth;
+  c.style.setProperty("--mi", c.scrollLeft > 4 ? "26px" : "0px"); c.style.setProperty("--md", max - c.scrollLeft > 4 ? "26px" : "0px");
+}
 function pintarChips() {
   const c = $("chips"); requestAnimationFrame(() => panel(estadoPanel));
   const servOn = SERV.some((k) => S.capas.serv[k]);
   c.innerHTML = TUR.map((k) => `<button type="button" class="chip c-${k}" data-cat="${k}" aria-pressed="${S.filtros.cats.has(k)}">${icono(k)}${esc(t("catCorta." + k))}</button>`).join("") +
     `<button type="button" class="chip c-servicios" data-cat="servicios" aria-pressed="${servOn}" title="${esc(t("chipServTitulo"))}">${icono("servicios")}${esc(t("catCorta.servicios"))}</button>` +
     `<button type="button" class="chip c-acc" data-acc="1" aria-pressed="${S.filtros.acc}">${icono("silla")}${esc(t("accesibles"))}</button>`;
+  bordesChips();
+  if (!c.dataset.bordes) { c.dataset.bordes = "1"; c.addEventListener("scroll", bordesChips, { passive: true }); }
   const vis = catsVisibles();
   $("capasCats").innerHTML = TUR.map((k) => `<label class="interruptor c-${k}"><input type="checkbox" data-capa="${k}" ${vis.has(k) ? "checked" : ""}><span>${icono(k)}${esc(t("cat." + k))}</span></label>`).join("");
   $("capasServ").innerHTML = htmlCapas(true);
@@ -355,7 +371,7 @@ function aplicarCapa(clave, on, { desdeTutorial = false } = {}) {
   if (clave === "seg") return setSeg(on, { abrirVista: on && !desdeTutorial });
   if (clave === "paradas") {
     S.capas.paradas = on; guardarCapas();
-    if (on && desdeTutorial && S.mapa.getZoom() < 16) S.mapa.flyTo(CENTRO, 16, { duration: 0.6 });   // las paradas se ven de cerca
+    if (on && desdeTutorial && S.mapa.getZoom() < 16) ir(CENTRO, 16, { duracion: 0.6 });   // las paradas se ven de cerca
     actualizarParadas(); return sincronizarCapas();
   }
   S.capas.serv[clave] = on; guardarCapas(); refrescarMarcadores();
@@ -391,11 +407,8 @@ const marcarPanelAlto = (h) => document.documentElement.classList.toggle("panel-
 function panel(estado) {
   estadoPanel = estado;
   // panel oculto: queda solo una barra con «Mostrar información» y el mapa se ve entero
-  const oculto = estado === "oculto", cambia = oculto !== document.documentElement.classList.contains("panel-oculto");
-  const izq0 = S.mapa ? S.mapa.getContainer().getBoundingClientRect().left : 0;
+  const oculto = estado === "oculto";
   document.documentElement.classList.toggle("panel-oculto", oculto);
-  // en la computadora el mapa ocupa también la columna del panel; se corrige para que nada se mueva en la pantalla
-  if (cambia && S.mapa && lateral()) { const dx = S.mapa.getContainer().getBoundingClientRect().left - izq0; S.mapa.invalidateSize({ pan: false }); if (dx) S.mapa.panBy([dx, 0], { animate: false }); }
   $("panelCuerpo").hidden = oculto;
   botonPanel();
   if (lateral()) document.documentElement.style.setProperty("--panel-top", Math.ceil($("chips").getBoundingClientRect().bottom + 4) + "px");
@@ -428,7 +441,12 @@ function initArrastre() {
   asa.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); panel(estadoPanel === "max" ? "min" : estadoPanel === "min" ? "medio" : "max"); } });
   // auto-ajuste: girar el celular, cambiar el tamaño de la ventana o abrir el teclado recalcula todo
   const ajustar = debounce(() => {
-    panel(estadoPanel); S.mapa?.invalidateSize({ pan: false });
+    panel(estadoPanel); bordesChips();
+    if (S.mapa) {
+      S.mapa.invalidateSize({ pan: false });
+      const ancho = S.mapa.getSize().x;   // si cambió el ancho (se giró el celular), se sigue viendo la misma zona
+      if (ancho !== S.anchoMapa) { S.anchoMapa = ancho; if (S.centroVisto) ir(S.centroVisto, S.mapa.getZoom(), { animar: false }); }
+    }
     const b = $("buscar"); if (b) b.placeholder = t(window.innerWidth < 430 || lateral() ? "buscarCorto" : "buscar");
   }, 120);
   window.addEventListener("resize", ajustar); window.addEventListener("orientationchange", ajustar);
@@ -847,7 +865,7 @@ const VISTAS_POST = {
   lugar(v) { const p = S.porId.get(v.id); if (!p) return; cerrarMini({ restaurar: false }); resaltar(p); if (!v.sinZoom) enfocar(p.lat, p.lon, v.zoomActual ? S.mapa.getZoom() : 16); cargarParadas().then(() => pintarParadasCerca(p)); },
   recorrido(v) { const r = S.recorridos.find((x) => x.id === v.id); if (r) dibujarRuta(r.lugares.map((i) => S.porId.get(i)).filter(Boolean), r.geometria); },
   mirec() { const ls = S.miRec.ids.map((i) => S.porId.get(i)).filter(Boolean); const c = S.miRec.calc; dibujarRuta(ls, c && c.firma === firmaRec() ? c.geometria : null); },
-  barrio(v) { const b = S.datosSeg.barrios[v.cod]; if (b) S.mapa.flyTo(b.etiqueta, 15, { duration: 0.6 }); },
+  barrio(v) { const b = S.datosSeg.barrios[v.cod]; if (b) ir(b.etiqueta, 15, { duracion: 0.6 }); },
   cerca() { pintarParadasCercaVos(); },
 };
 
@@ -998,7 +1016,7 @@ function dibujarRuta(ls, geometria) {
   if (geometria) L.polyline(geometria, { color: "#0f2a3d", weight: 5, opacity: 0.85 }).addTo(S.capaRuta);
   ls.forEach((p, i) => L.marker([p.lat, p.lon], { zIndexOffset: 1000, icon: L.divIcon({ className: "", html: `<div class="num-parada">${i + 1}</div>`, iconSize: [26, 26] }) })
     .on("click", () => abrir({ v: "lugar", id: p.id })).addTo(S.capaRuta));
-  S.mapa.fitBounds(L.latLngBounds(geometria || ls.map((p) => [p.lat, p.lon])).pad(0.15), { paddingBottomRight: [0, !lateral() ? window.innerHeight * 0.45 : 0] });
+  S.mapa.fitBounds(L.latLngBounds(geometria || ls.map((p) => [p.lat, p.lon])).pad(0.15), { paddingTopLeft: [columna(), 0], paddingBottomRight: [0, !lateral() ? window.innerHeight * 0.45 : 0] });
 }
 const firmaRec = () => S.miRec.modo + ":" + S.miRec.ids.join(",") + (S.miRec.inicio ? ":" + S.miRec.inicio.join(",") : "");
 function guardarRec() { const { calc, error, ...resto } = S.miRec; almacen.guardar("mirec", resto); }
@@ -1189,7 +1207,7 @@ function verPunto(d) {
   S.marcaPunto = L.marker([d.lat, d.lon], { keyboard: false, zIndexOffset: 1500, icon: L.divIcon({ className: "", html: `<div class="punto-act">${icono("pin")}</div>`, iconSize: [34, 34], iconAnchor: [17, 34] }) })
     .bindTooltip(esc(d.nombre), { permanent: true, direction: "top", offset: [0, -34], className: "tip-act" }).addTo(S.mapa);
   if (!lateral()) panel("min");
-  S.mapa.flyTo([d.lat, d.lon], 16, { animate: !reducido() });
+  ir([d.lat, d.lon], 16);
 }
 function quitarPunto() { if (S.marcaPunto) { S.mapa.removeLayer(S.marcaPunto); S.marcaPunto = null; } }
 
@@ -1278,7 +1296,7 @@ function pedirUbicacion(alObtener, alFallar) {
   if (!("geolocation" in navigator)) { alFallar?.(); return aviso(t("ubicNoDisp")); }
   if (S.pidiendoUbic) return;
   if (S.ubicActiva && S.pos) {
-    S.mapa.flyTo(S.pos, Math.max(S.mapa.getZoom(), 15)); alObtener?.();
+    ir(S.pos, Math.max(S.mapa.getZoom(), 15)); alObtener?.();
     navigator.geolocation.getCurrentPosition(nuevaPosicion, () => {}, GPS_PRECISO); return;
   }
   S.pidiendoUbic = true;
@@ -1286,7 +1304,7 @@ function pedirUbicacion(alObtener, alFallar) {
     S.pidiendoUbic = false; S.ubicActiva = true;
     $("btnUbic").setAttribute("aria-pressed", "true");
     nuevaPosicion(pos); seguirPosicion();
-    if (LIMITES.contains(S.pos)) S.mapa.flyTo(S.pos, 15);
+    if (LIMITES.contains(S.pos)) ir(S.pos, 15);
     alObtener?.();
     if (["inicio", "cerca", "lugar", "ahora"].includes(S.vista?.v)) render(S.vista, true);
   }, () => { S.pidiendoUbic = false; S.ahora.desde = "centro"; aviso(t("ubicDenegada"), 4000); alFallar?.(); if (S.vista?.v === "ahora") render(S.vista, true); }, GPS_PRECISO);
@@ -1424,7 +1442,7 @@ function setSeg(on, { abrirVista = false } = {}) {
     if (!lateral()) panel("min");   // en el celular el panel queda bajo para ver el mapa; se desliza para ver los filtros
     // que se vea Montevideo entero en la parte del mapa que deja libre el panel
     const abajo = !lateral() ? (parseInt(getComputedStyle(document.documentElement).getPropertyValue("--panel-alto")) || 150) : 0;
-    S.mapa.fitBounds([[-34.93, -56.30], [-34.79, -56.05]], { paddingTopLeft: [10, !lateral() ? 170 : 120], paddingBottomRight: [10, abajo + 10], maxZoom: 13, animate: false });
+    S.mapa.fitBounds([[-34.93, -56.30], [-34.79, -56.05]], { paddingTopLeft: [10 + columna(), !lateral() ? 170 : 60], paddingBottomRight: [10, abajo + 10], maxZoom: 13, animate: false });
   }
   if (!on) { if (S.ocultarLugares) { S.ocultarLugares = false; refrescarMarcadores(); } if (S.vista?.v === "seguridad") render(S.vista, true); }
 }
@@ -1494,12 +1512,12 @@ function initEventos() {
       case "hablar": return S.frases && hablarEs(S.frases.FRASES[Number(ds.i)]?.[0] || "");
       case "fraseGrande": return S.frases && fraseGrande(S.frases.FRASES[Number(ds.i)]?.[0] || "");
       case "dictar": return dictar(el);
-      case "verParadas": aplicarCapa("paradas", true); if (S.mapa.getZoom() < 16) S.mapa.flyTo(S.pos || CENTRO, 16, { duration: 0.6 }); if (!lateral()) panel("min"); return;
+      case "verParadas": aplicarCapa("paradas", true); if (S.mapa.getZoom() < 16) ir(S.pos || CENTRO, 16, { duracion: 0.6 }); if (!lateral()) panel("min"); return;
       case "verPunto": { const d = S.acts?.osm?.lugares?.find((x) => x.id === ds.id); return d && verPunto(d); }
       case "tema": return aplicarTema(temaActual() === "oscuro" ? "claro" : "oscuro", true);
       case "ayudaCapa": {   // enciende la capa pedida y muestra el mapa cerca de la persona (o del centro)
         aplicarCapa(ds.capa, true); panel("min");
-        S.mapa.setView(S.pos && LIMITES.contains(S.pos) ? S.pos : CENTRO, 14, { animate: !reducido() });
+        ir(S.pos && LIMITES.contains(S.pos) ? S.pos : CENTRO, 14);
         return aviso(t(ds.capa === "hospital" ? "ayudaHospOk" : "ayudaComOk"), 4000);
       }
       case "generarCrucero": return generarCrucero();
@@ -1507,7 +1525,7 @@ function initEventos() {
       case "plegarPanel": return alternarPanel();
       case "plegarLeyenda": S.leyAbierta = !S.leyAbierta; actualizarLeyendaSeg(); return $("leyendaSeg").querySelector(".ley-plegar")?.focus();
       case "verFicha": if (!p) return; cerrarMini({ restaurar: false }); return abrir({ v: "lugar", id: p.id, zoomActual: true });
-      case "acercar": return S.mapa.setZoomAround(S.mapa.getCenter(), ZOOM.lejos + 1, { animate: !reducido() });
+      case "acercar": { const z = S.mapa.getSize(); return S.mapa.setZoomAround(L.point(z.x / 2 + columna() / 2, z.y / 2), ZOOM.lejos + 1, { animate: !reducido() }); }
       case "compartir": return p && compartir(p);
       case "copiar": try { await navigator.clipboard.writeText(ds.txt); aviso(t("copiado")); } catch { aviso(ds.txt, 5000); } return;
       case "aRec": if (p && !S.miRec.ids.includes(p.id)) { S.miRec.ids.push(p.id); guardarRec(); } return aviso(t("agregado"));
@@ -1527,7 +1545,7 @@ function initEventos() {
         S.miRec = { ids: ls.map((p) => p.id), modo: f.modo }; guardarRec(); abrir({ v: "mirec" });
         return calcularRuta();
       }
-      case "verBarrio": S.filtros.barrio = Number(ds.cod); refrescarMarcadores(); { const b = S.datosSeg.barrios[ds.cod]; S.mapa.flyTo(b.etiqueta, 15); } return abrir({ v: "lista" });
+      case "verBarrio": S.filtros.barrio = Number(ds.cod); refrescarMarcadores(); { const b = S.datosSeg.barrios[ds.cod]; ir(b.etiqueta, 15); } return abrir({ v: "lista" });
       case "segBarrio": return abrir({ v: "segzona", tipo: "barrio", cod: String(ds.cod) });   // no activa la capa: es información complementaria
       case "segEnMapa": toggleSeg(true); return;
       case "restablecerCapas": return restablecerCapas();
@@ -1547,7 +1565,7 @@ function initEventos() {
   $("btnUbic").addEventListener("click", () => { if (S.vigia == null && !S.pos) abrir({ v: "cerca" }); else pedirUbicacion(); });
   $("btnCapas").addEventListener("click", () => { const p = $("panelCapas"); p.hidden = !p.hidden; $("btnCapas").setAttribute("aria-expanded", String(!p.hidden)); });
   $("btnFavoritos").addEventListener("click", () => { cerrarMenu(); abrir({ v: "favoritos" }); if (!lateral()) panel("medio"); });
-  $("btnInicio").addEventListener("click", () => { cerrarMenu(); S.pila = []; S.filtros.barrio = null; abrir({ v: "inicio" }, { reemplazar: true }); panel("min"); S.mapa.flyTo([-34.905, -56.18], 13); });
+  $("btnInicio").addEventListener("click", () => { cerrarMenu(); S.pila = []; S.filtros.barrio = null; abrir({ v: "inicio" }, { reemplazar: true }); panel("min"); ir(CIUDAD, 13); });
   const menu = $("menu"), velo = $("velo");
   function cerrarMenu() { menu.hidden = true; velo.hidden = true; $("btnMenu").setAttribute("aria-expanded", "false"); }
   $("btnMenu").addEventListener("click", () => { menu.hidden = false; velo.hidden = false; $("btnMenu").setAttribute("aria-expanded", "true"); $("cerrarMenu").focus(); });
@@ -1593,7 +1611,7 @@ async function iniciar() {
   S.lang = idiomaInicial();
   aplicarTema(almacen.leer("tema"));
   matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => aplicarTema());
-  crearMapa(); initArrastre(); panel("min"); initEventos(); aplicarIdioma(); contadorFavs();
+  crearMapa(); initArrastre(); panel("min"); S.anchoMapa = S.mapa.getSize().x; ir(CIUDAD, 13, { animar: false }); initEventos(); aplicarIdioma(); contadorFavs();
   S.crucero = almacen.leer("crucero"); relojCrucero();
   $("panelCuerpo").innerHTML = '<p class="nota">…</p>';
   try {

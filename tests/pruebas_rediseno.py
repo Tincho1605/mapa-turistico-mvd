@@ -176,6 +176,23 @@ with sync_playwright() as p:
     pg.evaluate(tapar, False); ok("al volver, sigue solo", pg.evaluate("() => window.__gps.activos") == 1)
     ok("sin errores", not err, err[:2]); ctx.close()
 
+    # ---------- celular girado: nada tapa a nada, con el panel abierto o plegado ----------
+    CRUCES = """() => { const q = ['.buscador', '#chips', '#panel', '#pistaZoom', '#btnCapas', '#btnUbic', '.leaflet-control-attribution'].map((s) => [s, document.querySelector(s)]).filter(([, e]) => e && !e.hidden).map(([s, e]) => [s, e.getBoundingClientRect()]);
+      const o = []; for (let i = 0; i < q.length; i++) for (let j = i + 1; j < q.length; j++) { const a = q[i][1], b = q[j][1]; if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) o.push(q[i][0] + ' x ' + q[j][0]); } return o; }"""
+    for borde in (0, 47):   # 47 px: el borde de la cámara del iPhone
+        ctx, pg, err = nueva(b, 844, 280)
+        ctx.new_cdp_session(pg).send("Emulation.setSafeAreaInsetsOverride", {"insets": {"top": 0, "left": borde, "bottom": 21 if borde else 0, "right": borde}})
+        pg.goto(URL); pg.wait_for_selector(".atajos-fila"); pg.wait_for_timeout(700)
+        ok(f"girado (borde {borde}): panel abierto, el aviso de acercar se ve y nada se superpone", pg.locator("#pistaZoom").is_visible() and not pg.evaluate(CRUCES), pg.evaluate(CRUCES))
+        pg.locator("#btnPanel").click(); pg.wait_for_timeout(500)
+        ok(f"girado (borde {borde}): panel plegado, el aviso de acercar se ve y nada se superpone", pg.locator("#pistaZoom").is_visible() and not pg.evaluate(CRUCES), pg.evaluate(CRUCES))
+        ok(f"girado (borde {borde}): plegado queda solo un botón chico", pg.locator("#panel").bounding_box()["width"] <= 60)
+        ok(f"girado (borde {borde}): sin errores", not err, err[:2]); ctx.close()
+    ctx, pg, err = nueva(b, 390, 664); pg.goto(URL); pg.wait_for_selector(".atajos-fila"); pg.wait_for_timeout(700)
+    pg.set_viewport_size({"width": 844, "height": 280}); pg.wait_for_timeout(800)
+    d = pg.evaluate("() => { const c = window.__dmvd.mapa.latLngToContainerPoint([-34.905, -56.18]), l = document.querySelector('.buscador').getBoundingClientRect().right; return [c.x, l]; }")
+    ok("al girar, la ciudad queda en la parte libre del mapa y no atrás de los controles", d[1] + 100 < d[0] < 800, d); ctx.close()
+
     # ---------- puntos de interés chicos ----------
     ctx, pg, err = nueva(b); pg.goto(URL); pg.wait_for_selector(".atajos-fila"); pg.wait_for_timeout(500)
     pg.evaluate("() => window.__dmvd.mapa.setView([-34.906, -56.199], 15, { animate: false })"); pg.wait_for_timeout(900)

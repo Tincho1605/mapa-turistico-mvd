@@ -92,6 +92,7 @@ y `python3 tests/pruebas_seguridad.py https://descubri-montevideo-preview.onrend
 - Tocar un icono abre la **ficha compacta** (`abrirMini`); «Ver más» abre la ficha completa en el panel.
 - Panel: estados `oculto` / `min` / `medio` / `max` (`panel()`), arranca en `min`. `lateral()` (= `MQ_LATERAL`: ≥900 px o celular
   girado) pone el panel flotante al costado; si no, hoja desde abajo. Se reacomoda solo con resize, orientationchange y visualViewport.
+  Con el panel al costado, lo que va sobre el mapa se ubica con `--col`/`--der` (cuentan el borde de la cámara) y el mapa se centra con `ir()`, no con `flyTo` directo.
   En CSS se usa la misma consulta (y su complemento) en lugar de `max-width: 899px`.
 - Capas (`S.capas` v2, guardadas en `localStorage`): todas apagadas al entrar — comisarías, hospitales, farmacias, baños, supermercados, cajeros, cambio,
   alojamiento, alquiler de autos y bicis, estacionamientos, terminales, información turística, paradas y, al final, Mapa de denuncias (opcional).
