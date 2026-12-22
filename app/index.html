@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Descubrí Montevideo · guía independiente</title>
+<title>Faro MVD · mapa y guía de Montevideo</title>
 <meta name="description" content="Mapa turístico independiente de Montevideo: lugares, barrios, playas, recorridos y servicios útiles, con fuentes verificables.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; font-src 'self'; connect-src 'self' https://routing.openstreetmap.de; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -74,8 +74,8 @@
 <nav id="menu" class="menu" hidden aria-label="Menú">
   <div class="menu-cab">
     <button class="marca" id="btnInicio" type="button" data-t-aria="inicio">
-      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#0f2a3d"/><path d="M6 21c3-1 5-6 10-6s7 5 10 6" fill="none" stroke="#f4b942" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="10" r="3.2" fill="#f4b942"/></svg>
-      <span class="marca-txt"><b data-t="marca">Descubrí Montevideo</b><small data-t="noOficial">Guía independiente · no oficial</small></span>
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15.5" fill="#0f2a3d"/><path d="M13.6 10.2L3.6 6.4v7.6zM18.4 10.2l10-3.8v7.6z" fill="#f4b942" opacity=".9"/><path d="M13.2 13h5.6l1.7 12h-9z" fill="#fff"/><path d="M12.7 16.8h6.6l.4 2.9h-7.4z" fill="#d9573f"/><path d="M13.4 8.6h5.2V13h-5.2z" fill="#f4b942"/><path d="M12.6 8.6L16 5.4l3.4 3.2zM12.4 12.4h7.2v1.3h-7.2z" fill="#fff"/><path d="M9.4 25h13.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span class="marca-txt"><b data-t="marca">Faro MVD</b><small data-t="noOficial">Guía independiente · no oficial</small></span>
     </button>
     <button class="icono-btn" id="cerrarMenu" type="button" data-t-aria="cerrar">×</button>
   </div>
@@ -97,13 +97,16 @@
     <li><button type="button" class="menu-item" id="btnFavoritos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span data-t="favoritos">Favoritos</span></button></li>
     <li><a href="#ayuda" class="menu-ayuda" data-t="m.ayuda">¿Te pasó algo?</a></li>
     <li><a href="#transporte" data-t="m.transporte">Transporte</a></li>
-    <li><a href="#traductor" data-t="m.traductor">Traductor y frases</a></li>
-    <li><a href="#recorridos" data-t="m.recorridos">Recorridos</a></li>
     <li><a href="#crucero" data-t="m.crucero">Modo crucero</a></li>
+    <li class="menu-tit" data-t="menuHacer">Qué hacer</li>
+    <li><a href="#ahora" data-t="atajo.ahora">¿Qué hago ahora?</a></li>
+    <li><a href="#recorridos" data-t="m.recorridos">Recorridos</a></li>
     <li><a href="#barrios" data-t="m.barrios">Barrios</a></li>
     <li><a href="#playas" data-t="m.playas">Playas</a></li>
     <li><a href="#actividades" data-t="m.actividades">Actividades al aire libre</a></li>
     <li><a href="#lluvia" data-t="m.lluvia">Planes bajo techo</a></li>
+    <li class="menu-tit" data-t="menuUtil">Para tu visita</li>
+    <li><a href="#traductor" data-t="m.traductor">Traductor y frases</a></li>
     <li><a href="#moneda" data-t="m.moneda">Conversor de moneda</a></li>
     <li><a href="#info" data-t="m.info">Información turística</a></li>
     <li><a href="#beneficios" data-t="m.beneficios">Beneficios para extranjeros</a></li>

@@ -1,4 +1,7 @@
-# Descubrí Montevideo — guía para Claude Code
+# Faro MVD (antes «Descubrí Montevideo») — guía para Claude Code
+
+Nombre: «Faro MVD» es la propuesta del 22/12/2026, puesta en la vista previa; falta que Tincho la confirme. Está en `marca` (`i18n.js`),
+`index.html`, `manifest.webmanifest` y el logo (faro) en `img/icono-*.png`. «Descubrí Montevideo» es la marca de turismo de la Intendencia: no usarla.
 
 Guía turística independiente (no oficial) de Montevideo: mapa con ~1.900 lugares, fichas, recorridos, «cerca de vos»,
 capas de servicios, transporte, aviso de precaución por zona y un mapa de denuncias opcional (apagado al entrar). Sitio estático
@@ -13,6 +16,8 @@ capas de servicios, transporte, aviso de precaución por zona y un mapa de denun
   separado y marcado como tal.
 - No eliminar funciones existentes ni reconstruir la app desde cero. Diseño: minimalista, el mapa es el protagonista (estilo
   Google Maps / Apple Maps). Pocos botones a la vista; el resto, en el menú ☰ que está dentro del buscador.
+- Foco (22/12/2026): «movete tranquilo por Montevideo». En el inicio van solo 4 accesos (`ATAJOS`: cerca, transporte, crucero, ayuda); toda función
+  extra va en el menú ☰, en su grupo. No sumar funciones nuevas al inicio.
 - No agregar botones decorativos que no hagan nada.
 - No exponer credenciales: nada de claves en el frontend, nunca subir `.env`, no tokens en JS público.
 - No cambiar credenciales, servicios ni configuraciones productivas sin su autorización.
@@ -69,6 +74,14 @@ y `python3 tests/pruebas_seguridad.py https://descubri-montevideo-preview.onrend
 - Accesibilidad: botones ≥40 px, letra ≥12 px, contraste ≥4,5, estados anunciados (`aria-expanded`, `aria-pressed`), teclado
   (Enter/Esc), y respetar `prefers-reduced-motion` (sin animaciones si el dispositivo lo pide).
 - Sin animaciones continuas (batería). Efectos cortos y discretos.
+
+## Consumo (batería y datos)
+
+- GPS: preciso solo en la primera lectura y al tocar el botón; después `GPS_ECONOMICO`, y se detiene con `visibilitychange`.
+- Fotos con `data-src` (`diferirFotos`): se bajan al verse. `barrios.json` = copia de `barrios.geojson` (Render no comprime `.geojson`); la app lee el
+  `.json` y el `.geojson` queda para versiones viejas instaladas. Tienen que ser iguales (lo controla `pruebas_util.mjs`).
+- `sw.js`: datos estables = caché al instante y renovación por detrás; datos diarios = red primero.
+- La fila de categorías (`.chips`) no puede tener contenido más alto que la fila: si no, se arrastra en vertical.
 
 ## Cómo funciona el mapa (no volver a las agrupaciones con números)
 

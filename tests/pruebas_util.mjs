@@ -33,3 +33,8 @@ const faltan = [];
 for (const l of ["es", "en", "pt"]) for (const k of new Set(claves.concat(["buscarCorto", "metros"]))) if (typeof get(TXT[l], k) !== "string") faltan.push(l + ":" + k);
 console.log(`textos del HTML en es/en/pt: ${faltan.length ? "FALTAN " + faltan.join(", ") : "todos presentes"}`);
 if (faltan.length) process.exit(1);
+
+// barrios.json (lo que lee la app) y barrios.geojson (versiones viejas instaladas) tienen que ser iguales
+{ const { readFileSync } = await import("node:fs"); const d = new URL("../app/data/", import.meta.url);
+  if (readFileSync(new URL("barrios.json", d), "utf8") !== readFileSync(new URL("barrios.geojson", d), "utf8")) { console.error("FALLA barrios.json y barrios.geojson son distintos"); process.exit(1); }
+  console.log("barrios.json y barrios.geojson: iguales"); }

@@ -140,6 +140,42 @@ with sync_playwright() as p:
     ok("guía: si la persona ya empezó a usar la app, no la interrumpe", pg.locator(".tut-caja").count() == 0 or not pg.locator(".tut-caja").is_visible())
     ctx.close()
 
+    # ---------- fila de categorías fija y accesos del inicio ----------
+    for (w, h) in [(320, 568), (390, 844), (768, 1024), (844, 390), (1280, 800)]:
+        ctx, pg, err = nueva(b, w, h); pg.goto(URL); pg.wait_for_selector(".atajos-fila"); pg.wait_for_timeout(600)
+        v = pg.evaluate("() => { const e = document.querySelector('#chips'); e.scrollTop = 60; const s = getComputedStyle(e); return [e.scrollTop, s.overflowY, s.touchAction, e.scrollHeight - e.clientHeight]; }")
+        ok(f"{w}×{h}: las categorías no se mueven hacia arriba ni abajo, solo de costado", v == [0, "hidden", "pan-x", 0], v)
+        cajas = [c.bounding_box() for c in pg.locator(".atajo-r").all()]
+        ok(f"{w}×{h}: el inicio tiene 4 accesos, todos a la vista sin deslizar", len(cajas) == 4 and all(c["x"] >= 0 and c["x"] + c["width"] <= w + 1 for c in cajas) and pg.evaluate("() => { const e = document.querySelector('.atajos-fila'); return e.scrollWidth <= e.clientWidth + 1; }"), cajas)
+        if w < 700:
+            ok(f"{w}×{h}: se deslizan de izquierda a derecha", pg.evaluate("() => { const e = document.querySelector('#chips'); e.scrollLeft = 120; return e.scrollLeft; }") == 120)
+            y0 = pg.locator("#chips .chip").nth(3).bounding_box(); pg.locator("#chips .chip").nth(3).click(); pg.wait_for_timeout(300); y1 = pg.locator("#chips .chip").nth(3).bounding_box()
+            ok(f"{w}×{h}: al tocar una categoría la fila no salta", abs(y0["x"] - y1["x"]) < 1 and abs(y0["y"] - y1["y"]) < 1, (y0, y1))
+        ctx.close()
+    ctx, pg, err = nueva(b); pg.goto(URL); pg.wait_for_selector(".atajos-fila"); pg.wait_for_timeout(500)
+    pg.locator("#btnMenu").click(); pg.wait_for_timeout(400)
+    ok("el resto de las funciones está en el menú, en dos grupos", pg.locator("#menu .menu-tit").count() == 2 and all(pg.locator(f'#menu a[href="#{x}"]').count() == 1 for x in
+       ["ahora", "recorridos", "barrios", "playas", "actividades", "lluvia", "traductor", "moneda", "info", "beneficios", "accesibilidad", "seguridad", "transporte", "crucero", "ayuda"]))
+    pg.locator('#menu a[href="#ahora"]').click(); pg.wait_for_timeout(700)
+    ok("«¿Qué hago ahora?» se abre desde el menú", pg.evaluate("() => window.__dmvd.S.vista.v") == "ahora"); ctx.close()
+
+    # ---------- consumo: GPS que se apaga solo, fotos diferidas y datos comprimibles ----------
+    ctx, pg, err = nueva(b, geo=(-34.9058, -56.1913))
+    ctx.add_init_script("""(() => { const g = Geolocation.prototype, w = g.watchPosition, c = g.clearWatch; window.__gps = { activos: 0, preciso: null };
+      g.watchPosition = function (a, b, o) { window.__gps.activos++; window.__gps.preciso = !!(o && o.enableHighAccuracy); return w.call(this, a, b, o); };
+      g.clearWatch = function (i) { window.__gps.activos--; return c.call(this, i); }; })()""")
+    fotos = []; pedidos = []; pg.on("request", lambda r: (fotos if "/img/l/" in r.url else pedidos).append(r.url))
+    pg.goto(URL); pg.wait_for_selector(".atajos-fila"); pg.wait_for_timeout(1500)
+    ok("al abrir no se baja ninguna foto (el panel está abajo)", not fotos, fotos[:3])
+    ok("los límites de barrios se piden en .json (se comprime)", any(u.endswith("/data/barrios.json") for u in pedidos) and not any("barrios.geojson" in u for u in pedidos))
+    ok("sin ubicación activada el GPS no se usa", pg.evaluate("() => window.__gps.activos") == 0)
+    pg.locator("#btnUbic").click(); pg.wait_for_timeout(400); pg.locator('#panelCuerpo [data-accion="ubicacion"]').click(); pg.wait_for_timeout(1500)
+    ok("con ubicación activada, el seguimiento es en modo económico", pg.evaluate("() => [window.__gps.activos, window.__gps.preciso]") == [1, False])
+    tapar = "(v) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => v }); document.dispatchEvent(new Event('visibilitychange')); }"
+    pg.evaluate(tapar, True); ok("con la pantalla apagada o en otra app el GPS se detiene", pg.evaluate("() => window.__gps.activos") == 0)
+    pg.evaluate(tapar, False); ok("al volver, sigue solo", pg.evaluate("() => window.__gps.activos") == 1)
+    ok("sin errores", not err, err[:2]); ctx.close()
+
     # ---------- puntos de interés chicos ----------
     ctx, pg, err = nueva(b); pg.goto(URL); pg.wait_for_selector(".atajos-fila"); pg.wait_for_timeout(500)
     pg.evaluate("() => window.__dmvd.mapa.setView([-34.906, -56.199], 15, { animate: false })"); pg.wait_for_timeout(900)

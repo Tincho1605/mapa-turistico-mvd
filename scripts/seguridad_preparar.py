@@ -25,6 +25,7 @@ Qué hace:
   6. Verifica que las tablas sumen exactamente lo mismo que los archivos y escribe app/data/seguridad/*.json
      y app/data/barrios.geojson + app/data/datos.json (nombres y etiquetas de barrios).
 """
+import shutil
 import argparse, json, re, sys, unicodedata
 from pathlib import Path
 import numpy as np, pandas as pd, geopandas as gpd
@@ -214,6 +215,8 @@ def main():
         et = gpd.GeoSeries(list(etiquetas.values()), crs=CRS).to_crs(4326)
         geo = geo.to_crs(4326).rename(columns={"NROBARRIO": "codigo", "NOMBBARR": "nombre"})
         geo.to_file(RAIZ / "app" / "data" / "barrios.geojson", driver="GeoJSON", COORDINATE_PRECISION=5)
+        # la app lee barrios.json (mismo contenido): el servidor comprime .json y no .geojson. El .geojson queda para versiones viejas ya instaladas.
+        shutil.copy(RAIZ / "app" / "data" / "barrios.geojson", RAIZ / "app" / "data" / "barrios.json")
         lista = {cod: {"nombre": info_barrios[cod]["nombre"], "etiqueta": [round(p.y, 5), round(p.x, 5)]} for cod, p in zip(etiquetas, et)}
         json.dump({"meta": {"fuente": meta["barrios"], "generado": hoy}, "barrios": lista},
                   open(RAIZ / "app" / "data" / "datos.json", "w"), ensure_ascii=False, separators=(",", ":"))

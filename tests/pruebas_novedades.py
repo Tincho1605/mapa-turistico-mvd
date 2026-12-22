@@ -70,7 +70,7 @@ with sync_playwright() as p:
 
         # ---------- inicio: accesos ----------
         pg.goto(URL); pg.wait_for_selector(".tarjeta"); pg.wait_for_timeout(600)
-        ok(f"[{disp}] inicio: accesos a Modo crucero y ¿Llueve?", pg.locator('.atajo-r[data-ir="crucero"]').is_visible() and pg.locator('.atajo-r[data-ir="lluvia"]').is_visible())
+        ok(f"[{disp}] inicio: acceso a Modo crucero; Planes bajo techo está solo en el menú", pg.locator('.atajo-r[data-ir="crucero"]').is_visible() and pg.locator('.atajo-r[data-ir="lluvia"]').count() == 0)
         ok(f"[{disp}] inicio: los accesos se tocan bien (40 px o más)", min(pg.locator(".atajo-r").evaluate_all("(es) => es.map((e) => e.getBoundingClientRect().height)")) >= 40)
 
         # ---------- modo crucero ----------
@@ -142,7 +142,7 @@ with sync_playwright() as p:
     for disp in DISP:
         ctx, pg, err = nueva(b, disp)
         pg.goto(URL); pg.wait_for_selector(".tarjeta"); pg.wait_for_timeout(600)
-        ok(f"[{disp}] inicio: acceso al conversor de moneda", pg.locator('.atajo-r[data-ir="moneda"]').is_visible())
+        ok(f"[{disp}] inicio: el conversor está solo en el menú", pg.locator('.atajo-r[data-ir="moneda"]').count() == 0)
         pg.locator("#btnMenu").click(); pg.wait_for_timeout(300)
         ok(f"[{disp}] menú: Conversor de moneda", pg.locator('#menu a[href="#moneda"]').is_visible())
         pg.locator('#menu a[href="#moneda"]').click(); pg.wait_for_timeout(1000)

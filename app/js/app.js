@@ -1,4 +1,4 @@
-// Descubrí Montevideo (guía independiente) — aplicación principal.
+// Faro MVD (guía independiente de Montevideo) — aplicación principal.
 // Sin cuentas ni rastreo. La ubicación se usa solo en el dispositivo.
 import { TXT, PAGINAS } from "./i18n.js";
 import { $, esc, fmt, urlSegura, telSeguro, distancia, normalizar, almacen, debounce, gmapsLugar, gmapsNavegar, wazeNavegar, gmapsRuta, COMO_IR, PLAYAS_OFICIAL, icono, iconoLugar, CATS, abiertoAhora } from "./util.js";
@@ -52,7 +52,7 @@ function aplicarIdioma() {
   document.querySelectorAll("[data-t-placeholder]").forEach((el) => { el.placeholder = t(el.dataset.tPlaceholder === "buscar" && (window.innerWidth < 430 || lateral()) ? "buscarCorto" : el.dataset.tPlaceholder); });   // en pantallas angostas, el texto corto (no se corta)
   document.querySelectorAll("[data-t-aria]").forEach((el) => el.setAttribute("aria-label", t(el.dataset.tAria)));
   document.querySelectorAll("#menuIdioma [data-lang]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.lang === S.lang)));
-  document.title = t("marca") + " · " + t("noOficial");
+  document.title = t("marca") + " · Montevideo · " + t("noOficial");
   if (S.seg) S.seg.setLang(S.lang);
   pintarChips();
   botonPanel(); aplicarTema();
@@ -99,7 +99,7 @@ const lateral = () => MQ_LATERAL.matches;
 function crearMapa() {
   const m = L.map("mapa", { zoomControl: false, maxBounds: LIMITES, minZoom: 11, maxZoom: 19, tap: true }).setView([-34.905, -56.18], 13);
   if (matchMedia("(hover: hover) and (pointer: fine)").matches) L.control.zoom({ position: "bottomright" }).addTo(m);   // en pantallas táctiles se acerca con dos dedos
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19,
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, updateWhenZooming: false, keepBuffer: 1,   // menos imágenes: no baja los zooms intermedios ni tanto borde
     attribution: '© <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">OpenStreetMap</a>' }).addTo(m);
   m.attributionControl.setPosition("bottomleft");   // abajo a la izquierda: no choca con el botón de ubicación
   S.mapa = m;
@@ -384,7 +384,7 @@ function cambioFiltros() {
 
 // ---------- panel (bottom sheet) ----------
 const altoVentana = () => Math.round(window.visualViewport?.height || window.innerHeight);
-const ALTOS = { oculto: () => 30, min: () => (altoVentana() < 600 ? 104 : 118), medio: () => Math.round(altoVentana() * 0.48), max: () => altoVentana() - Math.ceil($("chips").getBoundingClientRect().bottom + 6) };
+const ALTOS = { oculto: () => 30, min: () => (altoVentana() < 600 ? 100 : 108), medio: () => Math.round(altoVentana() * 0.48), max: () => altoVentana() - Math.ceil($("chips").getBoundingClientRect().bottom + 6) };
 let estadoPanel = "min";
 // con el panel muy alto (celular), los botones flotantes del mapa se esconden para no quedar debajo del buscador
 const marcarPanelAlto = (h) => document.documentElement.classList.toggle("panel-alto", !lateral() && h > altoVentana() * 0.62);
@@ -472,7 +472,7 @@ function diferirFotos(raiz) {
   obsFotos ||= new IntersectionObserver((es) => es.forEach((e) => {
     if (!e.isIntersecting) return;
     const i = e.target; i.src = i.dataset.src; i.removeAttribute("data-src"); obsFotos.unobserve(i);
-  }), { root: $("panelCuerpo"), rootMargin: "0px 300px 160px 300px" });
+  }), { root: $("panelCuerpo"), rootMargin: "0px 200px 0px 200px" });
   fotos.forEach((i) => obsFotos.observe(i));
 }
 // Carruseles: sin barra de desplazamiento visible; con mouse aparecen flechas, en pantallas táctiles se desliza.
@@ -518,8 +518,8 @@ const AHORA = {
 const vacio = (msg, ic = "pin") => `<div class="estado-vacio">${icono(ic)}<p>${esc(msg)}</p></div>`;
 
 // ---------- vistas ----------
-// Accesos del inicio (en el panel cerrado se ve solo esta fila)
-const ATAJOS = [["cerca", "pin"], ["ahora", "reloj"], ["transporte", "auto"], ["crucero", "barco"], ["actividades", "ola"], ["lluvia", "paraguas"], ["moneda", "cambio"], ["traductor", "traducir"], ["ayuda", "alerta"]];
+// Accesos del inicio: solo la idea principal («movete tranquilo»). El resto de las funciones está en el menú ☰ (pedido de Tincho, 22/12/2026).
+const ATAJOS = [["cerca", "pin"], ["transporte", "auto"], ["crucero", "barco"], ["ayuda", "alerta"]];
 const UBER = "https://m.uber.com/ul/?action=setPickup&pickup=my_location";
 const uberHasta = (p) => UBER + `&dropoff[latitude]=${p.lat}&dropoff[longitude]=${p.lon}&dropoff[nickname]=${encodeURIComponent(nombreDe(p).slice(0, 60))}`;
 // Google Traductor con el texto ya escrito (se abre aparte; esta guía no manda nada a ningún servidor)
@@ -556,17 +556,10 @@ const TRANSPORTE = { cabify: "https://cabify.com/uy", taxi141app: "https://apps.
 const VISTAS = {
   inicio() {
     const dest = S.lugares.filter((p) => p.destacado && p.foto);
-    const playas = S.lugares.filter((p) => p.sub === "playa" && p.foto);
-    const prior = Object.keys(S.barriosInfo);
     return `<div class="atajos-fila">${ATAJOS.map(([v, ic]) => `<button type="button" class="atajo-r${v === "ayuda" ? " urgente" : ""}" data-ir="${v}"><span class="ic">${icono(ic)}</span><span class="tx">${esc(t("atajo." + v))}</span></button>`).join("")}</div>
       ${chipCrucero()}
       ${S.pos ? `<h3>${esc(t("cerca"))}<button type="button" data-ir="cerca">${esc(t("verTodos"))}</button></h3><div class="carrusel">${filtrados({ radio: 1500 }).sort((a, b) => distA(a) - distA(b)).slice(0, 10).map(tarjeta).join("") || `<p class="nota">${esc(t("sinResultados"))}</p>`}</div>` : ""}
       <h3>${esc(t("destacados"))}<button type="button" data-ir="lista">${esc(t("verTodos"))}</button></h3><div class="carrusel">${dest.slice(0, 14).map(tarjeta).join("")}</div>
-      <h3>${esc(t("recorridos"))}<button type="button" data-ir="recorridos">${esc(t("verTodos"))}</button></h3>
-      <div class="carrusel"><button type="button" class="tarjeta rec armar c-tinta" data-ir="arma"><div class="img">${icono("ruta")}</div><div class="txt"><b>${esc(t("armaTu"))}</b><small>${esc(t("tiempo"))} · ${esc(t("intereses"))}</small></div></button>${S.recorridos.map(tarjetaRec).join("")}</div>
-      <h3>${esc(t("barrios"))}<button type="button" data-ir="barrios">${esc(t("verTodos"))}</button></h3>
-      <div class="segmentado">${prior.slice(0, 8).map((n) => `<button type="button" data-barrio="${codBarrio(n)}">${esc(n)}</button>`).join("")}</div>
-      <h3>${esc(t("playas"))}<button type="button" data-ir="playas">${esc(t("verTodos"))}</button></h3><div class="carrusel">${playas.slice(0, 10).map(tarjeta).join("")}</div>
       ${pie()}`;
   },
   lista(v) {
@@ -1086,7 +1079,7 @@ function agregarServiciosOsm(d) {
   construirIndice(); refrescarMarcadores(); pintarChips();   // pintarChips rehace el panel de capas: las capas nuevas pasan a estar disponibles
   if (["transporte", "cerca", "lista"].includes(S.vista?.v)) render(S.vista, true);   // si la sección ya estaba abierta, que aparezcan
 }
-// En qué barrio cae un punto (los polígonos de barrios.geojson)
+// En qué barrio cae un punto (los polígonos de barrios.json)
 function enAnillo([y, x], anillo) {
   let dentro = false;
   for (let i = 0, j = anillo.length - 1; i < anillo.length; j = i++) {
@@ -1263,18 +1256,40 @@ function generarCrucero() {
 }
 
 // ---------- ubicación (opcional, solo en el dispositivo) ----------
+// Para gastar poca batería: el GPS preciso se usa solo para la primera lectura (y al volver a tocar el botón); después se sigue
+// la posición en modo económico (wifi y antenas), y con la pantalla apagada o en otra app se deja de seguir.
+const GPS_PRECISO = { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 };
+const GPS_ECONOMICO = { enableHighAccuracy: false, maximumAge: 30000, timeout: 60000 };
+function nuevaPosicion(pos) {
+  if (S.pos && pos.coords.accuracy > 150) return false;   // lectura muy gruesa: se conserva la anterior (evita avisos de zona equivocados)
+  S.pos = [pos.coords.latitude, pos.coords.longitude];
+  if (!S.marcaYo) S.marcaYo = L.marker(S.pos, { interactive: false, keyboard: false, zIndexOffset: 2000, icon: L.divIcon({ className: "", html: '<div class="punto-yo"></div>', iconSize: [18, 18] }) }).addTo(S.mapa);
+  else S.marcaYo.setLatLng(S.pos);
+  vigilarZona(S.pos);
+  return true;
+}
+function seguirPosicion() {
+  if (!S.ubicActiva || S.vigia != null || document.hidden) return;
+  S.vigia = navigator.geolocation.watchPosition(nuevaPosicion, () => {}, GPS_ECONOMICO);
+}
+function pausarPosicion() { if (S.vigia != null) { navigator.geolocation.clearWatch(S.vigia); S.vigia = null; } }
+document.addEventListener("visibilitychange", () => (document.hidden ? pausarPosicion() : seguirPosicion()));
 function pedirUbicacion(alObtener, alFallar) {
   if (!("geolocation" in navigator)) { alFallar?.(); return aviso(t("ubicNoDisp")); }
-  if (S.vigia != null) { if (S.pos) { S.mapa.flyTo(S.pos, Math.max(S.mapa.getZoom(), 15)); alObtener?.(); } return; }
-  let primera = true;
-  S.vigia = navigator.geolocation.watchPosition((pos) => {
-    S.pos = [pos.coords.latitude, pos.coords.longitude];
-    if (!S.marcaYo) S.marcaYo = L.marker(S.pos, { interactive: false, keyboard: false, zIndexOffset: 2000, icon: L.divIcon({ className: "", html: '<div class="punto-yo"></div>', iconSize: [18, 18] }) }).addTo(S.mapa);
-    else S.marcaYo.setLatLng(S.pos);
+  if (S.pidiendoUbic) return;
+  if (S.ubicActiva && S.pos) {
+    S.mapa.flyTo(S.pos, Math.max(S.mapa.getZoom(), 15)); alObtener?.();
+    navigator.geolocation.getCurrentPosition(nuevaPosicion, () => {}, GPS_PRECISO); return;
+  }
+  S.pidiendoUbic = true;
+  navigator.geolocation.getCurrentPosition((pos) => {
+    S.pidiendoUbic = false; S.ubicActiva = true;
     $("btnUbic").setAttribute("aria-pressed", "true");
-    vigilarZona(S.pos);
-    if (primera) { primera = false; if (LIMITES.contains(S.pos)) S.mapa.flyTo(S.pos, 15); alObtener?.(); if (["inicio", "cerca", "lugar", "ahora"].includes(S.vista?.v)) render(S.vista, true); }
-  }, () => { S.vigia = null; S.ahora.desde = "centro"; aviso(t("ubicDenegada"), 4000); alFallar?.(); if (S.vista?.v === "ahora") render(S.vista, true); }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 });
+    nuevaPosicion(pos); seguirPosicion();
+    if (LIMITES.contains(S.pos)) S.mapa.flyTo(S.pos, 15);
+    alObtener?.();
+    if (["inicio", "cerca", "lugar", "ahora"].includes(S.vista?.v)) render(S.vista, true);
+  }, () => { S.pidiendoUbic = false; S.ahora.desde = "centro"; aviso(t("ubicDenegada"), 4000); alFallar?.(); if (S.vista?.v === "ahora") render(S.vista, true); }, GPS_PRECISO);
 }
 
 // ---------- búsqueda ----------
@@ -1582,7 +1597,7 @@ async function iniciar() {
   S.crucero = almacen.leer("crucero"); relojCrucero();
   $("panelCuerpo").innerHTML = '<p class="nota">…</p>';
   try {
-    const [lug, geo, seg, bi, rec] = await Promise.all(["data/lugares.json", "data/barrios.geojson", "data/datos.json", "data/barrios_info.json", "data/recorridos.json"].map(cargar));
+    const [lug, geo, seg, bi, rec] = await Promise.all(["data/lugares.json", "data/barrios.json", "data/datos.json", "data/barrios_info.json", "data/recorridos.json"].map(cargar));
     S.lugares = lug.lugares.filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon) && LIMITES.contains([p.lat, p.lon]));
     S.metaLugares = lug.meta; S.lugares.forEach((p) => S.porId.set(p.id, p));
     S.geo = geo; S.datosSeg = seg; S.barriosInfo = bi; S.recorridos = rec.recorridos;

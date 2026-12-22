@@ -43,7 +43,8 @@ with sync_playwright() as p:
     for disp in DISP:
         ctx, pg, err = nueva(b, disp)
         pg.goto(URL); pg.wait_for_selector(".tarjeta"); pg.wait_for_timeout(900)
-        ok(f"[{disp}] inicio: atajo «Actividades al aire libre»", pg.locator('.atajo-r[data-ir="actividades"]').is_visible())
+        # 22/12/2026: Tincho pidió dejar en el inicio solo la idea principal; Actividades quedó en el menú
+        ok(f"[{disp}] inicio: Actividades ya no ocupa lugar en el inicio (está en el menú)", pg.locator('.atajo-r[data-ir="actividades"]').count() == 0)
         pg.locator("#btnMenu").click(); pg.wait_for_timeout(300)
         ok(f"[{disp}] menú: «Actividades al aire libre»", pg.locator('#menu a[href="#actividades"]').is_visible())
         pg.locator('#menu a[href="#actividades"]').click(); pg.wait_for_timeout(900)

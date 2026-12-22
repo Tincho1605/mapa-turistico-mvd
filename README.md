@@ -1,4 +1,4 @@
-# Descubrí Montevideo · guía turística independiente
+# Faro MVD · guía turística independiente de Montevideo
 
 Plataforma web para descubrir Montevideo: mapa de lugares turísticos, cultura, gastronomía, naturaleza, compras, experiencias y servicios útiles. Incluye fichas con fuentes verificables, recorridos (predefinidos y armados a medida), barrios, playas, transporte, accesibilidad, favoritos y cinco idiomas (ES/EN/PT/FR/中文). Diseño minimalista centrado en el mapa, al estilo de las apps de mapas: buscador flotante con el menú adentro, categorías chicas, botón de capas y un panel que arranca bajo. Se adapta solo a celular, tablet y computadora, también con el celular girado.
 Se usa desde el navegador del celular, sin instalar nada ni registrarse, y se puede instalar como app (PWA).

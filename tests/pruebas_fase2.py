@@ -151,7 +151,7 @@ with sync_playwright() as pw:
     ok("360 px: sin desborde horizontal en Cerca de vos", pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth"))
 
     # ---------- ¿qué puedo hacer cerca de mí ahora? ----------
-    pg.goto(URL); pg.wait_for_selector('.atajo-r[data-ir="ahora"]'); pg.locator('.atajo-r[data-ir="ahora"]').click(); pg.wait_for_timeout(1200)   # ahora es un acceso redondo del inicio
+    pg.goto(URL); pg.wait_for_selector(".atajos-fila"); pg.locator("#btnMenu").click(); pg.locator('#menu a[href="#ahora"]').click(); pg.wait_for_timeout(1200)   # 22/12/2026: está en el menú
     t = pg.locator("#panelCuerpo").inner_text()
     ok("acceso rápido «¿Qué puedo hacer cerca de mí ahora?» desde el inicio", "¿Qué puedo hacer cerca de mí ahora?" in t and "Hora de tu dispositivo" in t)
     n_comer = pg.locator("#panelCuerpo .lista .fila").count()
