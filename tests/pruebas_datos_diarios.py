@@ -80,10 +80,12 @@ rs = dd.resumir_servicios([
     {"type": "node", "id": 14, "lat": -34.90, "lon": -56.18, "tags": {"amenity": "car_rental", "name": "Motor Oil Shop"}},  # etiqueta mal puesta
     {"type": "node", "id": 15, "lat": -34.90, "lon": -56.18, "tags": {"amenity": "car_rental"}},                      # alquiler sin nombre → fuera
     {"type": "node", "id": 16, "lat": -34.90, "lon": -56.17, "tags": {"amenity": "bureau_de_change", "name": "Cambio Y", "phone": "+598 2 900 0000"}},
-    {"type": "node", "id": 17, "lat": -34.90, "lon": -56.17, "tags": {"amenity": "pharmacy", "name": "Farmacia"}},   # no es servicio de esta lista
+    {"type": "node", "id": 17, "lat": -34.90, "lon": -56.17, "tags": {"amenity": "school", "name": "Escuela"}},   # no es servicio de esta lista
+    {"type": "node", "id": 18, "lat": -34.90, "lon": -56.17, "tags": {"amenity": "pharmacy", "name": "Farmacia Sol"}},
+    {"type": "node", "id": 19, "lat": -34.91, "lon": -56.17, "tags": {"shop": "supermarket", "name": "Super Uno"}},
 ])
 por = {x["nombre"]: x for x in rs}
-ok("servicios: clasifica, saca repetidos y etiquetas mal puestas", sorted((x["nombre"], x["sub"]) for x in rs) == [("BROU", "cajero"), ("Cajero automático", "cajero"), ("Cambio Y", "cambio"), ("Hostel X", "alojamiento")], rs)
+ok("servicios: clasifica, saca repetidos y etiquetas mal puestas", sorted((x["nombre"], x["sub"]) for x in rs) == [("BROU", "cajero"), ("Cajero automático", "cajero"), ("Cambio Y", "cambio"), ("Farmacia Sol", "farmacia"), ("Hostel X", "alojamiento"), ("Super Uno", "supermercado")], rs)
 ok("servicios: usa el centro de las áreas y guarda el tipo de alojamiento", por["Hostel X"]["lat"] == -34.91 and por["Hostel X"]["tipo"] == "hostel")
 ok("servicios: solo enlaces http(s); teléfono válido se guarda", por["Hostel X"]["web"] is None and por["Cambio Y"]["tel"] == "+598 2 900 0000")
 ok("servicios: valida cantidad mínima y que estén en Montevideo", falla(dd.validar_servicios, rs) and falla(dd.validar_servicios, [dict(rs[0], lat=-30)] * 40) and not falla(dd.validar_servicios, [rs[0]] * 40))

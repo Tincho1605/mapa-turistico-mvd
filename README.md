@@ -20,7 +20,8 @@ Se usa desde el navegador del celular, sin instalar nada ni registrarse, y se pu
 - **Agua de las playas** (último muestreo de la Intendencia: fecha, temperatura medida, cianobacterias, con las recomendaciones oficiales y el enlace al estado de hoy) y **conversor de moneda** (cotización oficial de billete del BCU). Los datos los baja cada día `scripts/actualizar_datos_diarios.py` con la tarea `.github/workflows/datos-diarios.yml` (gratis: fuentes públicas y GitHub Actions en un repositorio público). La tarea programada empieza a correr cuando llega a la rama `main`.
 - **Planes bajo techo** (museos, teatros, mercados, centros comerciales y cafés) y **Beneficios para extranjeros** (IVA; enlace a la página oficial para lo que cambia por temporada).
 - **Aviso por zona** (reemplaza al mapa de calor como información por defecto): si la persona activó su ubicación y entra en un barrio con bastantes más robos denunciados que el promedio (rapiñas + hurtos por km², últimos 12 meses, desde 1,5 veces el promedio de la ciudad), aparece un aviso de precaución con el porcentaje, una sola vez por barrio. Es una comparación entre barrios, no la probabilidad de que le roben a alguien. Umbral en `UMBRAL_ZONA` (`app/js/app.js`).
-- **Transporte**: botones a Uber y Cabify (abren la app o la web), llamar a Radio Taxi 141, apps de taxi, Cómo Ir de la Intendencia, paradas de ómnibus, y lugares para alquilar autos y bicicletas (OpenStreetMap). Cada ficha tiene «Ir en Uber».
+- **Traductor y frases**: frases útiles con la voz del dispositivo (también sin conexión), mostrar una frase en grande, y texto o dictado que se abre en Google Traductor.
+- **Transporte**: botones a Uber y Cabify (abren la app o la web), llamar a Radio Taxi 141, apps de taxi, Cómo Ir de la Intendencia, paradas de ómnibus, y lugares para alquilar autos y bicicletas (OpenStreetMap). Aeropuerto de Carrasco, barco a Buenos Aires y Colonia, cómo pagar el ómnibus. Cada ficha tiene «Cómo llegar» (Google Maps), «Ir con Waze» e «Ir en Uber».
 - **Información de seguridad**, capa opcional (apagada al entrar, se puede prender desde capas): mapa de denuncias del Ministerio del Interior por barrio (homicidios por seccional), con filtros de delito, período, horario y día; ficha estadística por zona, comparación de barrios, comisarías, hospitales públicos y 911.
 - **Favoritos** guardados en el navegador, **enlaces para compartir** (`#l=<id>`) y funcionamiento sin conexión para lo ya cargado.
 
@@ -112,7 +113,7 @@ python3 scripts/seguridad_verificar.py otros-delitos-2.csv homicidios_dolosos_co
 - Mapa de calles: © colaboradores de OpenStreetMap (ODbL). Si la app tiene mucho tráfico, conviene pasar a un proveedor de mapas propio, según la [política de uso de OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/).
 - Lugares: Intendencia de Montevideo (Licencia de Datos Abiertos del Uruguay), OpenStreetMap (ODbL), Wikidata (CC0). Las fotos vienen de Wikimedia Commons, con la licencia que indica cada una.
 - Rutas: OSRM en routing.openstreetmap.de (FOSSGIS), con uso justo.
-- Cajeros, casas de cambio, alojamiento y alquiler de autos y bicicletas: OpenStreetMap (ODbL), bajados por la misma tarea diaria (`app/data/servicios_osm.json`).
+- Cajeros, casas de cambio, farmacias, supermercados, alojamiento y alquiler de autos y bicicletas: OpenStreetMap (ODbL), bajados por la misma tarea diaria (`app/data/servicios_osm.json`).
 - Actividades al aire libre: agenda oficial de la Intendencia de Montevideo (eventos.montevideo.gub.uy) y lugares de deporte de OpenStreetMap (ODbL), bajados cada día por `scripts/actualizar_datos_diarios.py`.
 - Leaflet: licencia BSD-2 (`app/vendor/leaflet/LICENSE`). Inter: OFL.
 

@@ -8,7 +8,7 @@ URL = (sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8790/").rstrip("/
 APP = os.path.join(os.path.dirname(__file__), "..", "app")
 PNG = open(os.path.join(APP, "img", "icono-192.png"), "rb").read()
 L = json.load(open(os.path.join(APP, "data", "lugares.json")))["lugares"]
-SERV = ["comisaria", "hospital", "banio", "cajero", "cambio", "alojamiento", "alquiler_autos", "alquiler_bici", "estacionamiento", "terminal", "info_turistica"]
+SERV = ["comisaria", "hospital", "farmacia", "banio", "supermercado", "cajero", "cambio", "alojamiento", "alquiler_autos", "alquiler_bici", "estacionamiento", "terminal", "info_turistica"]
 RES = []
 def ok(n, c, x=""): c = bool(c); RES.append(c); print(("OK   " if c else "FALLA") + " " + n + (" · " + str(x) if x else ""))
 

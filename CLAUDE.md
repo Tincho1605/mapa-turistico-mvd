@@ -27,6 +27,7 @@ capas de servicios, transporte, aviso de precaución por zona y un mapa de denun
 |---|---|
 | Producción | https://mapa-turistico-mvd.onrender.com — rama `main`, servicio Render `srv-dcgd8ion74is73edn94g`. Cabeceras de seguridad (CSP, X-Frame-Options, Referrer-Policy, Permissions-Policy, COOP) puestas en el panel de Render → Headers. No tocar sin permiso. |
 | Vista previa | https://descubri-montevideo-preview.onrender.com — rama `rediseno-2026`, se publica sola con cada push. Servicio Render `srv-dcgji9afngtc73eif010` (workspace `tea-dca1ocbrjlhs738hm2h0`). |
+| Copia experimental | https://descubri-montevideo-experimento.onrender.com — rama `experimento-asistente`, servicio Render `srv-dckve5a9lscs73an37dg` (sin cabeceras de seguridad propias, no indexada). Para probar el «asistente integral de viajes» (Mi viaje, etc.) sin tocar el original. |
 | Respaldos | ramas `backup/antes-rediseno-2026`, `backup/fase1-rediseno`, `backup/fase3-mapa-calor`, `backup/fase4-tutorial-capas`, `backup/main-antes-publicar-2026-12-21`, `backup/main-antes-rediseno-mapa` |
 | Sitio | `app/` (es lo único que se publica: `staticPublishPath: ./app`) |
 | Lógica principal | `app/js/app.js` (mapa, vistas, panel, ficha compacta, capas), `app/js/tutorial.js`, `app/js/seguridad.js` |
@@ -79,7 +80,7 @@ y `python3 tests/pruebas_seguridad.py https://descubri-montevideo-preview.onrend
 - Panel: estados `oculto` / `min` / `medio` / `max` (`panel()`), arranca en `min`. `lateral()` (= `MQ_LATERAL`: ≥900 px o celular
   girado) pone el panel flotante al costado; si no, hoja desde abajo. Se reacomoda solo con resize, orientationchange y visualViewport.
   En CSS se usa la misma consulta (y su complemento) en lugar de `max-width: 899px`.
-- Capas (`S.capas` v2, guardadas en `localStorage`): todas apagadas al entrar — comisarías, hospitales, baños, cajeros, cambio,
+- Capas (`S.capas` v2, guardadas en `localStorage`): todas apagadas al entrar — comisarías, hospitales, farmacias, baños, supermercados, cajeros, cambio,
   alojamiento, alquiler de autos y bicis, estacionamientos, terminales, información turística, paradas y, al final, Mapa de denuncias (opcional).
 - Aviso por zona: `vigilarZona()` con la ubicación (solo si la persona la activó). Rapiñas + hurtos por km² de los últimos 12 meses
   contra el promedio de la ciudad (`datos/seguridad/barrios.json`); avisa una vez por barrio desde `UMBRAL_ZONA` (1,5).
@@ -89,6 +90,12 @@ y `python3 tests/pruebas_seguridad.py https://descubri-montevideo-preview.onrend
 
 - `#transporte`: Uber (enlace universal `m.uber.com/ul`), Cabify, Radio Taxi 141 (`tel:141`), apps Taxi 141 y Voy en Taxi,
   Cómo Ir, paradas y alquiler de autos/bicis. Constantes `UBER`, `TRANSPORTE` en `app.js`.
+- `#traductor` Traductor y frases: frases útiles de `app/js/frases.js` (se carga al abrir y queda para usar sin conexión) con voz del
+  dispositivo (`speechSynthesis`) y «mostrar en grande»; texto libre y dictado (`SpeechRecognition`, solo si la cabecera
+  Permissions-Policy permite `microphone=(self)`) que se abren en Google Traductor (enlace, sin claves).
+- Buscador: además de lugares, secciones y barrios, ofrece «Farmacias · ver todas en el mapa» (tipo `capa`), alias en 7 idiomas
+  (`ALIAS_SUB`, `ALIAS_BARRIO`, `SINONIMOS`), palabras de relleno ignoradas (`RELLENO`) y coincidencia por comienzo de palabra.
+- `#info`: páginas oficiales de turismo y enlace al registro de operadores del Ministerio de Turismo (agencias y guías).
 - `#ayuda` «¿Te pasó algo?»: 911, app Emergencia 9-1-1 y Denuncia en línea (URLs en la constante `AYUDA` de `app.js`). Es la
   fase 1 de los reportes de visitantes.
 - `#crucero` Modo crucero: `generarCrucero()` usa `generarRecorrido()` con inicio en `PUERTO`; cuenta regresiva en
