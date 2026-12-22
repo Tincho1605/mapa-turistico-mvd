@@ -1,16 +1,18 @@
 # Descubrí Montevideo — guía para Claude Code
 
 Guía turística independiente (no oficial) de Montevideo: mapa con ~1.900 lugares, fichas, recorridos, «cerca de vos»,
-capas de servicios y un mapa de calor de denuncias del Ministerio del Interior. Sitio estático (HTML/CSS/JS sin build)
-en Render. Idiomas: español (rioplatense), inglés y portugués. El dueño es Tincho: hablale en español rioplatense.
+capas de servicios, transporte, aviso de precaución por zona y un mapa de denuncias opcional (apagado al entrar). Sitio estático
+(HTML/CSS/JS sin build) en Render. Idiomas: español (rioplatense), inglés, portugués, francés y chino simplificado. El dueño es Tincho: hablale en español rioplatense.
 
 ## Reglas de Tincho (no negociables)
 
 - **No publicar en producción sin su autorización explícita.** Producción = rama `main`. Trabajar siempre en `rediseno-2026`
   (o una rama que salga de ella). Un push a `rediseno-2026` se publica solo en la **vista previa**, eso sí está permitido.
+  (El 21/12/2026 Tincho autorizó publicar en `main` el rediseño y que la tarea de datos diarios guarde directo en `main`.)
 - No inventar datos ni información. No alterar las estadísticas existentes (denuncias oficiales). Lo que no es oficial va
   separado y marcado como tal.
-- No eliminar funciones existentes ni reconstruir la app desde cero. Conservar el diseño actual.
+- No eliminar funciones existentes ni reconstruir la app desde cero. Diseño: minimalista, el mapa es el protagonista (estilo
+  Google Maps / Apple Maps). Pocos botones a la vista; el resto, en el menú ☰ que está dentro del buscador.
 - No agregar botones decorativos que no hagan nada.
 - No exponer credenciales: nada de claves en el frontend, nunca subir `.env`, no tokens en JS público.
 - No cambiar credenciales, servicios ni configuraciones productivas sin su autorización.
@@ -23,12 +25,12 @@ en Render. Idiomas: español (rioplatense), inglés y portugués. El dueño es T
 
 | Qué | Dónde |
 |---|---|
-| Producción (piloto) | https://mapa-turistico-mvd.onrender.com — rama `main` (commit 6d8910a). No tocar sin permiso. |
+| Producción | https://mapa-turistico-mvd.onrender.com — rama `main`, servicio Render `srv-dcgd8ion74is73edn94g`. Cabeceras de seguridad (CSP, X-Frame-Options, Referrer-Policy, Permissions-Policy, COOP) puestas en el panel de Render → Headers. No tocar sin permiso. |
 | Vista previa | https://descubri-montevideo-preview.onrender.com — rama `rediseno-2026`, se publica sola con cada push. Servicio Render `srv-dcgji9afngtc73eif010` (workspace `tea-dca1ocbrjlhs738hm2h0`). |
-| Respaldos | ramas `backup/antes-rediseno-2026`, `backup/fase1-rediseno`, `backup/fase3-mapa-calor`, `backup/fase4-tutorial-capas` |
+| Respaldos | ramas `backup/antes-rediseno-2026`, `backup/fase1-rediseno`, `backup/fase3-mapa-calor`, `backup/fase4-tutorial-capas`, `backup/main-antes-publicar-2026-12-21`, `backup/main-antes-rediseno-mapa` |
 | Sitio | `app/` (es lo único que se publica: `staticPublishPath: ./app`) |
 | Lógica principal | `app/js/app.js` (mapa, vistas, panel, ficha compacta, capas), `app/js/tutorial.js`, `app/js/seguridad.js` |
-| Textos | `app/js/i18n.js` (es/en/pt, **misma cantidad de claves en los tres**), `app/js/i18n_seguridad.js` |
+| Textos | `app/js/i18n.js` (es/en/pt/fr/zh, **misma cantidad de claves en los cinco**), `app/js/i18n_seguridad.js` |
 | Estilos | `app/css/app.css` |
 | Datos | `app/data/lugares.json`, `app/data/seguridad/*`, `curado/` (datos curados a mano) |
 | Scripts de datos | `scripts/` (Python: lugares, enriquecimiento, seguridad trimestral) |
@@ -47,7 +49,8 @@ bash tests/correr_todo.sh                 # todas las pruebas (tarda ~15 min)
 Requisitos para las pruebas: Node ≥20, Python 3 y Playwright (`pip install playwright && playwright install chromium`).
 Pruebas: `backend/server.test.js`, `tests/pruebas_util.mjs`, `pruebas_seguridad.py` (cabeceras HTTP),
 `pruebas_funcionales.py`, `pruebas_fase2.py`, `pruebas_seguridad_capa.py`, `pruebas_tutorial_capas.py`,
-`pruebas_mapa_lugares.py`, `pruebas_novedades.py`, `pruebas_datos_diarios.py` y `auditoria_visual.py` (360 y 1280 px en es/en/pt: contraste, botones ≥40 px, texto ≥12 px,
+`pruebas_mapa_lugares.py`, `pruebas_novedades.py`, `pruebas_actividades.py`, `pruebas_rediseno.py`, `pruebas_datos_diarios.py` y
+`auditoria_visual.py` (360, 768, 844×390 girado y 1280 px; es/en/pt/fr/zh: contraste, botones ≥40 px, texto ≥12 px,
 nada cortado ni superpuesto). **Todo tiene que pasar antes de hacer push.** Si una prueba vieja choca con un pedido nuevo
 de Tincho, actualizarla explicando el cambio; nunca borrarla para que pase.
 
@@ -59,7 +62,7 @@ y `python3 tests/pruebas_seguridad.py https://descubri-montevideo-preview.onrend
 - **CSP estricta** (ver `render.yaml`): nada de `<script>` ni `style=""` en línea, ni `onclick`. Estilos desde JS solo con
   `element.style.x = …`. Si se agrega un dominio externo, hay que sumarlo a la CSP del servicio en Render (pedir permiso).
 - Acciones con `data-accion="…"` manejadas en el `switch` de `initEventos()` en `app.js`.
-- Todo texto visible va en `i18n.js` en los tres idiomas. `node tests/pruebas_util.mjs` verifica que no falte ninguno.
+- Todo texto visible va en `i18n.js` en los cinco idiomas. `node tests/pruebas_util.mjs` verifica que no falte ninguno.
 - Escapar siempre con `esc()` antes de meter texto en HTML. En el tutorial, `rico()` convierte `**…**` en negrita después de escapar.
 - Cada vez que cambian archivos de `app/`, subir `VERSION` en `app/sw.js` (`dmvd-v2-N`) para que el service worker se actualice.
 - Accesibilidad: botones ≥40 px, letra ≥12 px, contraste ≥4,5, estados anunciados (`aria-expanded`, `aria-pressed`), teclado
@@ -70,15 +73,22 @@ y `python3 tests/pruebas_seguridad.py https://descubri-montevideo-preview.onrend
 
 - Sin Leaflet.markercluster. `colocar(z)` en `app.js` decide qué lugares entran en cada zoom: ordena por relevancia
   (`PESO` por tipo, destacado, foto, texto curado) y descarta los que quedarían a menos de `ESPACIO[z]` píxeles de otro.
-  Zoom ≤12: mapa limpio con la pista «Acercá el mapa…». 13–14: solo relevantes (`PUNTAJE_MIN`, salvo que haya filtros).
-  15+: todos los que entran. Nombres desde 16 (`ponerNombres`). Los valores se ajustaron midiendo en celular y PC.
+  Zoom ≤13: mapa limpio con la pista «Acercá el mapa…». 14–15: solo relevantes (`PUNTAJE_MIN`, salvo que haya filtros).
+  16+: todos los que entran. Nombres desde 17 (`ponerNombres`). Iconos de 20 px. Los valores se ajustaron midiendo en celular y PC.
 - Tocar un icono abre la **ficha compacta** (`abrirMini`); «Ver más» abre la ficha completa en el panel.
-- Panel: estados `oculto` / `min` / `medio` / `max` (`panel()`); botón «Ocultar / Mostrar información».
-- Capas (`S.capas`, guardadas en `localStorage`): Denuncias (encendida al entrar), comisarías, hospitales, baños,
-  estacionamientos, terminales, información turística, paradas de ómnibus.
+- Panel: estados `oculto` / `min` / `medio` / `max` (`panel()`), arranca en `min`. `lateral()` (= `MQ_LATERAL`: ≥900 px o celular
+  girado) pone el panel flotante al costado; si no, hoja desde abajo. Se reacomoda solo con resize, orientationchange y visualViewport.
+  En CSS se usa la misma consulta (y su complemento) en lugar de `max-width: 899px`.
+- Capas (`S.capas` v2, guardadas en `localStorage`): todas apagadas al entrar — comisarías, hospitales, baños, cajeros, cambio,
+  alojamiento, alquiler de autos y bicis, estacionamientos, terminales, información turística, paradas y, al final, Mapa de denuncias (opcional).
+- Aviso por zona: `vigilarZona()` con la ubicación (solo si la persona la activó). Rapiñas + hurtos por km² de los últimos 12 meses
+  contra el promedio de la ciudad (`datos/seguridad/barrios.json`); avisa una vez por barrio desde `UMBRAL_ZONA` (1,5).
+- Servicios de OSM (`app/data/servicios_osm.json`, tarea diaria): se suman a `S.lugares` como `cat: "servicios"` (capas, buscador, fichas).
 
 ## Secciones agregadas en diciembre de 2026
 
+- `#transporte`: Uber (enlace universal `m.uber.com/ul`), Cabify, Radio Taxi 141 (`tel:141`), apps Taxi 141 y Voy en Taxi,
+  Cómo Ir, paradas y alquiler de autos/bicis. Constantes `UBER`, `TRANSPORTE` en `app.js`.
 - `#ayuda` «¿Te pasó algo?»: 911, app Emergencia 9-1-1 y Denuncia en línea (URLs en la constante `AYUDA` de `app.js`). Es la
   fase 1 de los reportes de visitantes.
 - `#crucero` Modo crucero: `generarCrucero()` usa `generarRecorrido()` con inicio en `PUERTO`; cuenta regresiva en
@@ -86,7 +96,7 @@ y `python3 tests/pruebas_seguridad.py https://descubri-montevideo-preview.onrend
 - `#lluvia` Planes bajo techo y `#beneficios` Beneficios para extranjeros (solo lo estable; lo de cada temporada, enlace oficial).
 - `#moneda` Conversor de moneda y bloque «Calidad del agua» de las playas: leen `app/data/cotizaciones.json` (BCU, servicio web
   público) y `app/data/playas.json` (CKAN de la Intendencia), que genera `scripts/actualizar_datos_diarios.py` (valida rangos y
-  no pisa el archivo anterior si algo falla). Tarea `.github/workflows/datos-diarios.yml` (2 veces por día, rama `RAMA`). No se
+  no pisa el archivo anterior si algo falla). Tarea `.github/workflows/datos-diarios.yml` (2 veces por día, rama `RAMA` = `main`). No se
   clasifica la aptitud de las playas: solo lo medido, con fecha, y el enlace al estado oficial de hoy. Correspondencia de nombres
   en `curado/playas_im.json`.
 - `#actividades` Actividades al aire libre: lee `app/data/actividades.json`, que arma el mismo script con dos partes
@@ -104,7 +114,7 @@ y `python3 tests/pruebas_seguridad.py https://descubri-montevideo-preview.onrend
 - **Sorpresa para Paulita** (la novia de Tincho): `app/js/sorpresa.js`, se abre al escribir «Paulita» o «Pauli» en el
   buscador y solo entonces se descarga. El mensaje está en `MENSAJE` (firma «Martín»). No quitarla ni anunciarla.
 
-## Denuncias oficiales (mapa de calor)
+## Denuncias oficiales (mapa de denuncias opcional y aviso por zona)
 
 Datos abiertos del Ministerio del Interior, agregados por barrio × mes × franja horaria × tipo de día (ver
 `METODOLOGIA_SEGURIDAD.md`). Se actualizan cada trimestre con `scripts/actualizar_seguridad.py`. **No mezclar** con datos

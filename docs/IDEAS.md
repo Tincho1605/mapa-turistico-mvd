@@ -16,5 +16,12 @@ de construir cada una (beneficios, fechas y precios cambian).
 | 9 | **Plan B si llueve**: lugares bajo techo según el pronóstico | Clima cambiante en verano; reaprovecha fichas y categorías | Bajo · **Hecha** (sin pronóstico: lista bajo techo) |
 | 10 | **QR para hoteles y hostels** + recorrido compartible por WhatsApp | Canal de distribución sin publicidad paga; compartir es natural en viaje | Bajo |
 
+
+Hechas después (21/12/2026): transporte (Uber, Cabify, Radio Taxi 141, apps de taxi, alquiler de autos y bicis), aviso por zona
+en lugar del mapa de calor, francés y chino, vista horizontal, rediseño minimalista centrado en el mapa.
+
+Próximas ideas: rutas a pie dentro de la app con enlace a Google Maps/Waze para la navegación paso a paso; QR para hoteles;
+itinerarios por duración; nombre propio de la app (el nombre «Descubrí Montevideo» lo usa la Intendencia para su marca de turismo).
+
 Contexto: 3,6 millones de visitantes en 2025; en el primer trimestre de 2026 bajaron los argentinos y subieron
 brasileños, europeos y norteamericanos, así que el inglés y el portugués pesan cada vez más.

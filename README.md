@@ -1,25 +1,27 @@
 # Descubrí Montevideo · guía turística independiente
 
-Plataforma web para descubrir Montevideo: mapa de lugares turísticos, cultura, gastronomía, naturaleza, compras, experiencias y servicios útiles. Incluye fichas con fuentes verificables, recorridos (predefinidos y armados a medida), barrios, playas, accesibilidad, favoritos y tres idiomas (ES/EN/PT).
+Plataforma web para descubrir Montevideo: mapa de lugares turísticos, cultura, gastronomía, naturaleza, compras, experiencias y servicios útiles. Incluye fichas con fuentes verificables, recorridos (predefinidos y armados a medida), barrios, playas, transporte, accesibilidad, favoritos y cinco idiomas (ES/EN/PT/FR/中文). Diseño minimalista centrado en el mapa, al estilo de las apps de mapas: buscador flotante con el menú adentro, categorías chicas, botón de capas y un panel que arranca bajo. Se adapta solo a celular, tablet y computadora, también con el celular girado.
 Se usa desde el navegador del celular, sin instalar nada ni registrarse, y se puede instalar como app (PWA).
 
 > **Guía independiente, no oficial.** No inventamos lugares, horarios, precios ni teléfonos. Cada ficha muestra su fuente, el enlace y la fecha de verificación.
 
 ## Qué tiene
 
-- **Mapa con categorías combinables** y filtro «Accesibles». Los lugares aparecen según el zoom, sin grupos con números: de lejos (zoom ≤ 12) el mapa queda limpio; en el zoom intermedio se ven iconos chicos de los lugares más relevantes (destacados, museos, teatros, playas…), separados para no taparse; de cerca, cada lugar que entra sin superponerse y su nombre donde hay espacio. Al tocar un icono se abre una ficha compacta (foto, categoría, ver más, cómo llegar, guardar). Los efectos son breves y se apagan si el dispositivo pide menos movimiento. La relevancia y las distancias están en `app/js/app.js` (`PESO`, `ESPACIO`, `ZOOM`); `tests/pruebas_mapa_lugares.py` las comprueba.
+- **Mapa con categorías combinables** y filtro «Accesibles». Los lugares aparecen según el zoom, sin grupos con números: de lejos (zoom ≤ 13) el mapa queda limpio; en el zoom intermedio (14–15) se ven iconos chicos de los lugares más relevantes (destacados, museos, teatros, playas…), separados para no taparse; de cerca (16+), cada lugar que entra sin superponerse, con iconos chicos de 20 px, y su nombre desde el zoom 17 donde hay espacio. Al tocar un icono se abre una ficha compacta (foto, categoría, ver más, cómo llegar, guardar). Los efectos son breves y se apagan si el dispositivo pide menos movimiento. La relevancia y las distancias están en `app/js/app.js` (`PESO`, `ESPACIO`, `ZOOM`); `tests/pruebas_mapa_lugares.py` las comprueba.
 - **Fichas:** foto con autor y licencia, «¿Por qué visitar este lugar?», dirección, horario, precio, accesibilidad (confirmada, no confirmada o barreras conocidas), web, teléfono, distancia, paradas de ómnibus cercanas, y botones para llegar, guardar, compartir y agregar al recorrido.
 - **Recorridos:** 8 predefinidos, calculados con el motor de rutas de OpenStreetMap, y «Armá tu recorrido» según tiempo, intereses, medio de transporte e inicio. Se pueden editar: cambiar el orden y quitar paradas.
 - **Cerca de vos:** ubicación opcional, solo en el dispositivo, con radios de 500 m, 1, 3 y 5 km.
 - **Barrios:** fichas con descripción (14 barrios prioritarios), lugares, espacios verdes, gastronomía y recorridos.
 - **Playas:** último muestreo oficial de la Intendencia y enlace al estado oficial.
-- **Tutorial de bienvenida** (7 pasos) en la primera visita: se puede omitir, cerrar, recorrer con flechas, teclado o deslizando, y volver a abrir desde el menú → «¿Cómo se usa?». El paso 6 tiene los interruptores reales de las capas. No pide la ubicación por su cuenta.
-- **Capas:** Denuncias, Comisarías, Hospitales públicos, Baños públicos, Estacionamientos, Terminales de transporte, Información turística y Paradas de ómnibus, cada una con su interruptor (en el tutorial y en el botón de capas). Al entrar por primera vez: Denuncias encendida, servicios y paradas apagados, lugares turísticos visibles. La elección se guarda solo en el dispositivo y se puede volver a lo inicial con «Restablecer configuración».
+- **Guía de bienvenida** (3 pasos cortos) en la primera visita, solo si la persona no empezó a usar la app (si ya tocó algo, no la interrumpe). Se puede omitir, recorrer con flechas, teclado o deslizando, y volver a abrir desde el menú → «¿Cómo se usa?». No pide la ubicación por su cuenta.
+- **Capas:** Comisarías, Hospitales públicos, Baños públicos, Cajeros, Casas de cambio, Alojamiento, Alquiler de autos, Alquiler de bicicletas, Estacionamientos, Terminales, Información turística, Paradas de ómnibus y, al final, el Mapa de denuncias (opcional), cada una con su interruptor en el botón de capas. Al entrar: todas apagadas (también el mapa de denuncias), lugares turísticos visibles. La elección se guarda solo en el dispositivo y se puede volver a lo inicial con «Restablecer configuración».
 - **¿Te pasó algo?** (menú, vista de seguridad y fichas de denuncias): 911, app oficial Emergencia 9-1-1, Denuncia en línea del Ministerio del Interior, comisarías y hospitales cercanos. La guía no recibe denuncias.
 - **Modo crucero**: con la hora de volver a bordo, arma un paseo a pie desde el puerto y muestra una cuenta regresiva (la hora queda solo en el dispositivo).
 - **Agua de las playas** (último muestreo de la Intendencia: fecha, temperatura medida, cianobacterias, con las recomendaciones oficiales y el enlace al estado de hoy) y **conversor de moneda** (cotización oficial de billete del BCU). Los datos los baja cada día `scripts/actualizar_datos_diarios.py` con la tarea `.github/workflows/datos-diarios.yml` (gratis: fuentes públicas y GitHub Actions en un repositorio público). La tarea programada empieza a correr cuando llega a la rama `main`.
 - **Planes bajo techo** (museos, teatros, mercados, centros comerciales y cafés) y **Beneficios para extranjeros** (IVA; enlace a la página oficial para lo que cambia por temporada).
-- **Información de seguridad**, capa opcional (encendida en la primera visita, se puede apagar): mapa de denuncias del Ministerio del Interior por barrio (homicidios por seccional), con filtros de delito, período, horario y día; ficha estadística por zona, comparación de barrios, comisarías, hospitales públicos y 911.
+- **Aviso por zona** (reemplaza al mapa de calor como información por defecto): si la persona activó su ubicación y entra en un barrio con bastantes más robos denunciados que el promedio (rapiñas + hurtos por km², últimos 12 meses, desde 1,5 veces el promedio de la ciudad), aparece un aviso de precaución con el porcentaje, una sola vez por barrio. Es una comparación entre barrios, no la probabilidad de que le roben a alguien. Umbral en `UMBRAL_ZONA` (`app/js/app.js`).
+- **Transporte**: botones a Uber y Cabify (abren la app o la web), llamar a Radio Taxi 141, apps de taxi, Cómo Ir de la Intendencia, paradas de ómnibus, y lugares para alquilar autos y bicicletas (OpenStreetMap). Cada ficha tiene «Ir en Uber».
+- **Información de seguridad**, capa opcional (apagada al entrar, se puede prender desde capas): mapa de denuncias del Ministerio del Interior por barrio (homicidios por seccional), con filtros de delito, período, horario y día; ficha estadística por zona, comparación de barrios, comisarías, hospitales públicos y 911.
 - **Favoritos** guardados en el navegador, **enlaces para compartir** (`#l=<id>`) y funcionamiento sin conexión para lo ya cargado.
 
 ## Estructura
@@ -99,7 +101,8 @@ python3 scripts/seguridad_verificar.py otros-delitos-2.csv homicidios_dolosos_co
 
 - Franjas horarias y meses guardados: al principio de `scripts/seguridad_preparar.py` (`FRANJAS`, `MESES`).
 - Mínimo de casos para colorear una zona y períodos del menú: al principio de `app/js/seguridad.js` (`MIN`, `PRESETS`).
-- Textos e idiomas: `app/js/i18n.js` (interfaz) y `app/js/i18n_seguridad.js` (capa de seguridad).
+- Textos e idiomas: `app/js/i18n.js` (interfaz) y `app/js/i18n_seguridad.js` (capa de seguridad), en es, en, pt, fr y zh con las mismas claves.
+- Umbral del aviso por zona: `UMBRAL_ZONA` en `app/js/app.js` (1,5 = 50 % más que el promedio).
 
 ## Fuentes y licencias
 
@@ -109,6 +112,7 @@ python3 scripts/seguridad_verificar.py otros-delitos-2.csv homicidios_dolosos_co
 - Mapa de calles: © colaboradores de OpenStreetMap (ODbL). Si la app tiene mucho tráfico, conviene pasar a un proveedor de mapas propio, según la [política de uso de OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/).
 - Lugares: Intendencia de Montevideo (Licencia de Datos Abiertos del Uruguay), OpenStreetMap (ODbL), Wikidata (CC0). Las fotos vienen de Wikimedia Commons, con la licencia que indica cada una.
 - Rutas: OSRM en routing.openstreetmap.de (FOSSGIS), con uso justo.
+- Cajeros, casas de cambio, alojamiento y alquiler de autos y bicicletas: OpenStreetMap (ODbL), bajados por la misma tarea diaria (`app/data/servicios_osm.json`).
 - Actividades al aire libre: agenda oficial de la Intendencia de Montevideo (eventos.montevideo.gub.uy) y lugares de deporte de OpenStreetMap (ODbL), bajados cada día por `scripts/actualizar_datos_diarios.py`.
 - Leaflet: licencia BSD-2 (`app/vendor/leaflet/LICENSE`). Inter: OFL.
 
@@ -118,7 +122,7 @@ python3 scripts/seguridad_verificar.py otros-delitos-2.csv homicidios_dolosos_co
 - [DESPLIEGUE.md](DESPLIEGUE.md): cómo publicar en Render y activar el backend
 - [RESTAURAR_VERSION_ANTERIOR.md](RESTAURAR_VERSION_ANTERIOR.md): volver al piloto
 - La política de privacidad está dentro de la app (menú → Privacidad)
-- En el dispositivo (almacenamiento local, claves `dmvd:*`) se guardan solo: idioma, favoritos, recorrido, capas elegidas, si se vio el tutorial y la hora de volver a bordo del modo crucero. Nada de eso va a un servidor.
+- En el dispositivo (almacenamiento local, claves `dmvd:*`) se guardan solo: idioma, modo claro/nocturno, favoritos, recorrido, capas elegidas, si se vio el tutorial y la hora de volver a bordo del modo crucero. Nada de eso va a un servidor.
 
 ## Límites
 
