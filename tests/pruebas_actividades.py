@@ -27,6 +27,13 @@ def nueva(b, disp, locale="es-UY", tema=None, esquema="light", datos=True):
     pg.on("pageerror", lambda e: err.append(str(e))); pg.on("console", lambda m: m.type == "error" and err.append(m.text))
     return ctx, pg, err
 
+def abrir_menu(pg):
+    if not pg.locator("#btnTema").is_visible():
+        pg.locator("#btnMenu").click(); pg.wait_for_timeout(350)
+
+def cerrar_menu(pg):
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(250)
+
 def buscar(pg, q):
     pg.locator("#buscar").fill(""); pg.locator("#buscar").type(q, delay=10); pg.wait_for_timeout(400)
     return pg.locator("#sugerencias li").all_inner_texts()
@@ -36,7 +43,7 @@ with sync_playwright() as p:
     for disp in DISP:
         ctx, pg, err = nueva(b, disp)
         pg.goto(URL); pg.wait_for_selector(".tarjeta"); pg.wait_for_timeout(900)
-        ok(f"[{disp}] inicio: atajo «Actividades al aire libre»", pg.locator('.atajo[data-ir="actividades"]').is_visible())
+        ok(f"[{disp}] inicio: atajo «Actividades al aire libre»", pg.locator('.atajo-r[data-ir="actividades"]').is_visible())
         pg.locator("#btnMenu").click(); pg.wait_for_timeout(300)
         ok(f"[{disp}] menú: «Actividades al aire libre»", pg.locator('#menu a[href="#actividades"]').is_visible())
         pg.locator('#menu a[href="#actividades"]').click(); pg.wait_for_timeout(900)
@@ -76,20 +83,20 @@ with sync_playwright() as p:
 
         # ---------- modo nocturno ----------
         ok(f"[{disp}] arranca en claro si el sistema está en claro", pg.evaluate("() => getComputedStyle(document.body).backgroundColor") == "rgb(246, 247, 248)")
-        pg.locator("#btnTema").click(); pg.wait_for_timeout(300)
+        abrir_menu(pg); pg.locator("#btnTema").click(); cerrar_menu(pg); pg.wait_for_timeout(300)
         ok(f"[{disp}] el botón activa el modo nocturno y lo guarda en el dispositivo", pg.evaluate("() => document.documentElement.dataset.tema === 'oscuro' && localStorage.getItem('dmvd:tema') === '\"oscuro\"'")
            and pg.locator("#btnTema").get_attribute("aria-pressed") == "true")
-        ok(f"[{disp}] modo nocturno: fondo oscuro, mapa oscurecido", pg.evaluate("() => getComputedStyle(document.body).backgroundColor") == "rgb(12, 23, 32)" and "invert" in pg.evaluate("() => getComputedStyle(document.querySelector('.leaflet-tile-pane')).filter"))
+        ok(f"[{disp}] modo nocturno: fondo oscuro, mapa oscurecido", pg.evaluate("() => getComputedStyle(document.body).backgroundColor") == "rgb(15, 17, 19)" and "invert" in pg.evaluate("() => getComputedStyle(document.querySelector('.leaflet-tile-pane')).filter"))
         pg.goto(URL); pg.wait_for_selector(".tarjeta"); pg.wait_for_timeout(600)
         ok(f"[{disp}] la elección se mantiene al volver a entrar", pg.evaluate("() => document.documentElement.dataset.tema") == "oscuro")
-        pg.locator("#btnTema").click(); pg.wait_for_timeout(300)
+        abrir_menu(pg); pg.locator("#btnTema").click(); cerrar_menu(pg); pg.wait_for_timeout(300)
         ok(f"[{disp}] y se puede volver al modo claro", pg.evaluate("() => getComputedStyle(document.body).backgroundColor") == "rgb(246, 247, 248)")
         ok(f"[{disp}] sin errores de consola", not err, err[:3])
         ctx.close()
 
     # sistema en modo oscuro sin elección guardada → nocturno; con «claro» guardado → claro
     ctx, pg, err = nueva(b, "celular", esquema="dark"); pg.goto(URL); pg.wait_for_selector(".tarjeta")
-    ok("sigue al sistema: oscuro", pg.evaluate("() => getComputedStyle(document.body).backgroundColor") == "rgb(12, 23, 32)" and pg.locator("#btnTema").get_attribute("aria-pressed") == "true")
+    ok("sigue al sistema: oscuro", pg.evaluate("() => getComputedStyle(document.body).backgroundColor") == "rgb(15, 17, 19)" and pg.locator("#btnTema").get_attribute("aria-pressed") == "true")
     ctx.close()
     ctx, pg, err = nueva(b, "celular", esquema="dark", tema="claro"); pg.goto(URL); pg.wait_for_selector(".tarjeta")
     ok("la elección de la persona gana al sistema", pg.evaluate("() => getComputedStyle(document.body).backgroundColor") == "rgb(246, 247, 248)")

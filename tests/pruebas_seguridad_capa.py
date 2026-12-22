@@ -50,9 +50,9 @@ def total_mvd(pg):
 # Los lugares siguen en la capa del mapa: de lejos (zoom ≤ 12) el mapa queda limpio con la pista «Acercá…»; al acercar aparecen.
 def lugares_siguen(pg):
     hay = pg.evaluate("() => window.__dmvd.S.ordenLug.filter((p) => p.cat !== 'servicios').length") > 0
-    if pg.evaluate("() => window.__dmvd.mapa.getZoom()") <= 12:
+    if pg.evaluate("() => window.__dmvd.mapa.getZoom()") <= 13:   # diciembre 2026: limpio hasta el zoom 13
         lejos_ok = pg.locator("#mapa .pdi-mk").count() == 0 and pg.locator("#pistaZoom").is_visible()
-        pg.evaluate("() => window.__dmvd.mapa.setZoom(14, { animate: false })"); pg.wait_for_timeout(500)
+        pg.evaluate("() => window.__dmvd.mapa.setZoom(15, { animate: false })"); pg.wait_for_timeout(500)
         return hay and lejos_ok and pg.locator("#mapa .pdi-mk").count() > 0
     return hay and pg.locator("#mapa .pdi-mk").count() > 0
 
@@ -157,8 +157,10 @@ with sync_playwright() as pw:
     L = json.load(open(os.path.join(APP, "data", "lugares.json")))["lugares"]
     solis = next(p for p in L if p["nombre"] == "Teatro Solís")
     pg.goto(URL + "#l=" + solis["id"]); pg.wait_for_selector("#panelCuerpo .fuente")
-    ok("ficha turística: estadísticas de la zona como opción", pg.locator('[data-accion="segBarrio"]').count() == 1)
-    pg.locator('[data-accion="segBarrio"]').click(); pg.wait_for_selector("#panelCuerpo .tabla-seg")
+    # diciembre 2026 (pedido de Tincho): la ficha de un lugar ya no muestra estadísticas de denuncias; siguen como opción en la ficha del barrio
+    ok("ficha turística: sin estadísticas de denuncias", pg.locator('#panelCuerpo [data-accion="segBarrio"]').count() == 0 and "denuncia" not in pg.locator("#panelCuerpo").inner_text().lower())
+    pg.goto(URL + "#b=" + str(solis["barrio_cod"])); pg.wait_for_selector('#panelCuerpo [data-accion="segBarrio"]')
+    pg.locator('#panelCuerpo [data-accion="segBarrio"]').click(); pg.wait_for_selector("#panelCuerpo .tabla-seg")
     t = pg.locator("#panelCuerpo").inner_text()
     ok("abre la ficha del barrio sin activar el mapa ni desaconsejar la visita", solis["barrio"] in t and pg.locator(".leaflet-seguridad-pane path.leaflet-interactive").count() == 0
        and not re.search(r"\b(evit[aá]|no vay|peligr)", t, re.I))
@@ -187,7 +189,8 @@ with sync_playwright() as pw:
     for k in ["turismo", "cultura", "gastronomia", "naturaleza", "compras", "experiencias"]: pg.locator(f'#capasCats [data-capa="{k}"]').uncheck(); pg.wait_for_timeout(150)
     pg.wait_for_timeout(400)   # los iconos salen con un fundido corto
     ok("apagar todas las capas de lugares deja el mapa sin marcadores", pg.locator("#mapa .pdi-mk").count() == 0)
-    pg.locator('#capasCats [data-capa="cultura"]').check(); pg.wait_for_timeout(400)
+    pg.evaluate("() => window.__dmvd.mapa.setView([-34.9065, -56.1998], 15, { animate: false })")   # al entrar (zoom 13) el mapa está limpio
+    pg.locator('#capasCats [data-capa="cultura"]').check(); pg.wait_for_timeout(900)
     ok("prender solo «Cultura» muestra solo cultura (y el chip se marca)", pg.locator("#mapa .pdi-mk").count() > 0 and pg.locator('#chips [data-cat="cultura"][aria-pressed="true"]').count() == 1)
     ctx.close()
 

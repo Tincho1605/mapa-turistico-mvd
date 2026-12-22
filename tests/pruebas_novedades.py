@@ -70,27 +70,28 @@ with sync_playwright() as p:
 
         # ---------- inicio: accesos ----------
         pg.goto(URL); pg.wait_for_selector(".tarjeta"); pg.wait_for_timeout(600)
-        ok(f"[{disp}] inicio: accesos a Modo crucero y ¿Llueve?", pg.locator('.atajo[data-ir="crucero"]').is_visible() and pg.locator('.atajo[data-ir="lluvia"]').is_visible())
-        ok(f"[{disp}] inicio: los accesos se tocan bien (40 px o más)", min(pg.locator(".atajo").evaluate_all("(es) => es.map((e) => e.getBoundingClientRect().height)")) >= 40)
+        ok(f"[{disp}] inicio: accesos a Modo crucero y ¿Llueve?", pg.locator('.atajo-r[data-ir="crucero"]').is_visible() and pg.locator('.atajo-r[data-ir="lluvia"]').is_visible())
+        ok(f"[{disp}] inicio: los accesos se tocan bien (40 px o más)", min(pg.locator(".atajo-r").evaluate_all("(es) => es.map((e) => e.getBoundingClientRect().height)")) >= 40)
 
         # ---------- modo crucero ----------
-        pg.locator('.atajo[data-ir="crucero"]').click(); pg.wait_for_timeout(700)
+        pg.locator('.atajo-r[data-ir="crucero"]').click(); pg.wait_for_timeout(700)
         pg.locator("[data-accion=generarCrucero]").click(); pg.wait_for_timeout(300)
         ok(f"[{disp}] crucero: sin hora, pide elegirla", "Elegí a qué hora" in pg.locator("#aviso").inner_text())
         ahora = pg.evaluate("() => { const d = new Date(); return [d.getHours(), d.getMinutes()]; }")
         def hora_mas(minutos):
             t = (datetime.datetime(2000, 1, 1, ahora[0], ahora[1]) + datetime.timedelta(minutes=minutos))
             return t.strftime("%H:%M"), t.day == 1
+        escrita = ""   # la última hora escrita en el campo (de noche, alguna de las pruebas de abajo se saltea)
         h, mismo_dia = hora_mas(-30)
         if mismo_dia:
-            pg.fill("#horaBordo", h); pg.locator("[data-accion=generarCrucero]").click(); pg.wait_for_timeout(300)
+            pg.fill("#horaBordo", h); escrita = h; pg.locator("[data-accion=generarCrucero]").click(); pg.wait_for_timeout(300)
             ok(f"[{disp}] crucero: una hora que ya pasó se rechaza", "ya pasó" in pg.locator("#aviso").inner_text())
         h, mismo_dia = hora_mas(80)
         if mismo_dia:
-            pg.fill("#horaBordo", h); pg.locator("[data-accion=generarCrucero]").click(); pg.wait_for_timeout(300)
+            pg.fill("#horaBordo", h); escrita = h; pg.locator("[data-accion=generarCrucero]").click(); pg.wait_for_timeout(300)
             ok(f"[{disp}] crucero: con poco tiempo, recomienda quedarse cerca del puerto", "poco tiempo" in pg.locator("#aviso").inner_text())
         pg.locator('[data-form-crucero="cultura"]').click()
-        ok(f"[{disp}] crucero: elegir intereses no borra la hora escrita", pg.input_value("#horaBordo") == (h if mismo_dia else "") and pg.locator('[data-form-crucero="cultura"]').get_attribute("aria-pressed") == "true")
+        ok(f"[{disp}] crucero: elegir intereses no borra la hora escrita", pg.input_value("#horaBordo") == escrita and pg.locator('[data-form-crucero="cultura"]').get_attribute("aria-pressed") == "true")
         # hora de vuelta a bordo: dentro de unas 4 h (si hoy queda tiempo; si no, 23:59)
         h, mismo_dia = hora_mas(240)
         hora = h if mismo_dia else "23:59"
@@ -141,7 +142,7 @@ with sync_playwright() as p:
     for disp in DISP:
         ctx, pg, err = nueva(b, disp)
         pg.goto(URL); pg.wait_for_selector(".tarjeta"); pg.wait_for_timeout(600)
-        ok(f"[{disp}] inicio: acceso al conversor de moneda", pg.locator('.atajo[data-ir="moneda"]').is_visible())
+        ok(f"[{disp}] inicio: acceso al conversor de moneda", pg.locator('.atajo-r[data-ir="moneda"]').is_visible())
         pg.locator("#btnMenu").click(); pg.wait_for_timeout(300)
         ok(f"[{disp}] menú: Conversor de moneda", pg.locator('#menu a[href="#moneda"]').is_visible())
         pg.locator('#menu a[href="#moneda"]').click(); pg.wait_for_timeout(1000)

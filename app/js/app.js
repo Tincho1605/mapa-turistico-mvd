@@ -51,7 +51,6 @@ function aplicarIdioma() {
   document.querySelectorAll("[data-t]").forEach((el) => { const v = t(el.dataset.t); if (typeof v === "string") el.textContent = v; });
   document.querySelectorAll("[data-t-placeholder]").forEach((el) => { el.placeholder = t(el.dataset.tPlaceholder === "buscar" && (window.innerWidth < 430 || lateral()) ? "buscarCorto" : el.dataset.tPlaceholder); });   // en pantallas angostas, el texto corto (no se corta)
   document.querySelectorAll("[data-t-aria]").forEach((el) => el.setAttribute("aria-label", t(el.dataset.tAria)));
-  $("idiomaActual").textContent = S.lang.toUpperCase();
   document.querySelectorAll("#menuIdioma [data-lang]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.lang === S.lang)));
   document.title = t("marca") + " · " + t("noOficial");
   if (S.seg) S.seg.setLang(S.lang);
@@ -1006,7 +1005,7 @@ function agregarServiciosOsm(d) {
       barrio: b?.nombre, barrio_cod: b?.cod };
     S.lugares.push(p); S.porId.set(p.id, p);
   }
-  construirIndice(); refrescarMarcadores(); sincronizarCapas();
+  construirIndice(); refrescarMarcadores(); pintarChips();   // pintarChips rehace el panel de capas: las capas nuevas pasan a estar disponibles
 }
 // En qué barrio cae un punto (los polígonos de barrios.geojson)
 function enAnillo([y, x], anillo) {
@@ -1241,7 +1240,7 @@ function buscar(q) {
   return indice.map((it) => {
     // las secciones y los barrios coinciden por el comienzo de una palabra (así «bar» no trae «barco» ni «robaron»)
     // los alias de cada tipo de lugar («atm», «hostel», «nightlife»…) también coinciden solo por el comienzo de una palabra
-    const ok = it.tipo === "seccion" ? pal.every((vs) => vs.some((w) => conEspacio(it.txt).includes(" " + w))) : pal.every((vs) => vs.some((w) => it.txt.includes(w) || (it.alias && it.alias.includes(" " + w))));
+    const ok = it.tipo === "seccion" ? pal.every((vs) => vs[0].length <= 2 || vs.some((w) => conEspacio(it.txt).includes(" " + w))) && pal.some((vs) => vs[0].length > 2) : pal.every((vs) => vs.some((w) => it.txt.includes(w) || (it.alias && it.alias.includes(" " + w))));
     if (!ok) return null;
     let s = it.txt.startsWith(n) ? 3 : it.txt.includes(" " + n) ? 2 : 1;
     if (it.tipo === "rec" || it.tipo === "act") s += 2;

@@ -657,7 +657,7 @@ body { position: fixed; inset: 0; }   /* nada se corre ni queda fuera de cuadro 
 /* lugares en el mapa: más chicos (tapan menos) */
 .pdi { width: 20px; height: 20px; border-radius: 6px; border-width: 1.25px; box-shadow: 0 1px 2px rgba(15, 42, 61, .3); }
 .pdi svg { width: 12px; height: 12px; stroke-width: 2.2; }
-.pdi-nom { left: 25px; font-size: 11.5px; line-height: 14px; }
+.pdi-nom { left: 25px; font-size: 12px; line-height: 15px; }
 .pdi-mk.nom-izq .pdi-nom { right: 25px; }
 .pdi-mk.sel .pdi { transform: translateY(-3px) scale(1.3); }
 .pdi-mk.sel .pdi-nom { left: 28px; }
@@ -667,12 +667,12 @@ body { position: fixed; inset: 0; }   /* nada se corre ni queda fuera de cuadro 
 .panel-barra { min-height: 22px; }
 .asa { height: 22px; }
 .asa span { width: 36px; height: 4px; background: #cfd6dc; }
-.panel-plegar { top: -1px; right: 4px; width: 40px; height: 32px; min-height: 0; padding: 0; justify-content: center; color: var(--gris); }
+.panel-plegar { top: -8px; right: 2px; width: 44px; height: 40px; min-height: 40px; padding: 0; justify-content: center; color: var(--gris); }
 .panel-plegar .txt { display: none; }
 .panel-cuerpo { padding: 0 14px calc(16px + env(safe-area-inset-bottom)); }
 .panel-oculto .panel-barra { min-height: 28px; }
 .panel-oculto .asa { display: grid; }
-.panel-oculto .panel-plegar { left: auto; right: 4px; top: -1px; background: none; font-size: 0; }
+.panel-oculto .panel-plegar { left: auto; right: 2px; top: -6px; background: none; font-size: 0; }
 .cab h2 { font-size: 19px; }
 h3 { font-size: 15px; margin: 16px 0 8px; }
 .tarjeta { width: 168px; box-shadow: 0 1px 6px rgba(15, 42, 61, .12); }
@@ -895,7 +895,17 @@ html[data-tema="oscuro"] .sorpresa-caja { background: #fff7f9; }
 @media (min-width: 900px) {
   /* en la computadora las categorías van al lado del buscador, sobre el mapa (como en Google Maps) */
   :root { --sobre-mapa: calc(var(--tope) + var(--bus-alto) + 12px); }
-  .chips { left: var(--lat); right: 64px; width: auto; top: calc(var(--tope) + 7px); height: auto; flex-wrap: wrap; overflow: visible; padding: 0 0 4px; }
+  .chips { left: var(--lat); right: 64px; width: auto; top: calc(var(--tope) + 7px); height: 40px; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; padding: 0 0 4px; }
   .pista-zoom, .aviso { top: calc(var(--tope) + 52px); }
   .flotantes { bottom: 116px; }
 }
+
+/* Zona de toque de 40 px sin agrandar el dibujo: el borde transparente suma el área y la sombra sigue solo a la píldora. */
+.chips .chip, .pista-zoom { height: 40px; min-height: 40px; border: 4px solid transparent !important; background-clip: padding-box; box-shadow: none; filter: drop-shadow(0 1px 1.5px rgba(15, 42, 61, .24)); }
+.chips .chip { padding: 0 12px 0 9px; }
+.chips { --chips-alto: 42px; height: var(--chips-alto); gap: 2px; padding-top: 0; }
+:root { --chips-alto: 42px; }
+.menu-idioma button, .ajuste { min-height: 40px; }
+.atajo-r { font-size: 12px; }
+.panel-plegar { top: -16px; }
+.flotantes { bottom: calc(var(--panel-alto, 118px) + 26px); }
