@@ -7,7 +7,7 @@
 <meta name="description" content="Mapa turístico independiente de Montevideo: lugares, barrios, playas, recorridos y servicios útiles, con fuentes verificables.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; font-src 'self'; connect-src 'self' https://routing.openstreetmap.de; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="theme-color" content="#0f2a3d">
+<meta name="theme-color" content="#f6f7f8">
 <meta name="color-scheme" content="light dark">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="img/icono-192.png" type="image/png">
@@ -19,34 +19,14 @@
 <body>
 <a class="saltar" href="#panel" data-t="explorar">Explorar</a>
 
-<header class="barra" role="banner">
-  <button class="marca" id="btnInicio" type="button" aria-label="Inicio">
-    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#0f2a3d"/><path d="M6 21c3-1 5-6 10-6s7 5 10 6" fill="none" stroke="#f4b942" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="10" r="3.2" fill="#f4b942"/></svg>
-    <span class="marca-txt"><b data-t="marca">Descubrí Montevideo</b><small><span class="largo" data-t="noOficial">Guía independiente · no oficial</span><span class="corto" data-t="noOficialCorto">Guía no oficial</span></small></span>
-  </button>
-  <div class="barra-acc">
-    <button class="icono-btn" id="btnTema" type="button" data-accion="tema" aria-pressed="false" aria-label="Modo nocturno">
-      <svg class="ic-luna" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="ic-sol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-    </button>
-    <button class="icono-btn" id="btnIdioma" type="button" aria-haspopup="true" aria-expanded="false" data-t-aria="idioma"><span id="idiomaActual">ES</span></button>
-    <button class="icono-btn" id="btnFavoritos" type="button" data-t-aria="favoritos">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span class="contador" id="favCont" hidden>0</span>
-    </button>
-    <button class="icono-btn" id="btnMenu" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="menu" data-t-aria="menu">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-    </button>
-  </div>
-  <ul class="menu-idioma" id="menuIdioma" role="menu" hidden>
-    <li><button role="menuitemradio" data-lang="es" type="button">Español</button></li>
-    <li><button role="menuitemradio" data-lang="en" type="button">English</button></li>
-    <li><button role="menuitemradio" data-lang="pt" type="button">Português</button></li>
-  </ul>
-</header>
-
+<!-- Arriba solo el buscador (con el menú adentro), como en las apps de mapas: el resto de la pantalla es mapa. -->
 <div class="buscador" role="search">
-  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
-  <input id="buscar" type="search" autocomplete="off" spellcheck="false" maxlength="80" data-t-placeholder="buscar" data-t-aria="buscar" aria-controls="sugerencias" aria-expanded="false" role="combobox">
+  <button class="bus-menu" id="btnMenu" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="menu" data-t-aria="menu">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="contador" id="favCont" hidden>0</span>
+  </button>
+  <input id="buscar" type="search" autocomplete="off" spellcheck="false" maxlength="80" enterkeyhint="search" data-t-placeholder="buscar" data-t-aria="buscar" aria-controls="sugerencias" aria-expanded="false" role="combobox">
   <button class="limpiar-busq" id="limpiarBusq" type="button" hidden data-t-aria="limpiar">×</button>
+  <svg class="bus-lupa" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
   <ul id="sugerencias" class="sugerencias" role="listbox" hidden></ul>
 </div>
 
@@ -55,11 +35,12 @@
 <main id="mapa" aria-label="Mapa"></main>
 <button type="button" class="pista-zoom" id="pistaZoom" data-accion="acercar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5M11 8v6M8 11h6"/></svg><span data-t="pistaZoom">Acercá el mapa para ver los lugares</span></button>
 <section class="mini-ficha" id="miniFicha" aria-labelledby="mfTitulo" hidden></section>
+<div class="aviso-zona" id="avisoZona" role="alert" hidden></div>
 
+<button class="fab fab-capas" id="btnCapas" type="button" aria-haspopup="true" aria-expanded="false" data-t-aria="capas">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z M3 13l9 5 9-5"/></svg>
+</button>
 <div class="flotantes">
-  <button class="fab" id="btnCapas" type="button" aria-haspopup="true" aria-expanded="false" data-t-aria="capas">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z M3 13l9 5 9-5"/></svg>
-  </button>
   <button class="fab" id="btnUbic" type="button" data-t-aria="miUbic">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7.5"/></svg>
   </button>
@@ -85,30 +66,50 @@
 <section id="panel" class="panel" aria-live="polite" tabindex="-1">
   <div class="panel-barra">
     <div class="asa" id="asa" role="button" tabindex="0" aria-label="Mover panel"><span></span></div>
-    <button type="button" class="panel-plegar" id="btnPanel" data-accion="plegarPanel" aria-controls="panelCuerpo" aria-expanded="true"><span class="txt">Ocultar</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <button type="button" class="panel-plegar" id="btnPanel" data-accion="plegarPanel" aria-controls="panelCuerpo" aria-expanded="true" aria-label="Ocultar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
   </div>
   <div class="panel-cuerpo" id="panelCuerpo"></div>
 </section>
 
 <nav id="menu" class="menu" hidden aria-label="Menú">
-  <div class="menu-cab"><b data-t="menu">Menú</b><button class="icono-btn" id="cerrarMenu" type="button" data-t-aria="cerrar">×</button></div>
+  <div class="menu-cab">
+    <button class="marca" id="btnInicio" type="button" data-t-aria="inicio">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#0f2a3d"/><path d="M6 21c3-1 5-6 10-6s7 5 10 6" fill="none" stroke="#f4b942" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="10" r="3.2" fill="#f4b942"/></svg>
+      <span class="marca-txt"><b data-t="marca">Descubrí Montevideo</b><small data-t="noOficial">Guía independiente · no oficial</small></span>
+    </button>
+    <button class="icono-btn" id="cerrarMenu" type="button" data-t-aria="cerrar">×</button>
+  </div>
+  <div class="menu-ajustes">
+    <div class="idiomas"><span class="vh" id="idiomaActual">ES</span>
+      <ul class="menu-idioma" id="menuIdioma" role="radiogroup" data-t-aria="idioma">
+        <li><button data-lang="es" type="button" lang="es" aria-checked="false" role="radio">ES</button></li>
+        <li><button data-lang="en" type="button" lang="en" aria-checked="false" role="radio">EN</button></li>
+        <li><button data-lang="pt" type="button" lang="pt" aria-checked="false" role="radio">PT</button></li>
+        <li><button data-lang="fr" type="button" lang="fr" aria-checked="false" role="radio">FR</button></li>
+        <li><button data-lang="zh" type="button" lang="zh-Hans" aria-checked="false" role="radio">中文</button></li>
+      </ul>
+    </div>
+    <button class="ajuste" id="btnTema" type="button" data-accion="tema" aria-pressed="false">
+      <svg class="ic-luna" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="ic-sol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span id="temaTxt">Modo nocturno</span>
+    </button>
+  </div>
   <ul>
-    <li><button type="button" class="menu-tutorial" data-accion="tutorial"><span data-t="comoSeUsa">¿Cómo se usa?</span></button></li>
+    <li><button type="button" class="menu-item" id="btnFavoritos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span data-t="favoritos">Favoritos</span></button></li>
     <li><a href="#ayuda" class="menu-ayuda" data-t="m.ayuda">¿Te pasó algo?</a></li>
+    <li><a href="#transporte" data-t="m.transporte">Transporte</a></li>
     <li><a href="#recorridos" data-t="m.recorridos">Recorridos</a></li>
     <li><a href="#crucero" data-t="m.crucero">Modo crucero</a></li>
     <li><a href="#barrios" data-t="m.barrios">Barrios</a></li>
     <li><a href="#playas" data-t="m.playas">Playas</a></li>
     <li><a href="#actividades" data-t="m.actividades">Actividades al aire libre</a></li>
     <li><a href="#lluvia" data-t="m.lluvia">Planes bajo techo</a></li>
+    <li><a href="#moneda" data-t="m.moneda">Conversor de moneda</a></li>
     <li><a href="#info" data-t="m.info">Información turística</a></li>
     <li><a href="#beneficios" data-t="m.beneficios">Beneficios para extranjeros</a></li>
-    <li><a href="#moneda" data-t="m.moneda">Conversor de moneda</a></li>
     <li><a href="#accesibilidad" data-t="m.accesibilidad">Accesibilidad</a></li>
     <li><a href="#seguridad" data-t="m.seguridad">Información de seguridad</a></li>
-    <li><a href="#fuentes" data-t="m.fuentes">Fuentes de información</a></li>
-    <li><a href="#privacidad" data-t="m.privacidad">Privacidad</a></li>
-    <li><a href="#creditos" data-t="m.creditos">Créditos y contacto</a></li>
+    <li><button type="button" class="menu-tutorial" data-accion="tutorial"><span data-t="comoSeUsa">¿Cómo se usa?</span></button></li>
+    <li class="menu-chico"><a href="#fuentes" data-t="m.fuentes">Fuentes</a> · <a href="#privacidad" data-t="m.privacidad">Privacidad</a> · <a href="#creditos" data-t="m.creditos">Créditos</a></li>
   </ul>
   <a class="btn-911" href="tel:911"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h3l2 5-2 1a11 11 0 0 0 6 6l1-2 5 2v3a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg><span data-t="emergencia">Emergencia 911</span></a>
 </nav>

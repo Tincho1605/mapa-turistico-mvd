@@ -4,9 +4,7 @@
 #   · actividades al aire libre de la agenda oficial de la Intendencia y lugares de deporte de OpenStreetMap
 # Valida los valores (si algo da raro, no se toca el archivo anterior) y, si cambió algo, lo guarda en RAMA.
 # Solo toca app/data/playas.json, app/data/cotizaciones.json y app/data/actividades.json.
-# Importante: GitHub solo corre las tareas programadas desde la rama principal del repositorio (main), así que
-# esto empieza a funcionar solo cuando este archivo llegue a main. Si RAMA es main, cada cambio de datos se publica
-# en producción: cambiarlo solo con autorización de Tincho.
+# RAMA es main por autorización de Tincho (21/12/2026): cada cambio de datos se publica solo en el sitio original.
 name: Datos diarios (playas, cotizaciones y actividades)
 
 on:
@@ -18,7 +16,7 @@ permissions:
   contents: write
 
 env:
-  RAMA: rediseno-2026
+  RAMA: main
 
 concurrency:
   group: datos-diarios

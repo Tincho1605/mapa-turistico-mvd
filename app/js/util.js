@@ -123,6 +123,17 @@ const P = {
   compartir: "M18 8a3 3 0 1 0 0-.01M6 12a3 3 0 1 0 0-.01M18 16a3 3 0 1 0 0-.01M8.6 13.5l6.8 3M15.4 7.5l-6.8 3",
   llegar: "M3 11l18-8-8 18-2-8z", mas: "M12 5v14M5 12h14", agua: "M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z",
   edificio: "M4 21V5l8-3 8 3v16M9 21v-4h6v4M8 9h.01M12 9h.01M16 9h.01M8 13h.01M12 13h.01M16 13h.01",
+  auto: "M5 16V11l2-5h10l2 5v5M3 16h18v3h-3v-1H6v1H3zM7.5 13.5h.01M16.5 13.5h.01M5 11h14",
+  taxi: "M5 16V11l2-5h10l2 5v5M3 16h18v3h-3v-1H6v1H3zM7.5 13.5h.01M16.5 13.5h.01M10 3h4v3h-4z",
+  barco: "M3 17c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M5 14l-1-4h16l-1 4M8 10V6h8v4M12 3v3",
+  ola: "M3 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 3 2M3 19c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 3 2M14 10a4 4 0 0 0-8 0",
+  paraguas: "M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9zM12 12v6a2 2 0 0 0 4 0",
+  cambio: "M7 7h12l-3-3M17 17H5l3 3M12 10v4",
+  alerta: "M12 4 2.5 20h19zM12 10v4.5M12 17.5h.01",
+  cajero: "M3 6h18v12H3zM3 10h18M7 15h3",
+  alojamiento: "M3 19V6M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6M7 11.5a1.5 1.5 0 1 0 0-.01",
+  alquiler_autos: "M5 16V11l2-5h10l2 5v5M3 16h18v3h-3v-1H6v1H3zM7.5 13.5h.01M16.5 13.5h.01M5 11h14",
+  alquiler_bici: "M6 17a3.5 3.5 0 1 0 0-.01M18 17a3.5 3.5 0 1 0 0-.01M6 17l4-8h5l3 8M10 9l-1-3H7M15 9l-2 8",
   fuente: "M4 4h12l4 4v12H4zM8 12h8M8 16h5", grafico: "M4 20V11M10 20V5M16 20v-8M21 20H3", buscar: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5",
 };
 export const icono = (k, cls = "") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[k] || P.pin}"/></svg>`;

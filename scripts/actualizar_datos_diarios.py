@@ -3,6 +3,7 @@
 
   · app/data/playas.json        último muestreo de cada playa (Intendencia de Montevideo, datos abiertos)
   · app/data/cotizaciones.json  cotizaciones de billete del Banco Central del Uruguay (servicio web público)
+  · app/data/servicios_osm.json cajeros, casas de cambio, alojamiento y alquiler de autos y bicis de OpenStreetMap
   · app/data/actividades.json   actividades de deporte, recreación y paseos de la agenda oficial de la Intendencia que todavía
                                 no terminaron (se renuevan solas cada temporada) y lugares para hacer deporte al aire libre
                                 cargados en OpenStreetMap (clubes náuticos, escalada, skate, etc.)
@@ -11,7 +12,7 @@ No inventa ni clasifica nada: la app muestra los valores medidos con su fecha y,
 manda a la página oficial. Cada parte se valida y, si algo falla o da valores absurdos, NO se toca el archivo anterior.
 Solo usa la biblioteca estándar de Python.
 
-Uso:  python3 scripts/actualizar_datos_diarios.py [--solo playas|cotizaciones|actividades]
+Uso:  python3 scripts/actualizar_datos_diarios.py [--solo playas|cotizaciones|actividades|servicios] [--osm-archivo extracto.json(.gz)]
 Salida: 0 si todo se actualizó, 1 si alguna parte falló (la otra igual se guarda).
 """
 import csv, datetime as dt, html, io, json, re, sys, time, unicodedata, urllib.parse, urllib.request
@@ -149,13 +150,16 @@ CATEGORIAS = {24: "deportes", 33: "paseos", 34: "recreacion"}
 OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter",
             "https://overpass.private.coffee/api/interpreter"]
 BBOX_MVD = "-34.94,-56.44,-34.70,-56.02"   # sur, oeste, norte, este
-CONSULTA_OSM = f"""[out:json][timeout:120];
+CONSULTA_OSM = f"""[out:json][timeout:150];
 (
   nwr["sport"~"climbing|canoe|kayak|surfing|windsurfing|kitesurfing|sailing|rowing|scuba_diving|skateboard|stand_up_paddleboarding"]["name"]({BBOX_MVD});
   nwr["leisure"="marina"]["name"]({BBOX_MVD});
   nwr["shop"~"^(water_sports|outdoor|surf)$"]["name"]({BBOX_MVD});
+  nwr["amenity"~"^(car_rental|atm|bureau_de_change|bicycle_rental)$"]({BBOX_MVD});
+  nwr["tourism"~"^(hotel|hostel|guest_house|apartment|motel)$"]["name"]({BBOX_MVD});
 );
 out center tags;"""
+_OSM = {}   # una sola consulta a OpenStreetMap por corrida, compartida por actividades y servicios
 
 
 def limpiar_html(v):
@@ -269,7 +273,7 @@ def tipo_osm(t):
             return tipo
     if t.get("leisure") == "marina":
         return "puerto"
-    if t.get("shop") in ("water_sports", "outdoor", "surf"):
+    if t.get("shop") in ("water_sports", "outdoor", "surf") and not re.search(r"armer", t.get("name", ""), re.I):
         return "tienda"
     return None
 
@@ -303,17 +307,84 @@ def validar_osm(lugares):
             raise ValueError(f"fuera de Montevideo: {p['nombre']}")
 
 
-def actualizar_osm():
+def elementos_osm():
+    """Elementos de OpenStreetMap: de un archivo local (--osm-archivo, por ejemplo un extracto de Geofabrik) o de Overpass."""
+    if "e" in _OSM:
+        return _OSM["e"]
+    if "--osm-archivo" in sys.argv:
+        ruta = sys.argv[sys.argv.index("--osm-archivo") + 1]
+        abrir = __import__("gzip").open if ruta.endswith(".gz") else open
+        with abrir(ruta, "rt", encoding="utf-8") as f:
+            _OSM["e"] = json.load(f)["elements"]
+        return _OSM["e"]
     ultimo = None
     for servidor in OVERPASS:
         try:
-            d = json.loads(bajar(servidor, urllib.parse.urlencode({"data": CONSULTA_OSM}).encode(), tiempo=180))
-            lugares = resumir_osm(d.get("elements", []))
-            validar_osm(lugares)
-            return lugares
+            d = json.loads(bajar(servidor, urllib.parse.urlencode({"data": CONSULTA_OSM}).encode(), tiempo=200))
+            if len(d.get("elements", [])) < 50:
+                raise ValueError("OpenStreetMap devolvió muy pocos elementos")
+            _OSM["e"] = d["elements"]
+            return _OSM["e"]
         except Exception as e:
             ultimo = e
     raise ultimo
+
+
+def actualizar_osm():
+    lugares = resumir_osm(elementos_osm())
+    validar_osm(lugares)
+    return lugares
+
+
+SUB_SERVICIO = {"atm": "cajero", "bureau_de_change": "cambio", "car_rental": "alquiler_autos", "bicycle_rental": "alquiler_bici"}
+NOMBRE_GENERICO = {"cajero": "Cajero automático", "cambio": "Casa de cambio", "alquiler_bici": "Alquiler de bicicletas"}
+ERRORES_CONOCIDOS = re.compile(r"motor oils?|aceites?", re.I)   # etiquetas mal puestas en OSM (no son alquiler de autos)
+
+
+def resumir_servicios(elementos):
+    salida, vistos = [], set()
+    for e in elementos:
+        t = e.get("tags") or {}
+        lat, lon = (e.get("lat"), e.get("lon")) if "lat" in e else ((e.get("center") or {}).get("lat"), (e.get("center") or {}).get("lon"))
+        if lat is None:
+            continue
+        sub = SUB_SERVICIO.get(t.get("amenity")) or ("alojamiento" if t.get("tourism") in ("hotel", "hostel", "guest_house", "apartment", "motel") else None)
+        if not sub:
+            continue
+        nombre = (t.get("name") or t.get("brand") or t.get("operator") or NOMBRE_GENERICO.get(sub) or "").strip()
+        if not nombre or (sub == "alquiler_autos" and ERRORES_CONOCIDOS.search(nombre)):
+            continue
+        clave = (norm(nombre), sub, round(lat, 4), round(lon, 4))
+        if clave in vistos:
+            continue
+        vistos.add(clave)
+        web = t.get("website") or t.get("contact:website") or None
+        if web and not re.match(r"^https?://[^\s]+$", web):
+            web = None
+        tel = t.get("phone") or t.get("contact:phone") or None
+        if tel and not re.fullmatch(r"[+0-9 ()-]{6,24}", tel.split(";")[0].strip()):
+            tel = None
+        dire = " ".join(x for x in (t.get("addr:street"), t.get("addr:housenumber")) if x) or None
+        salida.append({"id": f"osm-{e['type'][0]}{e['id']}", "nombre": nombre[:100], "sub": sub,
+                       "tipo": t.get("tourism") if sub == "alojamiento" else None,
+                       "lat": round(lat, 6), "lon": round(lon, 6), "web": web, "tel": tel.split(";")[0].strip() if tel else None,
+                       "horario": (t.get("opening_hours") or "")[:120] or None, "direccion": dire})
+    return sorted(salida, key=lambda x: (x["sub"], norm(x["nombre"])))
+
+
+def validar_servicios(ls):
+    if len(ls) < 30:
+        raise ValueError("muy pocos servicios de OpenStreetMap")
+    for p in ls:
+        if not (-34.94 < p["lat"] < -34.70 and -56.44 < p["lon"] < -56.02):
+            raise ValueError(f"fuera de Montevideo: {p['nombre']}")
+
+
+def actualizar_servicios(hoy):
+    ls = resumir_servicios(elementos_osm())
+    validar_servicios(ls)
+    return {"generado": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "fuente": "© colaboradores de OpenStreetMap (ODbL)",
+            "url": "https://www.openstreetmap.org/copyright", "lugares": ls}
 
 
 def actualizar_actividades(hoy):
@@ -358,7 +429,8 @@ def main():
     hoy = dt.datetime.now(dt.timezone(dt.timedelta(hours=-3))).date()   # hora de Montevideo
     errores = 0
     for nombre, archivo, fn in (("playas", "playas.json", actualizar_playas), ("cotizaciones", "cotizaciones.json", actualizar_cotizaciones),
-                                 ("actividades", "actividades.json", actualizar_actividades)):
+                                 ("actividades", "actividades.json", actualizar_actividades),
+                                 ("servicios", "servicios_osm.json", actualizar_servicios)):
         if solo and solo != nombre:
             continue
         try:

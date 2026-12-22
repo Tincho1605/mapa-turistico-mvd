@@ -15,24 +15,27 @@ const S = {
 };
 
 // ---------- capas de servicios y complementarias (preferencias guardadas solo en el dispositivo) ----------
-const SERV = ["comisaria", "hospital", "banio", "estacionamiento", "terminal", "info_turistica"];
+const SERV = ["comisaria", "hospital", "banio", "cajero", "cambio", "alojamiento", "alquiler_autos", "alquiler_bici", "estacionamiento", "terminal", "info_turistica"];
 const TUR = CATS.filter((k) => k !== "servicios");
-const CAPAS_INICIALES = { seg: true, paradas: false, serv: Object.fromEntries(SERV.map((k) => [k, false])) };   // Denuncias activada; el resto apagado
+const CAPAS_INICIALES = { seg: false, paradas: false, serv: Object.fromEntries(SERV.map((k) => [k, false])) };   // todo apagado: al entrar se ve solo el mapa
 function leerCapas() {
   const g = almacen.leer("capas");
-  if (!g || g.v !== 1) return JSON.parse(JSON.stringify(CAPAS_INICIALES));
+  if (!g || g.v !== 2) return JSON.parse(JSON.stringify(CAPAS_INICIALES));   // v2: el mapa de denuncias pasó a estar apagado para todos
   return { seg: !!g.seg, paradas: !!g.paradas, serv: Object.fromEntries(SERV.map((k) => [k, !!g.serv?.[k]])) };
 }
-const guardarCapas = () => almacen.guardar("capas", { v: 1, ...S.capas });
+const guardarCapas = () => almacen.guardar("capas", { v: 2, ...S.capas });
 S.capas = leerCapas();
 
 // ---------- idioma ----------
 const tr = (k, l = S.lang) => k.split(".").reduce((o, x) => (o == null ? o : o[x]), TXT[l]);
-const t = (k, o) => { let v = tr(k); if (v === undefined) v = tr(k, "es"); return o ? fmt(v, o) : v; };
-const nombreDe = (p) => (S.lang === "en" && p.nombre_en) || (S.lang === "pt" && p.nombre_pt) || p.nombre;
+const t = (k, o) => { let v = tr(k); if (v === undefined && S.lang !== "es") v = tr(k, "en"); if (v === undefined) v = tr(k, "es"); return o ? fmt(v, o) : v; };
+const nombreDe = (p) => (S.lang === "pt" && p.nombre_pt) || (S.lang !== "es" && p.nombre_en) || p.nombre;
+// textos de los datos (por qué visitar, recorridos…): vienen en es/en/pt; en francés y chino se muestran en inglés
+const deIdioma = (o) => (o ? o[S.lang] || (S.lang !== "es" && S.lang !== "pt" ? o.en : null) || o.es || Object.values(o)[0] : o);
 function idiomaInicial() {
   const g = almacen.leer("idioma"); if (g && TXT[g]) return g;
-  const n = (navigator.language || "es").slice(0, 2).toLowerCase(); return TXT[n] ? n : "es";
+  for (const l of navigator.languages || [navigator.language || "en"]) { const n = String(l).slice(0, 2).toLowerCase(); if (TXT[n]) return n; }
+  return "en";   // navegador en un idioma que la guía no tiene: inglés, que entiende más gente que el español
 }
 // ---------- modo nocturno: sigue al sistema hasta que la persona elige (se guarda solo en el dispositivo) ----------
 const temaActual = () => document.documentElement.dataset.tema || (matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "claro");
@@ -40,13 +43,13 @@ function aplicarTema(tema, guardar = false) {
   if (tema) document.documentElement.dataset.tema = tema;
   if (guardar) almacen.guardar("tema", tema);
   const oscuro = temaActual() === "oscuro", b = $("btnTema");
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", oscuro ? "#0d1820" : "#0f2a3d");
-  if (b) { b.setAttribute("aria-pressed", String(oscuro)); b.setAttribute("aria-label", t(oscuro ? "temaClaro" : "temaOscuro")); b.title = t(oscuro ? "temaClaro" : "temaOscuro"); }
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", oscuro ? "#0f1113" : "#f6f7f8");
+  if (b) { b.setAttribute("aria-pressed", String(oscuro)); const tx = $("temaTxt"); if (tx) tx.textContent = t(oscuro ? "temaClaroCorto" : "temaOscuroCorto"); }
 }
 function aplicarIdioma() {
-  document.documentElement.lang = S.lang;
+  document.documentElement.lang = S.lang === "zh" ? "zh-Hans" : S.lang;
   document.querySelectorAll("[data-t]").forEach((el) => { const v = t(el.dataset.t); if (typeof v === "string") el.textContent = v; });
-  document.querySelectorAll("[data-t-placeholder]").forEach((el) => { el.placeholder = t(el.dataset.tPlaceholder === "buscar" && window.innerWidth < 430 ? "buscarCorto" : el.dataset.tPlaceholder); });   // en pantallas angostas, el texto corto (no se corta)
+  document.querySelectorAll("[data-t-placeholder]").forEach((el) => { el.placeholder = t(el.dataset.tPlaceholder === "buscar" && (window.innerWidth < 430 || lateral()) ? "buscarCorto" : el.dataset.tPlaceholder); });   // en pantallas angostas, el texto corto (no se corta)
   document.querySelectorAll("[data-t-aria]").forEach((el) => el.setAttribute("aria-label", t(el.dataset.tAria)));
   $("idiomaActual").textContent = S.lang.toUpperCase();
   document.querySelectorAll("#menuIdioma [data-lang]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.lang === S.lang)));
@@ -77,34 +80,39 @@ async function cargar(url) { const r = await fetch(url); if (!r.ok) throw new Er
 //  · intermedio: iconos chicos solo de los lugares más relevantes, separados para que no se tapen;
 //  · cerca (zoom ≥ ZOOM.cerca): cada lugar que entra sin taparse a otro, con su nombre si hay espacio.
 // El orden lo da la relevancia de cada lugar (destacado, tipo, foto y texto curado). Los números se ajustaron probando en el mapa.
-const ZOOM = { lejos: 12, cerca: 15, nombres: 16 };
-const ESPACIO = { 13: 46, 14: 42, 15: 44, 16: 38, 17: 32, 18: 28 };   // separación mínima entre iconos, en píxeles de pantalla
-const espacio = (z) => ESPACIO[Math.min(18, Math.max(13, z))];
-const PUNTAJE_MIN = { 13: 40, 14: 22 };                         // en el zoom intermedio solo entran los lugares relevantes
+const ZOOM = { lejos: 13, cerca: 16, nombres: 17 };
+const ESPACIO = { 14: 54, 15: 48, 16: 40, 17: 34, 18: 28 };   // separación mínima entre iconos, en píxeles de pantalla
+const espacio = (z) => ESPACIO[Math.min(18, Math.max(14, z))];
+const PUNTAJE_MIN = { 14: 40, 15: 22 };                         // en los zooms intermedios solo entran los lugares relevantes
 const PESO = { atraccion: 60, museo: 55, playa: 55, mirador: 55, edificio_historico: 50, mercado: 50, teatro: 45, estadio: 40, parque: 40,
   centro_cultural: 35, carnaval: 35, feria: 35, centro_comercial: 30, jardin: 30, galeria: 25, memoria: 25, plaza: 25, biblioteca: 20,
   artesanias: 20, familiar: 20, monumento: 15, parrilla: 12, restaurante: 10, cafe: 10, bar: 8, heladeria: 6, centro_barrial: 0,
   // servicios: solo se ven si la persona encendió su capa, así que van alto
-  info_turistica: 70, hospital: 66, comisaria: 64, terminal: 62, banio: 56, estacionamiento: 52 };
+  info_turistica: 70, hospital: 66, comisaria: 64, terminal: 62, alquiler_autos: 58, banio: 56, cajero: 55, cambio: 54, alojamiento: 53, alquiler_bici: 53, estacionamiento: 52 };
 const IC_SERV = { terminal: "bus" };
 const puntaje = (p) => (p._pt ??= (p.destacado ? 1000 : 0) + (PESO[p.sub] ?? 10) + (p.foto ? 20 : 0) + (p.porque ? 15 : 0) + (p.validacion === "oficial" ? 4 : 0));
 const reducido = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Panel al costado en pantallas anchas y en celulares girados (horizontal); en el resto, panel inferior deslizable.
+// La misma condición está en app.css: si cambia en un lado, cambiarla en el otro.
+const MQ_LATERAL = matchMedia("(min-width: 900px), (orientation: landscape) and (min-width: 560px) and (max-height: 600px)");
+const lateral = () => MQ_LATERAL.matches;
 
 function crearMapa() {
   const m = L.map("mapa", { zoomControl: false, maxBounds: LIMITES, minZoom: 11, maxZoom: 19, tap: true }).setView([-34.905, -56.18], 13);
-  L.control.zoom({ position: "bottomright" }).addTo(m);
+  if (matchMedia("(hover: hover) and (pointer: fine)").matches) L.control.zoom({ position: "bottomright" }).addTo(m);   // en pantallas táctiles se acerca con dos dedos
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19,
     attribution: '© <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">OpenStreetMap</a>' }).addTo(m);
+  m.attributionControl.setPosition("bottomleft");   // abajo a la izquierda: no choca con el botón de ubicación
   S.mapa = m;
   S.capaLug = L.layerGroup().addTo(m);
   m.on("moveend", mostrarLugares);           // también se dispara al terminar cada cambio de zoom
   m.on("zoomend moveend", actualizarParadas);
   m.on("click", () => cerrarMini());         // tocar el mapa vacío cierra la ficha compacta
-  if (new URLSearchParams(location.search).has("prueba")) window.__dmvd = { mapa: m, S };   // solo para las pruebas automáticas
+  if (new URLSearchParams(location.search).has("prueba")) window.__dmvd = { mapa: m, S, zona: (lat, lon) => vigilarZona([lat, lon]), barrioEn };   // solo para las pruebas automáticas
 }
 function iconoPdi(p) {
   const k = p.cat === "servicios" ? IC_SERV[p.sub] || p.sub : p.cat;
-  return L.divIcon({ className: "pdi-mk", iconSize: [32, 32], iconAnchor: [16, 16],
+  return L.divIcon({ className: "pdi-mk", iconSize: [26, 26], iconAnchor: [13, 13],
     html: `<span class="pdi c-${p.cat}${p.destacado ? " dest" : ""}">${icono(k)}</span><span class="pdi-nom">${esc(nombreDe(p))}</span>` });
 }
 function marcador(p) {
@@ -189,7 +197,7 @@ function colocar(z) {
 const medidor = document.createElement("canvas").getContext("2d");
 function ponerNombres(ubic, z) {
   medidor.font = "600 12px Inter, system-ui, sans-serif";
-  const T = 64, grilla = new Map(), ICONO = 13, ANCHO = 128;
+  const T = 64, grilla = new Map(), ICONO = 11, ANCHO = 128;
   const celdasDe = (c) => { const r = []; for (let x = Math.floor(c[0] / T); x <= Math.floor(c[2] / T); x++) for (let y = Math.floor(c[1] / T); y <= Math.floor(c[3] / T); y++) r.push(x + "," + y); return r; };
   const agregar = (c) => celdasDe(c).forEach((k) => (grilla.get(k) || grilla.set(k, []).get(k)).push(c));
   const choca = (c, propia) => celdasDe(c).some((k) => (grilla.get(k) || []).some((o) => o !== propia && o[0] < c[2] && o[2] > c[0] && o[1] < c[3] && o[3] > c[1]));
@@ -203,7 +211,7 @@ function ponerNombres(ubic, z) {
     const lineas = w0 <= ANCHO ? 1 : w0 <= ANCHO * 1.7 ? 2 : 0; if (!lineas) continue;
     const w = lineas === 1 ? Math.ceil(w0) : ANCHO, h = lineas === 1 ? 16 : 31;
     for (const lado of ["der", "izq"]) {
-      const x0 = lado === "der" ? u.pt.x + 15 : u.pt.x - 15 - w;
+      const x0 = lado === "der" ? u.pt.x + 13 : u.pt.x - 13 - w;
       const c = [x0 - 3, u.pt.y - h / 2 - 2, x0 + w + 3, u.pt.y + h / 2 + 2];
       if (!choca(c, iconos.get(id))) { agregar(c); u.nom = lado; u.lineas = lineas; break; }
     }
@@ -269,14 +277,14 @@ function abrirMini(p, { enfocarla = false, refrescar = false } = {}) {
   el.hidden = false; el.classList.remove("cierra", "abre"); clearTimeout(el._cierra);
   if (!reducido()) { void el.offsetWidth; el.classList.add("abre"); }
   document.documentElement.classList.add("con-mini");
-  if (window.innerWidth < 900 && (estadoPanel === "medio" || estadoPanel === "max")) { S.panelAntesMini ??= estadoPanel; panel("min"); }
+  if (!lateral() && (estadoPanel === "medio" || estadoPanel === "max")) { S.panelAntesMini ??= estadoPanel; panel("min"); }
   requestAnimationFrame(() => verSobreMini(p));
   if (enfocarla) el.querySelector("[data-accion=verFicha]").focus();
 }
 // Si la ficha compacta (o el panel) tapa el lugar elegido, el mapa se corre lo justo.
 function verSobreMini(p) {
   const m = S.mapa, pt = m.latLngToContainerPoint([p.lat, p.lon]), r = $("miniFicha").getBoundingClientRect(), mr = m.getContainer().getBoundingClientRect();
-  const izq = window.innerWidth >= 900 ? $("panel").getBoundingClientRect().right - mr.left + 24 : 24;
+  const izq = lateral() ? $("panel").getBoundingClientRect().right - mr.left + 24 : 24;
   const arriba = $("chips").getBoundingClientRect().bottom - mr.top + 28, abajo = r.top - mr.top - 28;
   let dx = 0, dy = 0;
   if (pt.y > abajo) dy = pt.y - abajo; else if (pt.y < arriba) dy = pt.y - arriba;
@@ -291,13 +299,13 @@ function cerrarMini({ restaurar = true } = {}) {
   if (reducido()) el.hidden = true;
   else { el.classList.remove("abre"); el.classList.add("cierra"); el._cierra = setTimeout(() => { el.hidden = true; el.classList.remove("cierra"); }, 160); }
   if (S.vista?.v !== "lugar") resaltar(null);
-  if (restaurar && S.panelAntesMini && window.innerWidth < 900) panel(S.panelAntesMini);
+  if (restaurar && S.panelAntesMini && !lateral()) panel(S.panelAntesMini);
   S.panelAntesMini = null;
 }
 function enfocar(lat, lon, zoom = 16) {
   const m = S.mapa; const z = Math.max(m.getZoom(), zoom);
   // deja visible el punto por encima del panel en celulares
-  const panel = window.innerWidth < 900 ? (parseInt(getComputedStyle(document.documentElement).getPropertyValue("--panel-alto")) || 150) : 0;
+  const panel = !lateral() ? (parseInt(getComputedStyle(document.documentElement).getPropertyValue("--panel-alto")) || 150) : 0;
   const pt = m.project([lat, lon], z).add([0, panel / 2]);
   if (reducido()) m.setView(m.unproject(pt, z), z, { animate: false }); else m.flyTo(m.unproject(pt, z), z, { duration: 0.6 });
 }
@@ -331,9 +339,8 @@ function htmlCapas(conIds = false) {
       <span class="estado">${esc(t(on ? "activada" : "desactivada"))}</span>
       <input type="checkbox" role="switch" data-capa-sw="${clave}" ${id ? `id="${id}"` : ""} ${on ? "checked" : ""} ${sinDatos ? "disabled" : ""} aria-label="${esc(nombre)}"></label>`;
   };
-  return fila("seg", t("capa.seg"), t("capaSub.seg")) +
-    SERV.map((k) => fila(k, t("capa." + k), t("capaSub." + k))).join("") +
-    fila("paradas", t("capa.paradas"), t("capaSub.paradas"));
+  return SERV.map((k) => fila(k, t("capa." + k), t("capaSub." + k))).join("") +
+    fila("paradas", t("capa.paradas"), t("capaSub.paradas")) + fila("seg", t("capa.seg"), t("capaSub.seg"));
 }
 function sincronizarCapas() {
   document.querySelectorAll("[data-capa-fila]").forEach((el) => {
@@ -377,10 +384,11 @@ function cambioFiltros() {
 }
 
 // ---------- panel (bottom sheet) ----------
-const ALTOS = { oculto: () => 52, min: () => 148, medio: () => Math.round(window.innerHeight * 0.46), max: () => window.innerHeight - Math.ceil($("chips").getBoundingClientRect().bottom + 6) };
-let estadoPanel = "medio";
+const altoVentana = () => Math.round(window.visualViewport?.height || window.innerHeight);
+const ALTOS = { oculto: () => 30, min: () => (altoVentana() < 600 ? 104 : 118), medio: () => Math.round(altoVentana() * 0.48), max: () => altoVentana() - Math.ceil($("chips").getBoundingClientRect().bottom + 6) };
+let estadoPanel = "min";
 // con el panel muy alto (celular), los botones flotantes del mapa se esconden para no quedar debajo del buscador
-const marcarPanelAlto = (h) => document.documentElement.classList.toggle("panel-alto", window.innerWidth < 900 && h > window.innerHeight * 0.62);
+const marcarPanelAlto = (h) => document.documentElement.classList.toggle("panel-alto", !lateral() && h > altoVentana() * 0.62);
 function panel(estado) {
   estadoPanel = estado;
   // panel oculto: queda solo una barra con «Mostrar información» y el mapa se ve entero
@@ -388,21 +396,21 @@ function panel(estado) {
   const izq0 = S.mapa ? S.mapa.getContainer().getBoundingClientRect().left : 0;
   document.documentElement.classList.toggle("panel-oculto", oculto);
   // en la computadora el mapa ocupa también la columna del panel; se corrige para que nada se mueva en la pantalla
-  if (cambia && S.mapa && window.innerWidth >= 900) { const dx = S.mapa.getContainer().getBoundingClientRect().left - izq0; S.mapa.invalidateSize({ pan: false }); if (dx) S.mapa.panBy([dx, 0], { animate: false }); }
+  if (cambia && S.mapa && lateral()) { const dx = S.mapa.getContainer().getBoundingClientRect().left - izq0; S.mapa.invalidateSize({ pan: false }); if (dx) S.mapa.panBy([dx, 0], { animate: false }); }
   $("panelCuerpo").hidden = oculto;
   botonPanel();
-  if (window.innerWidth >= 900) document.documentElement.style.setProperty("--panel-top", Math.ceil($("chips").getBoundingClientRect().bottom + 4) + "px");
-  const alto = window.innerWidth >= 900 ? 0 : ALTOS[estado]();
+  if (lateral()) document.documentElement.style.setProperty("--panel-top", Math.ceil($("chips").getBoundingClientRect().bottom + 4) + "px");
+  const alto = lateral() ? 0 : Math.max(30, Math.min(ALTOS[estado](), ALTOS.max()));
   document.documentElement.style.setProperty("--panel-alto", alto + "px"); marcarPanelAlto(alto);
 }
 function botonPanel() {
   const b = $("btnPanel"), oculto = estadoPanel === "oculto";
   b.setAttribute("aria-expanded", String(!oculto));
-  b.querySelector(".txt").textContent = t(oculto ? "mostrarInfo" : "ocultarInfo");
+  b.setAttribute("aria-label", t(oculto ? "mostrarInfo" : "ocultarInfo"));
   b.title = t(oculto ? "mostrarInfoTit" : "ocultarInfoTit");
 }
 function alternarPanel() {
-  if (estadoPanel === "oculto") panel(S.panelAntesOculto || "medio");
+  if (estadoPanel === "oculto") panel(S.panelAntesOculto && S.panelAntesOculto !== "oculto" ? S.panelAntesOculto : "min");
   else { S.panelAntesOculto = estadoPanel; panel("oculto"); }
 }
 function initArrastre() {
@@ -419,19 +427,27 @@ function initArrastre() {
   };
   asa.addEventListener("pointerup", fin); asa.addEventListener("pointercancel", fin);
   asa.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); panel(estadoPanel === "max" ? "min" : estadoPanel === "min" ? "medio" : "max"); } });
-  window.addEventListener("resize", debounce(() => { panel(estadoPanel); const b = $("buscar"); if (b) b.placeholder = t(window.innerWidth < 430 ? "buscarCorto" : "buscar"); }, 150));
+  // auto-ajuste: girar el celular, cambiar el tamaño de la ventana o abrir el teclado recalcula todo
+  const ajustar = debounce(() => {
+    panel(estadoPanel); S.mapa?.invalidateSize({ pan: false });
+    const b = $("buscar"); if (b) b.placeholder = t(window.innerWidth < 430 || lateral() ? "buscarCorto" : "buscar");
+  }, 120);
+  window.addEventListener("resize", ajustar); window.addEventListener("orientationchange", ajustar);
+  window.visualViewport?.addEventListener("resize", ajustar);
+  MQ_LATERAL.addEventListener?.("change", () => { if (!lateral() && estadoPanel === "medio") estadoPanel = "min"; ajustar(); });
 }
 
 // ---------- navegación entre vistas ----------
 function abrir(vista, { reemplazar = false } = {}) {
   if (S.vista && !reemplazar) S.pila.push(S.vista);
+  if (!lateral() && vista.v !== "inicio" && vista.v !== "lugar" && estadoPanel !== "max" && estadoPanel !== "medio") panel("medio");
   render(vista);
   const h = hashDe(vista); if (h !== null && location.hash !== h) history.replaceState(null, "", h || location.pathname);
 }
 function volver() { const v = S.pila.pop() || { v: "inicio" }; render(v); history.replaceState(null, "", hashDe(v) || location.pathname); }
 function hashDe(v) {
   return { lugar: "#l=" + v.id, recorrido: "#r=" + v.id, barrio: "#b=" + v.cod, inicio: "", favoritos: "#favoritos", mirec: "#mi-recorrido" }[v.v] ??
-    (["recorridos", "barrios", "playas", "seguridad", "accesibilidad", "fuentes", "privacidad", "creditos", "info", "cerca", "arma", "ahora", "segcomparar", "segmetodo", "actividades"].includes(v.v) ? "#" + v.v : null);
+    (["recorridos", "barrios", "playas", "seguridad", "accesibilidad", "fuentes", "privacidad", "creditos", "info", "cerca", "arma", "ahora", "segcomparar", "segmetodo", "actividades", "transporte"].includes(v.v) ? "#" + v.v : null);
 }
 function render(vista, silencioso = false) {
   S.vista = vista;
@@ -489,20 +505,18 @@ const AHORA = {
 const vacio = (msg, ic = "pin") => `<div class="estado-vacio">${icono(ic)}<p>${esc(msg)}</p></div>`;
 
 // ---------- vistas ----------
+// Accesos del inicio (en el panel cerrado se ve solo esta fila)
+const ATAJOS = [["cerca", "pin"], ["ahora", "reloj"], ["transporte", "auto"], ["crucero", "barco"], ["actividades", "ola"], ["lluvia", "paraguas"], ["moneda", "cambio"], ["ayuda", "alerta"]];
+const UBER = "https://m.uber.com/ul/?action=setPickup&pickup=my_location";
+const uberHasta = (p) => UBER + `&dropoff[latitude]=${p.lat}&dropoff[longitude]=${p.lon}&dropoff[nickname]=${encodeURIComponent(nombreDe(p).slice(0, 60))}`;
+const TRANSPORTE = { cabify: "https://cabify.com/uy", taxi141app: "https://apps.apple.com/app/id1524856142", voyEnTaxi: "https://apps.apple.com/app/id939470696" };
 const VISTAS = {
   inicio() {
     const dest = S.lugares.filter((p) => p.destacado && p.foto);
     const playas = S.lugares.filter((p) => p.sub === "playa" && p.foto);
-    const cg = S.lugares.filter((p) => p.destacado && ["cultura", "gastronomia"].includes(p.cat));
     const prior = Object.keys(S.barriosInfo);
-    return `<p class="lema">${esc(t("lema"))}</p>
-      <button class="ahora-card" type="button" data-ir="ahora">${icono("reloj")}<span><b>${esc(t("ahora"))}</b><small>${esc(t("ahoraCorto"))}</small></span></button>
+    return `<div class="atajos-fila">${ATAJOS.map(([v, ic]) => `<button type="button" class="atajo-r${v === "ayuda" ? " urgente" : ""}" data-ir="${v}"><span class="ic">${icono(ic)}</span><span class="tx">${esc(t("atajo." + v))}</span></button>`).join("")}</div>
       ${chipCrucero()}
-      <div class="atajos"><button class="atajo" type="button" data-ir="crucero">${icono("ruta")}<span><b>${esc(t("cruceroCorto"))}</b><small>${esc(t("cruceroSub"))}</small></span></button>
-      <button class="atajo" type="button" data-ir="lluvia">${icono("agua")}<span><b>${esc(t("lluviaCorto"))}</b><small>${esc(t("lluviaSub"))}</small></span></button>
-      <button class="atajo" type="button" data-ir="actividades">${icono("agua")}<span><b>${esc(t("actTit"))}</b><small>${esc(t("actSub"))}</small></span></button>
-      <button class="atajo" type="button" data-ir="moneda">${icono("ticket")}<span><b>${esc(t("monedaTit"))}</b><small>${esc(t("monedaSub"))}</small></span></button></div>
-      ${S.pos ? "" : `<button class="btn sec ancho" type="button" data-accion="ubicacion">${icono("pin")}${esc(t("cerca"))}</button>`}
       ${S.pos ? `<h3>${esc(t("cerca"))}<button type="button" data-ir="cerca">${esc(t("verTodos"))}</button></h3><div class="carrusel">${filtrados({ radio: 1500 }).sort((a, b) => distA(a) - distA(b)).slice(0, 10).map(tarjeta).join("") || `<p class="nota">${esc(t("sinResultados"))}</p>`}</div>` : ""}
       <h3>${esc(t("destacados"))}<button type="button" data-ir="lista">${esc(t("verTodos"))}</button></h3><div class="carrusel">${dest.slice(0, 14).map(tarjeta).join("")}</div>
       <h3>${esc(t("recorridos"))}<button type="button" data-ir="recorridos">${esc(t("verTodos"))}</button></h3>
@@ -510,7 +524,6 @@ const VISTAS = {
       <h3>${esc(t("barrios"))}<button type="button" data-ir="barrios">${esc(t("verTodos"))}</button></h3>
       <div class="segmentado">${prior.slice(0, 8).map((n) => `<button type="button" data-barrio="${codBarrio(n)}">${esc(n)}</button>`).join("")}</div>
       <h3>${esc(t("playas"))}<button type="button" data-ir="playas">${esc(t("verTodos"))}</button></h3><div class="carrusel">${playas.slice(0, 10).map(tarjeta).join("")}</div>
-      <h3>${esc(t("cultura_gastro"))}</h3><div class="carrusel">${cg.map(tarjeta).join("")}</div>
       ${pie()}`;
   },
   lista(v) {
@@ -564,12 +577,12 @@ const VISTAS = {
   recorridos() {
     return cab(t("recorridos")) + `<button class="btn ancho" type="button" data-ir="arma">${icono("ruta")}${esc(t("armaTu"))}</button>
       ${S.miRec.ids.length ? `<p><button class="btn sec ancho" type="button" data-ir="mirec">${esc(t("miRecorrido"))} · ${esc(t("paradas", { n: S.miRec.ids.length }))}</button></p>` : ""}
-      <ul class="lista">${S.recorridos.map((r) => `<li><button type="button" class="fila c-tinta" data-rec="${esc(r.id)}"><span class="mini">${fotoRec(r)}</span><span class="info"><b>${esc(r.nombre[S.lang] || r.nombre.es)}</b><small>${esc(t("paradas", { n: r.lugares.length }))} · ${esc(fDist(r.distancia_m))} · ${esc(t(r.modo === "auto" ? "auto" : "pie"))}</small></span></button></li>`).join("")}</ul>`;
+      <ul class="lista">${S.recorridos.map((r) => `<li><button type="button" class="fila c-tinta" data-rec="${esc(r.id)}"><span class="mini">${fotoRec(r)}</span><span class="info"><b>${esc(deIdioma(r.nombre))}</b><small>${esc(t("paradas", { n: r.lugares.length }))} · ${esc(fDist(r.distancia_m))} · ${esc(t(r.modo === "auto" ? "auto" : "pie"))}</small></span></button></li>`).join("")}</ul>`;
   },
   recorrido(v) {
     const r = S.recorridos.find((x) => x.id === v.id); if (!r) return vacio(t("sinResultados"));
     const ls = r.lugares.map((i) => S.porId.get(i)).filter(Boolean);
-    return cab(r.nombre[S.lang] || r.nombre.es) + resumenRuta(r.distancia_m, r.duracion_s, r.modo) + pasos(ls, r.tramos, false) +
+    return cab(deIdioma(r.nombre)) + resumenRuta(r.distancia_m, r.duracion_s, r.modo) + pasos(ls, r.tramos, false) +
       `<div class="btn-fila"><button class="btn" type="button" data-accion="editarRec" data-id="${esc(r.id)}">${esc(t("personalizar"))}</button><a class="btn sec" href="${esc(gmapsRuta(ls, r.modo))}" target="_blank" rel="noopener">${esc(t("abrirRuta"))}</a></div>
       <p class="nota">${esc(t("segunMotor"))}</p>`;
   },
@@ -610,7 +623,7 @@ const VISTAS = {
     const otrosLug = aqui.filter((p) => !p.destacado && ["turismo", "cultura", "experiencias"].includes(p.cat) && p.sub !== "centro_barrial");
     const recs = S.recorridos.filter((r) => r.lugares.some((i) => S.porId.get(i)?.barrio_cod === Number(v.cod)));
     const sec = (tit, ls, n = 10) => (ls.length ? `<h3>${esc(tit)}</h3><div class="carrusel">${ls.slice(0, n).map(tarjeta).join("")}</div>` : "");
-    return cab(b.nombre) + `<h3>${esc(t("sobreBarrio"))}</h3><p>${info ? esc(info[S.lang] || info.es) : `<span class="nota">${esc(t("sinDescBarrio"))}</span>`}</p>
+    return cab(b.nombre) + `<h3>${esc(t("sobreBarrio"))}</h3><p>${info ? esc(deIdioma(info)) : `<span class="nota">${esc(t("sinDescBarrio"))}</span>`}</p>
       ${sec(t("destacados"), dest)}${sec(t("cat.turismo") + " · " + t("cat.cultura"), otrosLug.sort((a, b) => (b.foto ? 1 : 0) - (a.foto ? 1 : 0)))}${sec(t("cat.naturaleza"), verdes)}${sec(t("cat.gastronomia"), comer.sort((a, b) => (b.foto ? 1 : 0) - (a.foto ? 1 : 0)), 12)}
       ${recs.length ? `<h3>${esc(t("recEnBarrio"))}</h3><div class="carrusel">${recs.map(tarjetaRec).join("")}</div>` : ""}
       <div class="btn-fila"><button class="btn" type="button" data-accion="verBarrio" data-cod="${esc(v.cod)}">${esc(t("verLugares", { n: aqui.filter((p) => p.cat !== "servicios").length }))}</button>
@@ -664,6 +677,24 @@ const VISTAS = {
       <div class="btn-fila"><button class="btn sec" type="button" data-accion="ayudaCapa" data-capa="hospital">${icono("hospital")}${esc(t("ayudaHospitales"))}</button></div>
       <h3>${esc(t("ayudaDocTit"))}</h3><p>${esc(t("ayudaDocTxt"))}</p>
       <p class="nota">${esc(t("ayudaFuente"))}</p>`;
+  },
+  // ---------- transporte: apps para pedir auto, radio taxi, ómnibus y alquileres ----------
+  transporte() {
+    const orden = (a, b) => (S.pos ? distA(a) - distA(b) : a.nombre.localeCompare(b.nombre));
+    const autos = S.lugares.filter((p) => p.sub === "alquiler_autos").sort(orden), bicis = S.lugares.filter((p) => p.sub === "alquiler_bici").sort(orden);
+    const ext = (href, ic, tit, sub, cls = "") => `<a class="trans-btn ${cls}" href="${esc(href)}" target="_blank" rel="noopener">${icono(ic)}<span><b>${esc(tit)}</b><small>${esc(sub)}</small></span></a>`;
+    return cab(t("transTit")) + `<h3>${esc(t("transApps"))}</h3>
+      <div class="trans-grid">${ext(UBER, "auto", "Uber", t("transAbrirApp"), "uber")}${ext(TRANSPORTE.cabify, "auto", "Cabify", t("transAbrirApp"), "cabify")}</div>
+      <p class="nota">${esc(t("transAppsNota"))}</p>
+      <h3>${esc(t("transTaxi"))}</h3>
+      <a class="btn ancho" href="tel:141">${icono("tel")}${esc(t("transLlamar141"))}</a>
+      <div class="trans-grid">${ext(TRANSPORTE.taxi141app, "taxi", "Taxi 141", t("transIphone"))}${ext(TRANSPORTE.voyEnTaxi, "taxi", "Voy en Taxi", t("transIphone"))}</div>
+      <p class="nota">${esc(t("transAndroid"))}</p>
+      <h3>${esc(t("transBus"))}</h3><p class="nota">${esc(t("transBusTxt"))}</p>
+      <div class="trans-grid">${ext(COMO_IR, "bus", t("transComoIr"), t("transOficial"))}<button type="button" class="trans-btn" data-accion="verParadas">${icono("bus")}<span><b>${esc(t("transParadas"))}</b><small>${esc(t("transEnMapa"))}</small></span></button></div>
+      <h3>${esc(t("transAutos"))}</h3>${autos.length ? `<ul class="lista">${autos.map((p) => fila(p)).join("")}</ul>` : `<p class="nota">${esc(t("capaSinDatos"))}</p>`}
+      ${bicis.length ? `<h3>${esc(t("transBicis"))}</h3><ul class="lista">${bicis.map((p) => fila(p)).join("")}</ul>` : ""}
+      <p class="nota">${esc(t("transFuente"))}</p>`;
   },
   // ---------- planes bajo techo (por si llueve) ----------
   lluvia() {
@@ -739,8 +770,8 @@ const VISTAS = {
         ${esc(t("agua"))}: Intendencia de Montevideo (datos abiertos)${S.playasIM ? " · " + esc(fFecha(S.playasIM.generado.slice(0, 10))) : ""}. ${esc(t("monedaTit"))}: Banco Central del Uruguay${S.cotiz ? " · " + esc(fFecha(S.cotiz.fecha)) : ""}.
         ${esc(t("actTit"))}: Intendencia de Montevideo (eventos.montevideo.gub.uy)${S.acts?.agenda ? " · " + esc(fFecha(S.acts.agenda.generado.slice(0, 10))) : ""}; © OpenStreetMap.</p>`;
   },
-  privacidad() { return cab(t("privTitulo")) + `<div class="texto">${PAGINAS.privacidad[S.lang].map((p) => `<p>${esc(p)}</p>`).join("")}</div>`; },
-  creditos() { return cab(t("creditosTitulo")) + `<div class="texto">${PAGINAS.creditos[S.lang].map((p) => `<p>${esc(p)}</p>`).join("")}</div><p><a class="btn sec" href="https://github.com/Tincho1605/mapa-turistico-mvd" target="_blank" rel="noopener">GitHub</a></p>`; },
+  privacidad() { return cab(t("privTitulo")) + `<div class="texto">${(PAGINAS.privacidad[S.lang] || PAGINAS.privacidad.en).map((p) => `<p>${esc(p)}</p>`).join("")}</div>`; },
+  creditos() { return cab(t("creditosTitulo")) + `<div class="texto">${(PAGINAS.creditos[S.lang] || PAGINAS.creditos.en).map((p) => `<p>${esc(p)}</p>`).join("")}</div><p><a class="btn sec" href="https://github.com/Tincho1605/mapa-turistico-mvd" target="_blank" rel="noopener">GitHub</a></p>`; },
 };
 
 const VISTAS_POST = {
@@ -762,7 +793,7 @@ function fotoRec(r) {   // portada elegida a mano para cada recorrido; si falta,
   return p ? `<img src="${esc(p.foto.src)}" alt="" loading="lazy">` : icono("ruta");
 }
 function tarjetaRec(r) {
-  return `<button type="button" class="tarjeta rec c-tinta" data-rec="${esc(r.id)}"><div class="img">${fotoRec(r)}</div><div class="txt"><b>${esc(r.nombre[S.lang] || r.nombre.es)}</b><small>${esc(t("paradas", { n: r.lugares.length }))} · ${esc(fDist(r.distancia_m))}</small></div></button>`;
+  return `<button type="button" class="tarjeta rec c-tinta" data-rec="${esc(r.id)}"><div class="img">${fotoRec(r)}</div><div class="txt"><b>${esc(deIdioma(r.nombre))}</b><small>${esc(t("paradas", { n: r.lugares.length }))} · ${esc(fDist(r.distancia_m))}</small></div></button>`;
 }
 
 // ---------- ficha de lugar ----------
@@ -804,12 +835,12 @@ function fichaLugar(p) {
     <button type="button" class="accion" data-accion="aRec" data-id="${esc(p.id)}">${icono("mas")}${esc(t("agregarRec"))}</button></div>`;
   if (p.aviso_cierre) h += `<p class="aviso-cierre">${esc(t("avisoCierre"))} <a href="${esc(urlSegura(p.aviso_cierre.url) || "#")}" target="_blank" rel="noopener">Wikipedia</a></p>`;
   // Textos: ¿por qué visitar? (curado), contexto (Wikipedia), descripción de la fuente, o la breve de Wikidata.
-  if (p.porque) h += `<div class="porque"><h4>${esc(t("porque"))}</h4><p>${esc(p.porque[S.lang] || p.porque.es)}</p></div>`;
-  const ctx = p.contexto && (p.contexto[S.lang] || p.contexto.es || Object.values(p.contexto)[0]);
+  if (p.porque) h += `<div class="porque"><h4>${esc(t("porque"))}</h4><p>${esc(deIdioma(p.porque))}</p></div>`;
+  const ctx = p.contexto && deIdioma(p.contexto);
   if (ctx) h += `<div class="contexto"><h4>${esc(t("contexto"))}</h4><p>${esc(ctx.texto)}</p><small class="nota">${esc(t("wikiFuente"))} · <a href="${esc(urlSegura(ctx.url) || "#")}" target="_blank" rel="noopener">${esc(t("leerArticulo"))}</a>${!p.contexto[S.lang] ? " · " + esc(t("enOtroIdioma")) : ""}</small></div>`;
   if (p.desc) h += `<div class="desc"><p>${esc(p.desc.es)}</p><small class="nota">${esc(t("descFuente", { fuente: p.desc_fuente || p.fuente }))}${S.lang !== "es" ? " " + esc(t("textoOriginal")) : ""}</small></div>`;
   if (!p.porque && !ctx && !p.desc) {
-    const r = p.datos?.resumen && (p.datos.resumen[S.lang] || p.datos.resumen.es);
+    const r = p.datos?.resumen && deIdioma(p.datos.resumen);
     h += r ? `<p class="resumen-wd">${esc(r.charAt(0).toUpperCase() + r.slice(1))}. <small class="nota">(Wikidata)</small></p>` : `<p class="nota">${esc(t("sinDesc"))}</p>`;
   }
   // Datos: solo se muestran los que existen. Web y accesibilidad dicen explícitamente si no están confirmadas.
@@ -827,9 +858,8 @@ function fichaLugar(p) {
   if (p.datos?.inicio || p.datos?.arquitectos) h += dato("edificio", t("datosExtra"), [p.datos.inicio ? esc(t("desde", { a: p.datos.inicio })) : "", p.datos.arquitectos ? esc(t("arquitecto", { a: p.datos.arquitectos.join(", ") })) : ""].filter(Boolean).join("<br>") + `<br><small class="nota">Wikidata</small>`);
   if (p.sub === "playa") h += dato("agua", t("agua"), datoAgua(p));
   h += '</div><div id="paradasCerca"></div>';
-  const wiki = p.datos?.wiki && (p.datos.wiki[S.lang] || p.datos.wiki.es);
-  if (p.barrio_cod != null) h += `<p><button type="button" class="btn sec ancho" data-accion="segBarrio" data-cod="${esc(p.barrio_cod)}">${icono("grafico")}${esc(t("estadZona", { b: p.barrio }))}</button></p>`;
-  h += `<div class="btn-fila">${wiki && urlSegura(wiki) && !ctx ? `<a class="btn sec" href="${esc(urlSegura(wiki))}" target="_blank" rel="noopener">${esc(t("leerMas"))}</a>` : ""}<a class="btn sec" href="${esc(gmapsLugar(p))}" target="_blank" rel="noopener">${esc(t("abrirMaps"))}</a></div>`;
+  const wiki = p.datos?.wiki && deIdioma(p.datos.wiki);
+  h += `<div class="btn-fila">${wiki && urlSegura(wiki) && !ctx ? `<a class="btn sec" href="${esc(urlSegura(wiki))}" target="_blank" rel="noopener">${esc(t("leerMas"))}</a>` : ""}<a class="btn sec" href="${esc(gmapsLugar(p))}" target="_blank" rel="noopener">${esc(t("abrirMaps"))}</a><a class="btn sec" href="${esc(uberHasta(p))}" target="_blank" rel="noopener">${icono("auto")}${esc(t("uberHasta"))}</a></div>`;
   // Origen y confiabilidad del dato
   const ref = urlSegura(p.url_ref), ff = fechaFuente(p.fuente), conf = p.validacion === "oficial";
   h += `<div class="fuente"><span class="etq ${conf ? "conf" : "noconf"}">${esc(t(conf ? "confirmado" : "noConfirmado"))}</span>
@@ -889,7 +919,7 @@ function resumenRuta(dm, ds, modo) {
   return `<div class="resumen"><div><small>${esc(t("distTotal"))}</small><b>${esc(fDist(dm))}</b></div><div><small>${esc(t("tiempoTraslado"))} · ${esc(t(modo === "auto" ? "auto" : "pie"))}</small><b>${esc(fDur(ds))}</b></div></div>`;
 }
 function pasos(ls, tramos, editable) {
-  return `<ol class="pasos">${ls.map((p, i) => `<li class="paso"><span class="n">${i + 1}</span><div><b data-lugar="${esc(p.id)}">${esc(nombreDe(p))}</b><p>${esc(p.porque ? (p.porque[S.lang] || p.porque.es) : subDe(p) + (p.barrio ? " · " + p.barrio : ""))}</p>
+  return `<ol class="pasos">${ls.map((p, i) => `<li class="paso"><span class="n">${i + 1}</span><div><b data-lugar="${esc(p.id)}">${esc(nombreDe(p))}</b><p>${esc(p.porque ? (deIdioma(p.porque)) : subDe(p) + (p.barrio ? " · " + p.barrio : ""))}</p>
     ${tramos && i < ls.length - 1 && tramos[i] ? `<div class="tramo">↓ ${esc(t("tramo", { d: fDist(tramos[i].distancia_m), t: fDur(tramos[i].duracion_s) }))}</div>` : ""}</div>
     ${editable ? `<div class="ctrl"><button type="button" data-accion="subir" data-i="${i}" aria-label="${esc(t("subir"))}" ${i === 0 ? "disabled" : ""}>↑</button><button type="button" data-accion="bajar" data-i="${i}" aria-label="${esc(t("bajar"))}" ${i === ls.length - 1 ? "disabled" : ""}>↓</button><button type="button" data-accion="quitar" data-i="${i}" aria-label="${esc(t("quitar"))}">×</button></div>` : ""}</li>`).join("")}</ol>`;
 }
@@ -900,7 +930,7 @@ function dibujarRuta(ls, geometria) {
   if (geometria) L.polyline(geometria, { color: "#0f2a3d", weight: 5, opacity: 0.85 }).addTo(S.capaRuta);
   ls.forEach((p, i) => L.marker([p.lat, p.lon], { zIndexOffset: 1000, icon: L.divIcon({ className: "", html: `<div class="num-parada">${i + 1}</div>`, iconSize: [26, 26] }) })
     .on("click", () => abrir({ v: "lugar", id: p.id })).addTo(S.capaRuta));
-  S.mapa.fitBounds(L.latLngBounds(geometria || ls.map((p) => [p.lat, p.lon])).pad(0.15), { paddingBottomRight: [0, window.innerWidth < 900 ? window.innerHeight * 0.45 : 0] });
+  S.mapa.fitBounds(L.latLngBounds(geometria || ls.map((p) => [p.lat, p.lon])).pad(0.15), { paddingBottomRight: [0, !lateral() ? window.innerHeight * 0.45 : 0] });
 }
 const firmaRec = () => S.miRec.modo + ":" + S.miRec.ids.join(",") + (S.miRec.inicio ? ":" + S.miRec.inicio.join(",") : "");
 function guardarRec() { const { calc, error, ...resto } = S.miRec; almacen.guardar("mirec", resto); }
@@ -937,7 +967,7 @@ const INTERES = {
 };
 function generarRecorrido(f) {
   const inicio = f.inicio === "ubic" && S.pos ? S.pos : f.inicio === "puerto" ? PUERTO : CENTRO;
-  const n = { 2: 4, 4: 6, 8: 9 }[f.tiempo];
+  const n = f.n || { 2: 4, 4: 6, 8: 9 }[f.tiempo];
   const radio = f.modo === "pie" ? { 2: 2500, 4: 4000, 8: 6000 }[f.tiempo] : 14000;
   const ints = [...f.ints];
   let cand = S.lugares.filter((p) => p.cat !== "servicios" && p.sub !== "centro_barrial" && ints.some((i) => INTERES[i](p)) && distancia(inicio, [p.lat, p.lon]) <= radio);
@@ -957,12 +987,85 @@ function generarRecorrido(f) {
 
 // ---------- datos diarios: agua de las playas y cotizaciones (archivos que se bajan cada día de fuentes oficiales) ----------
 async function cargarDiarios() {
-  const [pl, co, ac] = await Promise.allSettled([cargar("data/playas.json"), cargar("data/cotizaciones.json"), cargar("data/actividades.json")]);
+  const [pl, co, ac, sv] = await Promise.allSettled([cargar("data/playas.json"), cargar("data/cotizaciones.json"), cargar("data/actividades.json"), cargar("data/servicios_osm.json")]);
+  if (sv.status === "fulfilled") agregarServiciosOsm(sv.value);
   if (pl.status === "fulfilled") S.playasIM = pl.value;
   if (co.status === "fulfilled") S.cotiz = co.value; else S.cotizError = true;
   if (ac.status === "fulfilled") { S.acts = ac.value; construirIndice(); } else S.actsError = true;   // las actividades también se buscan
   const v = S.vista?.v;
   if (v === "playas" || v === "moneda" || v === "actividades" || (v === "lugar" && S.porId.get(S.vista.id)?.sub === "playa")) render(S.vista, true);
+}
+// Se suman a los lugares como servicios: se ven en el mapa solo si la persona enciende su capa, y se encuentran en el buscador.
+function agregarServiciosOsm(d) {
+  const fecha = String(d.generado || "").slice(0, 10), tipos = { n: "node", w: "way", r: "relation" };
+  for (const x of d.lugares || []) {
+    if (S.porId.has(x.id) || !Number.isFinite(x.lat) || !LIMITES.contains([x.lat, x.lon]) || !SERV.includes(x.sub)) continue;
+    const b = barrioEn([x.lat, x.lon]);
+    const p = { id: x.id, nombre: x.nombre, cat: "servicios", sub: x.sub, tipo: x.tipo, lat: x.lat, lon: x.lon, web: x.web, tel: x.tel, horario: x.horario, direccion: x.direccion,
+      fuente: "OpenStreetMap", url_ref: tipos[x.id[4]] ? `https://www.openstreetmap.org/${tipos[x.id[4]]}/${x.id.slice(5)}` : null, verificado: fecha, validacion: "colaborativa",
+      barrio: b?.nombre, barrio_cod: b?.cod };
+    S.lugares.push(p); S.porId.set(p.id, p);
+  }
+  construirIndice(); refrescarMarcadores(); sincronizarCapas();
+}
+// En qué barrio cae un punto (los polígonos de barrios.geojson)
+function enAnillo([y, x], anillo) {
+  let dentro = false;
+  for (let i = 0, j = anillo.length - 1; i < anillo.length; j = i++) {
+    const [xi, yi] = anillo[i], [xj, yj] = anillo[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) dentro = !dentro;
+  }
+  return dentro;
+}
+function barrioEn(pt) {
+  for (const f of S.geo?.features || []) {
+    const g = f.geometry, polis = g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : [];
+    if (polis.some((pol) => enAnillo(pt, pol[0]) && !pol.slice(1).some((h) => enAnillo(pt, h)))) {
+      const cod = String(f.properties.codigo);
+      return { cod, nombre: S.datosSeg?.barrios?.[cod]?.nombre || f.properties.nombre || "" };
+    }
+  }
+  return null;
+}
+
+// ---------- aviso de precaución por zona (en lugar del mapa de calor, que queda apagado y opcional) ----------
+// Con la ubicación activada, si la persona entra a un barrio donde en los últimos 12 meses se denunciaron bastantes más robos
+// (rapiñas y hurtos) por km² que en el promedio de Montevideo, se le avisa una vez con el porcentaje.
+// Es una comparación de denuncias registradas (Ministerio del Interior), no una probabilidad individual de que le roben a alguien.
+const UMBRAL_ZONA = 1.5;   // avisa desde un 50 % más que el promedio de la ciudad
+let zonasRiesgo = null;
+async function datosZonas() {
+  if (zonasRiesgo) return zonasRiesgo;
+  const b = await cargar("data/seguridad/barrios.json"), n = b.meta.meses.length, desde = Math.max(0, n - 12);
+  const suma = (arr) => { let x = 0; if (arr) for (let i = desde * 15; i < n * 15; i++) x += arr[i] || 0; return x; };
+  const z = {}; let tot = 0, km = 0;
+  for (const [cod, inf] of Object.entries(b.info)) {
+    const c = suma(b.barrios[cod]?.rap) + suma(b.barrios[cod]?.hur);
+    z[cod] = { n: c, km2: inf.km2 }; tot += c; km += inf.km2;
+  }
+  const prom = tot / km;
+  for (const x of Object.values(z)) x.ratio = x.km2 > 0 && x.n >= 20 ? x.n / x.km2 / prom : 0;
+  zonasRiesgo = { z, desde: b.meta.meses[desde], hasta: b.meta.meses[n - 1] };
+  return zonasRiesgo;
+}
+S.zonasAvisadas = new Set();
+async function vigilarZona(pos) {
+  if (!S.geo || vigilarZona.ocupado) return;
+  vigilarZona.ocupado = true;
+  try {
+    const b = barrioEn(pos); if (!b || S.zonasAvisadas.has(b.cod)) return;
+    const d = await datosZonas(), x = d.z[b.cod];
+    if (!x || x.ratio < UMBRAL_ZONA) return;
+    S.zonasAvisadas.add(b.cod);
+    mostrarAvisoZona(b, Math.round((x.ratio - 1) * 100));
+  } catch { /* sin datos de denuncias: no se avisa */ } finally { vigilarZona.ocupado = false; }
+}
+function mostrarAvisoZona(b, pct) {
+  const el = $("avisoZona");
+  el.innerHTML = `<span class="az-ic">${icono("alerta")}</span><div class="az-tx"><b>${esc(t("zonaTit"))}</b><p>${esc(t("zonaTxt", { b: b.nombre, p: pct.toLocaleString(S.lang) }))}</p>
+    <small>${esc(t("zonaConsejo"))}</small></div>
+    <div class="az-acc"><button type="button" class="btn" data-accion="cerrarZona">${esc(t("entendido"))}</button><button type="button" class="btn sec" data-accion="infoZona" data-cod="${esc(b.cod)}">${esc(t("zonaMas"))}</button></div>`;
+  el.hidden = false;
 }
 const diasDesde = (iso) => Math.floor((Date.now() - new Date(iso + "T12:00:00-03:00").getTime()) / 86400000);
 // Último muestreo de la Intendencia para una playa (el diario si está, si no el que vino con los lugares). Sin clasificar:
@@ -1013,7 +1116,7 @@ function verPunto(d) {
   quitarPunto();
   S.marcaPunto = L.marker([d.lat, d.lon], { keyboard: false, zIndexOffset: 1500, icon: L.divIcon({ className: "", html: `<div class="punto-act">${icono("pin")}</div>`, iconSize: [34, 34], iconAnchor: [17, 34] }) })
     .bindTooltip(esc(d.nombre), { permanent: true, direction: "top", offset: [0, -34], className: "tip-act" }).addTo(S.mapa);
-  if (window.innerWidth < 900) panel("min");
+  if (!lateral()) panel("min");
   S.mapa.flyTo([d.lat, d.lon], 16, { animate: !reducido() });
 }
 function quitarPunto() { if (S.marcaPunto) { S.mapa.removeLayer(S.marcaPunto); S.marcaPunto = null; } }
@@ -1070,11 +1173,12 @@ function generarCrucero() {
   if (libre < 90) return aviso(t("cruceroPoco"), 6000);
   const tiempo = libre >= 8 * 60 ? 8 : libre >= 4 * 60 ? 4 : 2;
   const ints = S.formCrucero?.ints?.size ? S.formCrucero.ints : new Set(["historia"]);
-  const ls = generarRecorrido({ tiempo, ints, modo: "pie", inicio: "puerto" });
+  const paradas = Math.max(3, Math.min(10, Math.round((libre - 20) / 32)));   // unos 30 min por parada, más las caminatas
+  const ls = generarRecorrido({ tiempo, ints, modo: "pie", inicio: "puerto", n: paradas });
   if (ls.length < 2) return aviso(t("pocosLugares"), 4000);
   S.crucero = c; almacen.guardar("crucero", c); relojCrucero();
   S.miRec = { ids: ls.map((p) => p.id), modo: "pie" }; guardarRec(); abrir({ v: "mirec" });
-  aviso(t("cruceroListo", { d: fDuracion(tiempo * 60) }), 5000);
+  aviso(t("cruceroListo", { d: fDuracion(libre), n: ls.length, m: Math.max(15, Math.round((libre - 20) / ls.length / 5) * 5) }), 7000);
   return calcularRuta();
 }
 
@@ -1088,6 +1192,7 @@ function pedirUbicacion(alObtener, alFallar) {
     if (!S.marcaYo) S.marcaYo = L.marker(S.pos, { interactive: false, keyboard: false, zIndexOffset: 2000, icon: L.divIcon({ className: "", html: '<div class="punto-yo"></div>', iconSize: [18, 18] }) }).addTo(S.mapa);
     else S.marcaYo.setLatLng(S.pos);
     $("btnUbic").setAttribute("aria-pressed", "true");
+    vigilarZona(S.pos);
     if (primera) { primera = false; if (LIMITES.contains(S.pos)) S.mapa.flyTo(S.pos, 15); alObtener?.(); if (["inicio", "cerca", "lugar", "ahora"].includes(S.vista?.v)) render(S.vista, true); }
   }, () => { S.vigia = null; S.ahora.desde = "centro"; aviso(t("ubicDenegada"), 4000); alFallar?.(); if (S.vista?.v === "ahora") render(S.vista, true); }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 });
 }
@@ -1095,7 +1200,7 @@ function pedirUbicacion(alObtener, alFallar) {
 // ---------- búsqueda ----------
 let indice = [];
 function construirIndice() {
-  indice = S.lugares.map((p) => ({ tipo: "lugar", id: p.id, txt: normalizar([p.nombre, p.nombre_en, p.nombre_pt, t("sub." + p.sub), p.barrio].join(" ")), p }))
+  indice = S.lugares.map((p) => ({ tipo: "lugar", id: p.id, txt: normalizar([p.nombre, p.nombre_en, p.nombre_pt, t("sub." + p.sub), p.tipo || "", p.barrio].join(" ")), alias: " " + normalizar(ALIAS_SUB[p.sub] || ""), p }))
     .concat(Object.entries(S.datosSeg.barrios).map(([c, b]) => ({ tipo: "barrio", id: c, txt: normalizar(b.nombre), nombre: b.nombre })))
     .concat(S.recorridos.map((r) => ({ tipo: "rec", id: r.id, txt: normalizar(Object.values(r.nombre).join(" ")), nombre: r.nombre })))
     .concat(Object.entries(SECCIONES).map(([v, [ic, claves]]) => ({ tipo: "seccion", id: v, ic, txt: normalizar(t("m." + v) + " " + claves), nombre: t("m." + v) })))
@@ -1111,24 +1216,45 @@ const SECCIONES = {
   lluvia: ["agua", "lluvia bajo techo llueve museos rain indoor chuva coberto"],
   beneficios: ["ticket", "beneficios iva extranjeros tax free devolucion impuestos benefits vat refund tourists beneficios imposto estrangeiros"],
   moneda: ["ticket", "moneda cambio dolar dolares peso pesos real reales euro cotizacion currency exchange dollar moeda cambio dolar"],
-  seguridad: ["grafico", "seguridad denuncias zonas peligrosas safety crime seguranca"],
+  transporte: ["auto", "transporte taxi uber cabify omnibus bus colectivo alquiler auto rent car transport transporte aluguel voiture 交通 出租车"],
+  familia: ["mas", "ninos niños familia chicos infantil kids family children criancas crianças familia enfants famille 儿童 亲子"],
+  seguridad: ["grafico", "seguridad zonas safety seguranca securite 安全"],
 };
+// Palabras con las que la gente busca cada tipo de lugar (en los cinco idiomas)
+const ALIAS_SUB = {
+  bar: "bares pub pubs nightlife noche vida nocturna boliche balada vie nocturne 酒吧", restaurante: "restaurantes comer comida food restaurant restaurants restaurante 餐厅",
+  cafe: "cafes cafeterias coffee cafe café 咖啡", heladeria: "helado helados ice cream sorvete glace 冰淇淋", parrilla: "asado carne steak churrasco grill 烤肉",
+  cajero: "cajeros atm cash dinero banco caixa eletronico distributeur 取款机", cambio: "cambio exchange dolares currency cambio change 换钱",
+  alojamiento: "hotel hoteles hostel hostal hostels alojamiento lodging hospedagem pousada hotel auberge 酒店 住宿", alquiler_autos: "rent a car alquiler autos car rental aluguel carro location voiture 租车",
+  alquiler_bici: "bicicleta bici bike rental aluguel bicicleta velo 自行车", banio: "bano baños toilet restroom wc banheiro toilettes 厕所", hospital: "hospital emergencia urgencias emergency hopital 医院",
+  comisaria: "policia police comisaria delegacia 警察", museo: "museos museum museums museu musee 博物馆", playa: "playas beach beaches praia plage 海滩", parque: "parques park parks parque parc 公园",
+  familiar: "ninos niños kids family crianças enfants 儿童",
+};
+const FAMILIA = ["familiar", "parque", "playa", "jardin", "heladeria", "museo"];
 const PALABRAS_DEP = { escalada: "escalada climbing muro", kayak: "kayak canoa paddle sup caiaque", surf: "surf surfe windsurf kitesurf kite", vela: "vela sailing velero", remo: "remo rowing", buceo: "buceo diving mergulho", skate: "skate skatepark patineta", puerto: "puerto deportivo marina yate", tienda: "tienda deportes outdoor shop loja" };
 const actividadesVigentes = () => (S.acts?.agenda?.actividades || []).filter((a) => diasDesde(a.hasta) <= 0);
+// variantes de una palabra para aceptar plurales simples (bares → bar, museos → museo, hostels → hostel)
+const variantes = (w) => [w, w.length > 4 && w.endsWith("es") ? w.slice(0, -2) : null, w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : null].filter(Boolean);
 function buscar(q) {
   const n = normalizar(q).slice(0, 80); if (n.length < 2) return [];
-  const pal = n.split(" ");
+  const pal = n.split(" ").map(variantes), conEspacio = (txt) => " " + txt;
   return indice.map((it) => {
-    if (!pal.every((w) => it.txt.includes(w))) return null;
+    // las secciones y los barrios coinciden por el comienzo de una palabra (así «bar» no trae «barco» ni «robaron»)
+    // los alias de cada tipo de lugar («atm», «hostel», «nightlife»…) también coinciden solo por el comienzo de una palabra
+    const ok = it.tipo === "seccion" ? pal.every((vs) => vs.some((w) => conEspacio(it.txt).includes(" " + w))) : pal.every((vs) => vs.some((w) => it.txt.includes(w) || (it.alias && it.alias.includes(" " + w))));
+    if (!ok) return null;
     let s = it.txt.startsWith(n) ? 3 : it.txt.includes(" " + n) ? 2 : 1;
-    if (it.tipo === "barrio" || it.tipo === "rec" || it.tipo === "act") s += 2;
+    if (it.tipo === "rec" || it.tipo === "act") s += 2;
+    if (it.tipo === "barrio") s += it.txt.startsWith(n) && it.txt.length - n.length < 4 ? 3 : 1;   // el barrio, sobre todo si se escribió su nombre completo
     if (it.tipo === "seccion") s += 3;
+    if (it.tipo === "lugar" && pal.length === 1 && pal[0].some((w) => normalizar(t("sub." + it.p.sub) || "") === w)) s += 3;   // «bar», «hotel»: el tipo de lugar pesa
+    if (it.tipo === "lugar" && it.p.sub === "playa" && it.txt.includes(n)) s += 2;   // «pocitos» → también la playa, arriba
     if (it.p?.destacado) s += 2; if (it.p?.foto) s += 0.5;
     return [it, s];
   }).filter(Boolean).sort((a, b) => b[1] - a[1]).map((x) => x[0]);
 }
 const sugIcono = (it) => (it.tipo === "lugar" ? iconoLugar(it.p) : icono({ barrio: "pin", rec: "ruta", act: "reloj", dep: "pin" }[it.tipo] || SECCIONES[it.id]?.[0] || "ruta"));
-const sugNombre = (it) => (it.tipo === "lugar" ? nombreDe(it.p) : it.tipo === "rec" ? it.nombre[S.lang] || it.nombre.es : it.nombre);
+const sugNombre = (it) => (it.tipo === "lugar" ? nombreDe(it.p) : it.tipo === "rec" ? deIdioma(it.nombre) : it.nombre);
 const sugTipo = (it) => (it.tipo === "lugar" ? subDe(it.p) : it.tipo === "barrio" ? t("barrios") : it.tipo === "seccion" ? t("busqSeccion") : it.tipo === "act" ? t("busqActividad") : it.tipo === "dep" ? t("actTipo." + it.d.tipo) : t("recorridos"));
 function initBuscador() {
   const inp = $("buscar"), ul = $("sugerencias"); let sel = -1, res = [];
@@ -1148,6 +1274,7 @@ function initBuscador() {
   const elegir = (it) => {
     ul.hidden = true; inp.blur();
     if (it.tipo === "lugar") abrir({ v: "lugar", id: it.id }); else if (it.tipo === "barrio") abrir({ v: "barrio", cod: it.id });
+    else if (it.tipo === "seccion" && it.id === "familia") abrir({ v: "lista", ids: S.lugares.filter((p) => FAMILIA.includes(p.sub)).sort((a, b) => puntaje(b) - puntaje(a)).map((p) => p.id), titulo: t("m.familia") });
     else if (it.tipo === "seccion") abrir({ v: it.id }); else if (it.tipo === "act") abrir({ v: "actividades", foco: it.id });
     else if (it.tipo === "dep") { abrir({ v: "actividades", foco: it.id }); verPunto(it.d); } else abrir({ v: "recorrido", id: it.id });
   };
@@ -1167,7 +1294,7 @@ function actualizarLeyendaSeg() {
   const l = $("leyendaSeg"); if (!S.seg) return;
   l.hidden = !S.seg.st.activa; if (!S.seg.st.activa) return;
   // caja chica e independiente: en el celular empieza plegada (título y escala); se despliega para ver la explicación
-  S.leyAbierta ??= window.innerWidth >= 900;
+  S.leyAbierta ??= lateral();
   l.classList.toggle("plegada", !S.leyAbierta);
   l.innerHTML = S.seg.leyendaHTML(true) + `<button type="button" class="ley-plegar" data-accion="plegarLeyenda" aria-expanded="${S.leyAbierta}" aria-label="${esc(t(S.leyAbierta ? "leyOcultar" : "leyVer"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`;
 }
@@ -1178,10 +1305,10 @@ function setSeg(on, { abrirVista = false } = {}) {
   if (on && abrirVista) {
     if (S.vista?.v !== "seguridad") abrir({ v: "seguridad" });
     $("panelCapas").hidden = true;
-    if (window.innerWidth < 900) panel("min");   // en el celular el panel queda bajo para ver el mapa; se desliza para ver los filtros
+    if (!lateral()) panel("min");   // en el celular el panel queda bajo para ver el mapa; se desliza para ver los filtros
     // que se vea Montevideo entero en la parte del mapa que deja libre el panel
-    const abajo = window.innerWidth < 900 ? (parseInt(getComputedStyle(document.documentElement).getPropertyValue("--panel-alto")) || 150) : 0;
-    S.mapa.fitBounds([[-34.93, -56.30], [-34.79, -56.05]], { paddingTopLeft: [10, window.innerWidth < 900 ? 170 : 120], paddingBottomRight: [10, abajo + 10], maxZoom: 13, animate: false });
+    const abajo = !lateral() ? (parseInt(getComputedStyle(document.documentElement).getPropertyValue("--panel-alto")) || 150) : 0;
+    S.mapa.fitBounds([[-34.93, -56.30], [-34.79, -56.05]], { paddingTopLeft: [10, !lateral() ? 170 : 120], paddingBottomRight: [10, abajo + 10], maxZoom: 13, animate: false });
   }
   if (!on) { if (S.ocultarLugares) { S.ocultarLugares = false; refrescarMarcadores(); } if (S.vista?.v === "seguridad") render(S.vista, true); }
 }
@@ -1246,6 +1373,9 @@ function initEventos() {
         return render(S.vista, true);
       }
       case "cerrarMini": return cerrarMini();
+      case "cerrarZona": $("avisoZona").hidden = true; return;
+      case "infoZona": $("avisoZona").hidden = true; return abrir({ v: "segzona", tipo: "barrio", cod: String(ds.cod) });
+      case "verParadas": aplicarCapa("paradas", true); if (S.mapa.getZoom() < 16) S.mapa.flyTo(S.pos || CENTRO, 16, { duration: 0.6 }); if (!lateral()) panel("min"); return;
       case "verPunto": { const d = S.acts?.osm?.lugares?.find((x) => x.id === ds.id); return d && verPunto(d); }
       case "tema": return aplicarTema(temaActual() === "oscuro" ? "claro" : "oscuro", true);
       case "ayudaCapa": {   // enciende la capa pedida y muestra el mapa cerca de la persona (o del centro)
@@ -1297,18 +1427,17 @@ function initEventos() {
   });
   $("btnUbic").addEventListener("click", () => { if (S.vigia == null && !S.pos) abrir({ v: "cerca" }); else pedirUbicacion(); });
   $("btnCapas").addEventListener("click", () => { const p = $("panelCapas"); p.hidden = !p.hidden; $("btnCapas").setAttribute("aria-expanded", String(!p.hidden)); });
-  $("btnFavoritos").addEventListener("click", () => abrir({ v: "favoritos" }));
-  $("btnInicio").addEventListener("click", () => { S.pila = []; S.filtros.barrio = null; abrir({ v: "inicio" }, { reemplazar: true }); panel("medio"); S.mapa.flyTo([-34.905, -56.18], 13); });
+  $("btnFavoritos").addEventListener("click", () => { cerrarMenu(); abrir({ v: "favoritos" }); if (!lateral()) panel("medio"); });
+  $("btnInicio").addEventListener("click", () => { cerrarMenu(); S.pila = []; S.filtros.barrio = null; abrir({ v: "inicio" }, { reemplazar: true }); panel("min"); S.mapa.flyTo([-34.905, -56.18], 13); });
   const menu = $("menu"), velo = $("velo");
-  const cerrarMenu = () => { menu.hidden = true; velo.hidden = true; $("btnMenu").setAttribute("aria-expanded", "false"); };
-  $("btnMenu").addEventListener("click", () => { menu.hidden = false; velo.hidden = false; $("btnMenu").setAttribute("aria-expanded", "true"); menu.querySelector("a")?.focus(); });
+  function cerrarMenu() { menu.hidden = true; velo.hidden = true; $("btnMenu").setAttribute("aria-expanded", "false"); }
+  $("btnMenu").addEventListener("click", () => { menu.hidden = false; velo.hidden = false; $("btnMenu").setAttribute("aria-expanded", "true"); $("cerrarMenu").focus(); });
   $("cerrarMenu").addEventListener("click", cerrarMenu); velo.addEventListener("click", cerrarMenu);
-  menu.addEventListener("click", (e) => { if (e.target.closest("a[href^='#'], .menu-tutorial")) cerrarMenu(); });
+  menu.addEventListener("click", (e) => { if (e.target.closest("a[href^='#'], .menu-tutorial")) { cerrarMenu(); if (!lateral() && estadoPanel !== "max") panel("medio"); } });
   const mi = $("menuIdioma");
-  $("btnIdioma").addEventListener("click", (e) => { e.stopPropagation(); mi.hidden = !mi.hidden; $("btnIdioma").setAttribute("aria-expanded", String(!mi.hidden)); });
-  mi.addEventListener("click", (e) => { const b = e.target.closest("[data-lang]"); if (!b) return; S.lang = b.dataset.lang; almacen.guardar("idioma", S.lang); mi.hidden = true; construirIndice(); aplicarIdioma(); });
-  document.addEventListener("click", (e) => { if (!e.target.closest("#menuIdioma,#btnIdioma")) mi.hidden = true; if (!e.target.closest("#panelCapas,#btnCapas")) $("panelCapas").hidden = true; });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (S.mini && !document.querySelector(".tutorial")) { const enMini = !!document.activeElement?.closest("#miniFicha"); const id = S.mini; cerrarMini(); if (enMini) S.marcadores.get(id)?.getElement()?.focus(); } cerrarMenu(); mi.hidden = true; $("panelCapas").hidden = true; } });
+  mi.addEventListener("click", (e) => { const b = e.target.closest("[data-lang]"); if (!b) return; S.lang = b.dataset.lang; almacen.guardar("idioma", S.lang); construirIndice(); aplicarIdioma(); });
+  document.addEventListener("click", (e) => { if (!e.target.closest("#panelCapas,#btnCapas")) { $("panelCapas").hidden = true; $("btnCapas").setAttribute("aria-expanded", "false"); } });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (S.mini && !document.querySelector(".tutorial")) { const enMini = !!document.activeElement?.closest("#miniFicha"); const id = S.mini; cerrarMini(); if (enMini) S.marcadores.get(id)?.getElement()?.focus(); } cerrarMenu(); $("panelCapas").hidden = true; } });
   window.addEventListener("hashchange", () => irAHash());
   window.addEventListener("online", () => aviso("✓", 1200));
   window.addEventListener("offline", () => aviso(t("offline"), 4000));
@@ -1317,7 +1446,15 @@ function initEventos() {
 async function abrirTutorial() {
   const m = await import("./tutorial.js");
   m.abrir({ lang: S.lang, htmlCapas: () => htmlCapas(false), alCerrar: (estado) => { almacen.guardar("tutorial", estado); },
-    pedirUbicacion: (ok, mal) => pedirUbicacion(ok, mal), tienePos: () => !!S.pos, panelMin: () => window.innerWidth < 900 && panel("min"), icono });
+    pedirUbicacion: (ok, mal) => pedirUbicacion(ok, mal), tienePos: () => !!S.pos, panelMin: () => !lateral() && panel("min"), icono });
+}
+// La guía de bienvenida aparece solo si en el primer momento la persona no tocó nada: si ya está buscando o moviendo el mapa,
+// no se le tapa la pantalla (la puede abrir cuando quiera desde el menú, «¿Cómo se usa?»).
+function tutorialSiNoEmpezo() {
+  let usado = false;
+  const marcar = () => { usado = true; };
+  ["pointerdown", "keydown", "wheel", "input", "touchstart"].forEach((ev) => window.addEventListener(ev, marcar, { once: true, capture: true, passive: true }));
+  setTimeout(() => { if (!usado && !location.hash && !S.sorpresaAbierta) abrirTutorial(); }, 1500);
 }
 function contadorFavs() { const c = $("favCont"); c.textContent = S.favs.size; c.hidden = !S.favs.size; }
 function irAHash() {
@@ -1337,7 +1474,7 @@ async function iniciar() {
   S.lang = idiomaInicial();
   aplicarTema(almacen.leer("tema"));
   matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => aplicarTema());
-  crearMapa(); initArrastre(); panel("medio"); initEventos(); aplicarIdioma(); contadorFavs();
+  crearMapa(); initArrastre(); panel("min"); initEventos(); aplicarIdioma(); contadorFavs();
   S.crucero = almacen.leer("crucero"); relojCrucero();
   $("panelCuerpo").innerHTML = '<p class="nota">…</p>';
   try {
@@ -1358,7 +1495,7 @@ async function iniciar() {
   if (S.capas.paradas) actualizarParadas();
   render({ v: "inicio" });
   if (location.hash) irAHash();
-  else if (!almacen.leer("tutorial")) abrirTutorial();   // primera visita (si llega por un enlace compartido no se le tapa el contenido)
+  else if (!almacen.leer("tutorial")) tutorialSiNoEmpezo();   // primera visita (si llega por un enlace compartido no se le tapa el contenido)
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 iniciar();

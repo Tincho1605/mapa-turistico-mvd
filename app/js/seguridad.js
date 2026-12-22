@@ -17,7 +17,7 @@ const MAX_COMP = 4;
 export function crearSeguridad({ mapa, geoBarrios, lang, alAbrirZona, alCambiar }) {
   const st = { lang, activa: false, B: null, S: null, geoS: null, carga: null, error: false, f: { ...DEF }, comparar: [], capa: null, capaTipo: null, rend: null, escala: null };
   const get = (o, k) => k.split(".").reduce((x, y) => (x == null ? x : x[y]), o);
-  const t = (k, o) => { let v = get(TXT_SEG[st.lang] || TXT_SEG.es, k); if (v === undefined) v = get(TXT_SEG.es, k); return o ? fmt(v, o) : v; };
+  const t = (k, o) => { let v = get(TXT_SEG[st.lang] || TXT_SEG.en, k); if (v === undefined && st.lang !== "es") v = get(TXT_SEG.en, k); if (v === undefined) v = get(TXT_SEG.es, k); return o ? fmt(v, o) : v; };
   const nf = (n, d = 0) => Number(n).toLocaleString(st.lang, { maximumFractionDigits: d, minimumFractionDigits: d });
 
   // ---------- datos ----------

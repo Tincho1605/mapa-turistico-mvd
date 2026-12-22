@@ -35,7 +35,8 @@ with sync_playwright() as p:
     b = p.chromium.launch()
 
     # 1. Carga, mapa, marcadores
-    ctx, pg, err = nueva(b); pg.goto(URL); pg.wait_for_selector(".tarjeta"); pg.wait_for_timeout(800)
+    # (diciembre 2026: al entrar el mapa está limpio; los lugares aparecen al acercarse, así que se acerca a la Ciudad Vieja)
+    ctx, pg, err = nueva(b); pg.goto(URL + "?prueba"); pg.wait_for_selector(".tarjeta"); pg.evaluate("__dmvd.mapa.setView([-34.9065,-56.1998],15)"); pg.wait_for_timeout(1200)
     ok("el mapa carga y muestra los lugares más relevantes (sin grupos numerados)", pg.locator("#mapa .pdi-mk").count() > 5 and pg.locator("#mapa .cluster, #mapa .marker-cluster").count() == 0, pg.locator("#mapa .pdi-mk").count())
     ok("pantalla inicial con buscador, categorías y destacados", pg.locator("#buscar").is_visible() and pg.locator(".chip").count() == 8 and pg.locator(".tarjeta[data-lugar]").count() > 5)
     lug = json.load(open(os.path.join(os.path.dirname(__file__), "..", "app", "data", "lugares.json")))["lugares"]
@@ -79,9 +80,9 @@ with sync_playwright() as p:
     # 5. Favoritos (persisten tras recargar)
     pg.locator('[data-accion="fav"]').click(); pg.wait_for_timeout(200)
     ok("guardar en favoritos actualiza el contador", pg.locator("#favCont").inner_text() == "1")
-    pg.reload(); pg.wait_for_selector(".vista .cab, .vista .lema"); pg.wait_for_timeout(500)
+    pg.reload(); pg.wait_for_selector(".vista .cab, .vista .atajos-fila"); pg.wait_for_timeout(500)
     ok("favoritos persisten (almacenamiento local)", pg.locator("#favCont").inner_text() == "1")
-    pg.locator("#btnFavoritos").click(); pg.wait_for_timeout(300)
+    pg.locator("#btnMenu").click(); pg.locator("#btnFavoritos").click(); pg.wait_for_timeout(300)   # favoritos ahora está en el menú
     ok("sección Mis lugares guardados lista el favorito", "Teatro Solís" in pg.locator("#panelCuerpo").inner_text())
 
     # 6. Enlace compartible
@@ -151,14 +152,14 @@ with sync_playwright() as p:
     # 13. Ubicación denegada
     ctx, pg, err3 = nueva(b, permissions=[])
     pg.goto(URL + "#cerca"); pg.wait_for_timeout(500); pg.locator('[data-accion="ubicacion"]').first.click(); pg.wait_for_timeout(1500)
-    ok("ubicación denegada: aviso claro y la app sigue funcionando", "No pudimos acceder" in pg.locator("#aviso").inner_text() and pg.locator("#mapa .pdi-mk").count() > 0)
+    ok("ubicación denegada: aviso claro y la app sigue funcionando", "No pudimos acceder" in pg.locator("#aviso").inner_text() and pg.locator("#buscar").is_visible() and pg.locator("#mapa .leaflet-tile-pane").count() == 1)
     ctx.close()
 
     # 14. Idiomas completos + 360 px sin desborde
     for lang, palabra in (("es", "Lugares destacados"), ("en", "Highlights"), ("pt", "Destaques")):
         ctx, pg, e = nueva(b, viewport={"width": 360, "height": 740})
         pg.goto(URL); pg.wait_for_selector(".tarjeta")
-        pg.locator("#btnIdioma").click(); pg.locator(f'[data-lang="{lang}"]').click(); pg.wait_for_timeout(500)
+        pg.locator("#btnMenu").click(); pg.locator(f'#menuIdioma [data-lang="{lang}"]').click(); pg.wait_for_timeout(500); pg.keyboard.press("Escape")   # el idioma ahora se elige en el menú
         cuerpo = pg.locator("body").inner_text()
         sid = [x["id"] for x in lug if x.get("destacado") == "teatro_solis"][0]
         pg.goto(URL + "#l=" + sid); pg.wait_for_timeout(900); cuerpo += pg.locator("body").inner_text()
@@ -174,7 +175,7 @@ with sync_playwright() as p:
     ctx, pg, e = nueva(b, viewport={"width": 1366, "height": 800}, is_mobile=False, has_touch=False, device_scale_factor=1)
     pg.goto(URL); pg.wait_for_selector(".tarjeta"); pg.wait_for_timeout(800)
     caja = pg.locator("#panel").bounding_box(); mapa = pg.locator("#mapa").bounding_box()
-    ok("escritorio: panel lateral a la izquierda y mapa a la derecha", caja["x"] == 0 and caja["width"] <= 430 and mapa["x"] >= 400)
+    ok("escritorio: panel flotante a la izquierda y el mapa ocupa toda la pantalla", caja["x"] <= 20 and caja["width"] <= 400 and mapa["x"] == 0 and mapa["width"] >= 1300, (caja, mapa))
     pg.screenshot(path=f"{CAP}/f_escritorio.png"); err_base += e; ctx.close()
 
     # 16. XSS: datos maliciosos no se ejecutan ni generan enlaces peligrosos

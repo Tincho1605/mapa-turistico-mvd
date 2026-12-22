@@ -92,8 +92,8 @@ with sync_playwright() as pw:
     def zoom(z):
         pg.evaluate("z => window.__dmvd.mapa.setView([-34.905, -56.19], z, { animate: false })", z); pg.wait_for_timeout(900)
     # (desde diciembre de 2026 no hay grupos con números: los lugares aparecen según el zoom; ver pruebas_mapa_lugares.py)
-    zoom(12)
-    ok("zoom alejado (12): mapa limpio, sin iconos ni grupos", pg.locator("#mapa .pdi-mk").count() == 0 and pg.locator("#mapa .cluster").count() == 0)
+    zoom(13)   # diciembre 2026: el mapa queda limpio hasta el zoom 13 (marcadores más chicos, aparecen con más zoom)
+    ok("zoom alejado (13): mapa limpio, sin iconos ni grupos", pg.locator("#mapa .pdi-mk").count() == 0 and pg.locator("#mapa .cluster").count() == 0)
     zoom(14); n14 = pg.locator("#mapa .pdi-mk").count()
     ok("zoom intermedio (14): iconos individuales, sin grupos con números", n14 > 0 and pg.locator("#mapa .cluster").count() == 0, n14)
     zoom(17); n17 = pg.locator("#mapa .pdi-mk.nom-der, #mapa .pdi-mk.nom-izq").count()
@@ -104,7 +104,7 @@ with sync_playwright() as pw:
     ok("panel de capas explica cómo leer el mapa", "Cómo leer el mapa" in pg.locator("#panelCapas").inner_text() and pg.locator("#panelCapas .pdi").count() == 2 and "aparecen más lugares" in pg.locator("#panelCapas").inner_text())
     pg.keyboard.press("Escape")
     # carruseles: sin barra visible y con flechas en escritorio
-    pg.evaluate("() => { location.hash = '' }"); pg.locator("#btnInicio").click(); pg.wait_for_timeout(600)
+    pg.evaluate("() => { location.hash = '' }"); pg.locator("#btnMenu").click(); pg.locator("#btnInicio").click(); pg.wait_for_timeout(600)   # «inicio» está en el menú
     barras = pg.evaluate("() => [...document.querySelectorAll('.carrusel')].map(c => c.offsetHeight - c.clientHeight)")
     ok("carruseles sin barra de desplazamiento visible", barras and max(barras) == 0, barras)
     antes = pg.evaluate("() => document.querySelector('.carrusel').scrollLeft")
@@ -151,7 +151,7 @@ with sync_playwright() as pw:
     ok("360 px: sin desborde horizontal en Cerca de vos", pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth"))
 
     # ---------- ¿qué puedo hacer cerca de mí ahora? ----------
-    pg.goto(URL); pg.wait_for_selector(".ahora-card"); pg.locator(".ahora-card").click(); pg.wait_for_timeout(1200)
+    pg.goto(URL); pg.wait_for_selector('.atajo-r[data-ir="ahora"]'); pg.locator('.atajo-r[data-ir="ahora"]').click(); pg.wait_for_timeout(1200)   # ahora es un acceso redondo del inicio
     t = pg.locator("#panelCuerpo").inner_text()
     ok("acceso rápido «¿Qué puedo hacer cerca de mí ahora?» desde el inicio", "¿Qué puedo hacer cerca de mí ahora?" in t and "Hora de tu dispositivo" in t)
     n_comer = pg.locator("#panelCuerpo .lista .fila").count()
