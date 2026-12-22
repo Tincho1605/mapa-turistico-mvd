@@ -29,7 +29,7 @@ S.capas = leerCapas();
 // ---------- idioma ----------
 const tr = (k, l = S.lang) => k.split(".").reduce((o, x) => (o == null ? o : o[x]), TXT[l]);
 const t = (k, o) => { let v = tr(k); if (v === undefined && S.lang !== "es") v = tr(k, "en"); if (v === undefined) v = tr(k, "es"); return o ? fmt(v, o) : v; };
-const nombreDe = (p) => (S.lang === "pt" && p.nombre_pt) || (S.lang !== "es" && p.nombre_en) || p.nombre;
+const nombreDe = (p) => (p.generico && S.lang !== "es" ? t("sub." + p.sub) : null) || (S.lang === "pt" && p.nombre_pt) || (S.lang !== "es" && p.nombre_en) || p.nombre;
 // textos de los datos (por qué visitar, recorridos…): vienen en es/en/pt; en francés y chino se muestran en inglés
 const deIdioma = (o) => (o ? o[S.lang] || (S.lang !== "es" && S.lang !== "pt" ? o.en : null) || o.es || Object.values(o)[0] : o);
 function idiomaInicial() {
@@ -995,6 +995,8 @@ async function cargarDiarios() {
   if (v === "playas" || v === "moneda" || v === "actividades" || (v === "lugar" && S.porId.get(S.vista.id)?.sub === "playa")) render(S.vista, true);
 }
 // Se suman a los lugares como servicios: se ven en el mapa solo si la persona enciende su capa, y se encuentran en el buscador.
+// nombres que pone el script cuando el lugar no tiene nombre en OpenStreetMap: en otros idiomas se muestra el tipo traducido
+const NOMBRES_GENERICOS = ["Cajero automático", "Casa de cambio", "Alquiler de bicicletas"];
 function agregarServiciosOsm(d) {
   const fecha = String(d.generado || "").slice(0, 10), tipos = { n: "node", w: "way", r: "relation" };
   for (const x of d.lugares || []) {
@@ -1002,7 +1004,7 @@ function agregarServiciosOsm(d) {
     const b = barrioEn([x.lat, x.lon]);
     const p = { id: x.id, nombre: x.nombre, cat: "servicios", sub: x.sub, tipo: x.tipo, lat: x.lat, lon: x.lon, web: x.web, tel: x.tel, horario: x.horario, direccion: x.direccion,
       fuente: "OpenStreetMap", url_ref: tipos[x.id[4]] ? `https://www.openstreetmap.org/${tipos[x.id[4]]}/${x.id.slice(5)}` : null, verificado: fecha, validacion: "colaborativa",
-      barrio: b?.nombre, barrio_cod: b?.cod };
+      barrio: b?.nombre, barrio_cod: b?.cod, generico: NOMBRES_GENERICOS.includes(x.nombre) };
     S.lugares.push(p); S.porId.set(p.id, p);
   }
   construirIndice(); refrescarMarcadores(); pintarChips();   // pintarChips rehace el panel de capas: las capas nuevas pasan a estar disponibles
@@ -1241,7 +1243,7 @@ function buscar(q) {
   return indice.map((it) => {
     // las secciones y los barrios coinciden por el comienzo de una palabra (así «bar» no trae «barco» ni «robaron»)
     // los alias de cada tipo de lugar («atm», «hostel», «nightlife»…) también coinciden solo por el comienzo de una palabra
-    const ok = it.tipo === "seccion" ? pal.every((vs) => vs[0].length <= 2 || vs.some((w) => conEspacio(it.txt).includes(" " + w))) && pal.some((vs) => vs[0].length > 2) : pal.every((vs) => vs.some((w) => it.txt.includes(w) || (it.alias && it.alias.includes(" " + w))));
+    const ok = it.tipo === "seccion" ? pal.every((vs) => vs[0].length <= 2 || vs.some((w) => conEspacio(it.txt).includes(" " + w))) && pal.some((vs) => vs[0].length > 2) : pal.every((vs) => vs.some((w) => (/[a-z0-9]/.test(w) ? conEspacio(it.txt).includes(" " + w) : it.txt.includes(w)) || (it.alias && it.alias.includes(" " + w))));   // por el comienzo de una palabra («taxi» no trae «Sintaxis»); en chino, en cualquier parte
     if (!ok) return null;
     let s = it.txt.startsWith(n) ? 3 : it.txt.includes(" " + n) ? 2 : 1;
     if (it.tipo === "rec" || it.tipo === "act") s += 2;
@@ -1255,7 +1257,7 @@ function buscar(q) {
 }
 const sugIcono = (it) => (it.tipo === "lugar" ? iconoLugar(it.p) : icono({ barrio: "pin", rec: "ruta", act: "reloj", dep: "pin" }[it.tipo] || SECCIONES[it.id]?.[0] || "ruta"));
 const sugNombre = (it) => (it.tipo === "lugar" ? nombreDe(it.p) : it.tipo === "rec" ? deIdioma(it.nombre) : it.nombre);
-const sugTipo = (it) => (it.tipo === "lugar" ? subDe(it.p) : it.tipo === "barrio" ? t("barrios") : it.tipo === "seccion" ? t("busqSeccion") : it.tipo === "act" ? t("busqActividad") : it.tipo === "dep" ? t("actTipo." + it.d.tipo) : t("recorridos"));
+const sugTipo = (it) => (it.tipo === "lugar" ? subDe(it.p) + (it.p.cat === "servicios" && it.p.barrio ? " · " + it.p.barrio : "") : it.tipo === "barrio" ? t("barrios") : it.tipo === "seccion" ? t("busqSeccion") : it.tipo === "act" ? t("busqActividad") : it.tipo === "dep" ? t("actTipo." + it.d.tipo) : t("recorridos"));
 function initBuscador() {
   const inp = $("buscar"), ul = $("sugerencias"); let sel = -1, res = [];
   const pintar = () => {

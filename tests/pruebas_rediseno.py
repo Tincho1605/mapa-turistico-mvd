@@ -98,6 +98,12 @@ with sync_playwright() as p:
     ok("transporte: dice de dónde salen los datos", "OpenStreetMap" in c.inner_text())
     s = pg.evaluate("() => { const i = document.querySelector('.buscador input'); i.value = 'uber'; i.dispatchEvent(new Event('input', { bubbles: true })); return 1; }"); pg.wait_for_timeout(500)
     ok("buscar «uber» lleva a Transporte", "Transporte" in pg.locator("#sugerencias").inner_text())
+    def sug(q):
+        pg.evaluate("q => { const i = document.querySelector('.buscador input'); i.value = q; i.dispatchEvent(new Event('input', { bubbles: true })); }", q); pg.wait_for_timeout(500)
+        return pg.locator("#sugerencias").inner_text()
+    ok("buscar «taxi» no trae palabras que solo lo contienen («Sintaxis»)", "Sintaxis" not in sug("taxi"))
+    pg.wait_for_function("() => window.__dmvd.S.lugares.some((p) => p.sub === 'cajero')", timeout=15000)
+    ok("los cajeros en el buscador dicen el barrio (no una lista de nombres iguales)", " · " in sug("cajero"))
     pg.goto(URL); pg.wait_for_selector(".atajos-fila"); pg.wait_for_timeout(400)
     ok("acceso rápido a Transporte en el inicio", pg.locator('.atajo-r[data-ir="transporte"]').is_visible())
     ok("sin errores", not err, err[:2]); ctx.close()
@@ -109,6 +115,9 @@ with sync_playwright() as p:
         ok(f"{lang}: el buscador está traducido", palabra in (pg.locator(".buscador input").get_attribute("placeholder") or ""), pg.locator(".buscador input").get_attribute("placeholder"))
         pg.goto(URL + "#transporte"); pg.wait_for_timeout(800)
         ok(f"{lang}: la sección Transporte está traducida (sin textos en español)", "Llamar" not in pg.locator("#panelCuerpo").inner_text())
+        if lang == "zh":
+            pg.evaluate("q => { const i = document.querySelector('.buscador input'); i.value = q; i.dispatchEvent(new Event('input', { bubbles: true })); }", "海滩"); pg.wait_for_timeout(600)
+            ok("zh: buscar «海滩» (playa) encuentra playas", "Playa" in pg.locator("#sugerencias").inner_text() or "海滩" in pg.locator("#sugerencias li").first.inner_text())
         ok(f"{lang}: sin errores", not err, err[:2]); ctx.close()
     ctx, pg, err = nueva(b, lang="es"); ctx.add_init_script("Object.defineProperty(navigator, 'languages', { get: () => ['de-DE', 'de'] }); Object.defineProperty(navigator, 'language', { get: () => 'de-DE' });")
     pg.goto(URL); pg.wait_for_selector(".atajos-fila")

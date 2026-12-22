@@ -74,7 +74,7 @@ export function distancia(a, b) {
 }
 
 export function normalizar(s) {
-  return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+  return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9\u3400-\u9fff ]/g, " ").replace(/\s+/g, " ").trim();
 }
 
 export const almacen = {
