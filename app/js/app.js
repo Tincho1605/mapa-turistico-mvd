@@ -3,12 +3,14 @@
 import { TXT, PAGINAS } from "./i18n.js";
 import { $, esc, fmt, urlSegura, telSeguro, distancia, normalizar, almacen, debounce, gmapsLugar, gmapsNavegar, wazeNavegar, gmapsRuta, COMO_IR, PLAYAS_OFICIAL, icono, iconoLugar, CATS, abiertoAhora } from "./util.js";
 import { crearSeguridad } from "./seguridad.js";
+import * as V from "./viaje.js";   // EXPERIMENTO «Mi viaje»
 
 const LIMITES = L.latLngBounds([-35.12, -56.46], [-34.68, -55.98]);   // incluye parte del Río de la Plata para poder ver la ciudad encima del panel
 const CENTRO = [-34.9065, -56.1998]; // Plaza Independencia
 const S = {
   lang: "es", lugares: [], porId: new Map(), geo: null, datosSeg: null, barriosInfo: {}, recorridos: [], paradas: null, metaLugares: null,
   filtros: { cats: new Set(), acc: false, barrio: null }, pos: null, vigia: null, marcaYo: null,
+  viaje: almacen.leer("viaje", { etapa: null, llega: "", sale: "", hechas: {}, mias: [] }),
   favs: new Set(almacen.leer("favs", [])), miRec: almacen.leer("mirec", { ids: [], modo: "pie" }),
   ahora: { int: "comer", radio: 1000, abiertos: false, desde: "yo" }, ordenLug: [], colocacion: null, ubic: null,
   pila: [], vista: null, marcadores: new Map(), mostrados: new Map(), activo: null, mini: null, capaRuta: null, capaParadas: null, seg: null, mapa: null, capaLug: null,
@@ -446,7 +448,7 @@ function abrir(vista, { reemplazar = false } = {}) {
 function volver() { const v = S.pila.pop() || { v: "inicio" }; render(v); history.replaceState(null, "", hashDe(v) || location.pathname); }
 function hashDe(v) {
   return { lugar: "#l=" + v.id, recorrido: "#r=" + v.id, barrio: "#b=" + v.cod, inicio: "", favoritos: "#favoritos", mirec: "#mi-recorrido" }[v.v] ??
-    (["recorridos", "barrios", "playas", "seguridad", "accesibilidad", "fuentes", "privacidad", "creditos", "info", "cerca", "arma", "ahora", "segcomparar", "segmetodo", "actividades", "transporte", "traductor", "moneda", "lluvia", "crucero", "ayuda", "beneficios"].includes(v.v) ? "#" + v.v : null);
+    (["recorridos", "barrios", "playas", "seguridad", "accesibilidad", "fuentes", "privacidad", "creditos", "info", "cerca", "arma", "ahora", "segcomparar", "segmetodo", "actividades", "transporte", "traductor", "moneda", "lluvia", "crucero", "ayuda", "beneficios", "miviaje"].includes(v.v) ? "#" + v.v : null);
 }
 function render(vista, silencioso = false) {
   S.vista = vista;
@@ -519,7 +521,7 @@ const vacio = (msg, ic = "pin") => `<div class="estado-vacio">${icono(ic)}<p>${e
 
 // ---------- vistas ----------
 // Accesos del inicio (en el panel cerrado se ve solo esta fila)
-const ATAJOS = [["cerca", "pin"], ["ahora", "reloj"], ["transporte", "auto"], ["crucero", "barco"], ["actividades", "ola"], ["lluvia", "paraguas"], ["moneda", "cambio"], ["traductor", "traducir"], ["ayuda", "alerta"]];
+const ATAJOS = [["miviaje", "ruta"], ["cerca", "pin"], ["ahora", "reloj"], ["transporte", "auto"], ["crucero", "barco"], ["actividades", "ola"], ["lluvia", "paraguas"], ["moneda", "cambio"], ["traductor", "traducir"], ["ayuda", "alerta"]];
 const UBER = "https://m.uber.com/ul/?action=setPickup&pickup=my_location";
 const uberHasta = (p) => UBER + `&dropoff[latitude]=${p.lat}&dropoff[longitude]=${p.lon}&dropoff[nickname]=${encodeURIComponent(nombreDe(p).slice(0, 60))}`;
 // Google Traductor con el texto ya escrito (se abre aparte; esta guía no manda nada a ningún servidor)
@@ -550,6 +552,21 @@ function dictar(btn) {
   r.onerror = () => aviso(t("trDictadoError"), 4000);
   r.onend = () => { dictar.r = null; btn.setAttribute("aria-pressed", "false"); };
   try { r.start(); } catch { dictar.r = null; btn.setAttribute("aria-pressed", "false"); aviso(t("trDictadoError"), 4000); }
+}
+// prende una capa de servicios y lista los más cercanos (a la persona o al centro del mapa)
+function verCapa(k) {
+  aplicarCapa(k, true);
+  const c = S.pos || [S.mapa.getCenter().lat, S.mapa.getCenter().lng];
+  abrir({ v: "lista", ids: S.lugares.filter((p) => p.sub === k).sort((a, b) => distancia(c, [a.lat, a.lon]) - distancia(c, [b.lat, b.lon])).slice(0, 60).map((p) => p.id), titulo: t("capa." + k) });
+}
+const guardarViaje = () => almacen.guardar("viaje", S.viaje);
+const etapaViaje = () => S.viaje.etapa || V.etapaPorFechas(S.viaje.llega, S.viaje.sale) || "pensando";
+function cuentaViaje(tv) {
+  const { llega, sale } = S.viaje; if (!llega) return "";
+  const hoy = V.hoyISO(), f = V.diasEntre(hoy, llega);
+  if (f > 1) return fmt(tv.faltan, { n: f }); if (f === 1) return tv.faltaUno; if (f === 0) return tv.hoy;
+  if (sale && V.diasEntre(hoy, sale) < 0) return fmt(tv.vuelta, { n: -V.diasEntre(hoy, sale) });
+  return sale ? fmt(tv.dia, { d: 1 - f, t: V.diasEntre(llega, sale) + 1 }) : "";
 }
 const TRANSPORTE = { cabify: "https://cabify.com/uy", taxi141app: "https://apps.apple.com/app/id1524856142", voyEnTaxi: "https://apps.apple.com/app/id939470696",
   aeropuerto: "https://aeropuertodecarrasco.com.uy/", buquebus: "https://www.buquebus.com/", coloniaExpress: "https://www.coloniaexpress.com/" };
@@ -765,6 +782,35 @@ const VISTAS = {
       <h3>${esc(t("trModismos"))}</h3>
       <ul class="consejos">${S.frases.MODISMOS.map((m) => `<li><b lang="es">${esc(m[0])}</b>: ${esc(m[1 + k])}</li>`).join("")}</ul>`;
   },
+  // ---------- EXPERIMENTO: Mi viaje (etapas, fechas, tareas, «acabo de llegar») ----------
+  miviaje() {
+    const tv = V.tv(S.lang), et = etapaViaje(), vj = S.viaje;
+    const tarea = (g, [k, enlace]) => { const id = g + "." + k, hecha = !!vj.hechas[id];
+      const ir = enlace ? (enlace.startsWith("#") ? `<a class="vj-ir" href="${esc(enlace)}">${esc(tv.ver)}</a>` : `<a class="vj-ir" href="${esc(enlace)}" target="_blank" rel="noopener">${esc(tv.fuente)}</a>`) : "";
+      return `<li><label class="vj-tarea"><input type="checkbox" data-accion="viajeTarea" data-id="${esc(id)}" ${hecha ? "checked" : ""}><span>${esc(tv.k[k])}</span></label>${ir}</li>`; };
+    const grupos = V.GRUPOS.filter(([g]) => V.GRUPOS_ETAPA[et].includes(g));
+    const ids = grupos.flatMap(([g, ts]) => ts.map(([k]) => g + "." + k)).concat(vj.mias.map((m) => "m." + m.id));
+    const hechas = ids.filter((i) => vj.hechas[i]).length;
+    const llegada = ["llegando", "destino"].includes(et) ? `<div class="vj-llegada"><h3>${esc(tv.llegadaTit)}</h3><p class="nota">${esc(tv.llegadaTxt)}</p>
+      <div class="trans-grid"><button type="button" class="trans-btn" data-ir="transporte">${icono("auto")}<span><b>${esc(t("m.transporte"))}</b><small>${esc(t("transAeroTit"))}</small></span></button>
+        <button type="button" class="trans-btn" data-accion="verCapa" data-capa="cajero">${icono("cajero")}<span><b>${esc(t("capa.cajero"))}</b></span></button>
+        <button type="button" class="trans-btn" data-accion="verCapa" data-capa="cambio">${icono("cambio")}<span><b>${esc(t("capa.cambio"))}</b></span></button>
+        <button type="button" class="trans-btn" data-accion="verCapa" data-capa="farmacia">${icono("farmacia")}<span><b>${esc(t("capa.farmacia"))}</b></span></button>
+        <button type="button" class="trans-btn" data-accion="verCapa" data-capa="supermercado">${icono("supermercado")}<span><b>${esc(t("capa.supermercado"))}</b></span></button>
+        <button type="button" class="trans-btn" data-ir="moneda">${icono("cambio")}<span><b>${esc(t("m.moneda"))}</b></span></button>
+        <button type="button" class="trans-btn" data-ir="traductor">${icono("traducir")}<span><b>${esc(t("m.traductor"))}</b></span></button>
+        <button type="button" class="trans-btn urgente" data-ir="ayuda">${icono("alerta")}<span><b>${esc(t("m.ayuda"))}</b></span></button></div></div>` : "";
+    return cab(tv.tit) + `<p class="vj-exp">${esc(tv.exp)}</p><p class="nota">${esc(tv.intro)}</p>
+      <div class="vj-fechas"><label>${esc(tv.llegada)}<input type="date" id="vjLlega" value="${esc(vj.llega)}"></label><label>${esc(tv.salida)}<input type="date" id="vjSale" value="${esc(vj.sale)}"></label></div>
+      ${cuentaViaje(tv) ? `<p class="vj-cuenta" role="status">${esc(cuentaViaje(tv))}</p>` : ""}
+      <h3>${esc(tv.etapa)}</h3><div class="vj-etapas" role="group" aria-label="${esc(tv.etapa)}">${V.ETAPAS.map((e) => `<button type="button" class="opcion" data-accion="viajeEtapa" data-etapa="${e}" aria-pressed="${e === et}">${esc(tv.et[e])}</button>`).join("")}</div>
+      ${llegada}
+      ${ids.length ? `<div class="vj-progreso"><span>${esc(fmt(tv.progreso, { h: hechas, t: ids.length }))}</span><div class="vj-barra" role="progressbar" aria-valuemin="0" aria-valuemax="${ids.length}" aria-valuenow="${hechas}"><i class="vj-relleno" data-pct="${Math.round(hechas / ids.length * 100)}"></i></div></div>` : ""}
+      ${grupos.map(([g, ts]) => `<h3>${esc(tv[g])}</h3><ul class="vj-lista">${ts.map((x) => tarea(g, x)).join("")}</ul>`).join("")}
+      <h3>${esc(tv.gMias)}</h3><ul class="vj-lista">${vj.mias.map((m) => `<li><label class="vj-tarea"><input type="checkbox" data-accion="viajeTarea" data-id="m.${esc(m.id)}" ${vj.hechas["m." + m.id] ? "checked" : ""}><span>${esc(m.txt)}</span></label><button type="button" class="vj-ir" data-accion="viajeQuitar" data-id="${esc(m.id)}">${esc(tv.borrarTarea)}</button></li>`).join("")}</ul>
+      <div class="tr-fila"><input id="vjNueva" class="vj-nueva" maxlength="120" aria-label="${esc(tv.agregar)}" placeholder="${esc(tv.agregar)}"><button type="button" class="btn sec" data-accion="viajeAgregar">${esc(tv.agregarBtn)}</button></div>
+      <div class="btn-fila"><button type="button" class="btn sec" data-accion="viajeExportar">${esc(tv.exportar)}</button><button type="button" class="btn sec" data-accion="viajeBorrar">${esc(tv.borrar)}</button></div>`;
+  },
   // ---------- planes bajo techo (por si llueve) ----------
   lluvia() {
     const grupos = [["lluviaCultura", ["museo", "teatro", "centro_cultural", "galeria", "biblioteca"]], ["lluviaMercados", ["mercado", "centro_comercial"]], ["lluviaCafes", ["cafe"]]];
@@ -845,6 +891,12 @@ const VISTAS = {
 };
 
 const VISTAS_POST = {
+  miviaje() {
+    document.querySelectorAll(".vj-relleno").forEach((i) => { i.style.width = i.dataset.pct + "%"; });
+    const cambio = () => { S.viaje.llega = $("vjLlega").value; S.viaje.sale = $("vjSale").value; S.viaje.etapa = null; guardarViaje(); render(S.vista, true); };
+    $("vjLlega")?.addEventListener("change", cambio); $("vjSale")?.addEventListener("change", cambio);
+    $("vjNueva")?.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); document.querySelector('[data-accion="viajeAgregar"]')?.click(); } });
+  },
   traductor() {
     const txt = $("trTexto"), sel = $("trA"); if (!txt) return;
     const act = () => { S.trTexto = txt.value; S.trA = sel.value; $("trLink").href = googleTraductor(txt.value, sel.value); };
@@ -1479,6 +1531,15 @@ function initEventos() {
       case "hablar": return S.frases && hablarEs(S.frases.FRASES[Number(ds.i)]?.[0] || "");
       case "fraseGrande": return S.frases && fraseGrande(S.frases.FRASES[Number(ds.i)]?.[0] || "");
       case "dictar": return dictar(el);
+      case "verCapa": return verCapa(ds.capa);
+      case "viajeEtapa": S.viaje.etapa = ds.etapa; guardarViaje(); return render(S.vista, true);
+      case "viajeAgregar": { const v = ($("vjNueva")?.value || "").trim().slice(0, 120); if (!v) return; S.viaje.mias.push({ id: Date.now().toString(36), txt: v }); guardarViaje(); return render(S.vista, true); }
+      case "viajeQuitar": S.viaje.mias = S.viaje.mias.filter((m) => m.id !== ds.id); delete S.viaje.hechas["m." + ds.id]; guardarViaje(); return render(S.vista, true);
+      case "viajeExportar": { const b = new Blob([JSON.stringify({ app: "Descubrí Montevideo", exportado: new Date().toISOString(), viaje: S.viaje, favoritos: [...S.favs] }, null, 2)], { type: "application/json" });
+        const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "mi-viaje.json"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); return; }
+      case "viajeBorrar": { const tv = V.tv(S.lang);
+        if (!el.dataset.confirmar) { el.dataset.confirmar = "1"; el.textContent = tv.confirmarBorrar; return; }
+        S.viaje = { etapa: null, llega: "", sale: "", hechas: {}, mias: [] }; almacen.guardar("viaje", null); aviso(tv.borrado); return render(S.vista, true); }
       case "verParadas": aplicarCapa("paradas", true); if (S.mapa.getZoom() < 16) S.mapa.flyTo(S.pos || CENTRO, 16, { duration: 0.6 }); if (!lateral()) panel("min"); return;
       case "verPunto": { const d = S.acts?.osm?.lugares?.find((x) => x.id === ds.id); return d && verPunto(d); }
       case "tema": return aplicarTema(temaActual() === "oscuro" ? "claro" : "oscuro", true);
@@ -1522,6 +1583,7 @@ function initEventos() {
   document.body.addEventListener("change", (e) => {
     const a = e.target.dataset?.accion;
     if (a === "toggleAcc") { S.filtros.acc = e.target.checked; pintarChips(); refrescarMarcadores(); }
+    if (a === "viajeTarea") { const id = e.target.dataset.id; if (e.target.checked) S.viaje.hechas[id] = true; else delete S.viaje.hechas[id]; guardarViaje(); render(S.vista, true); }
     if (a === "toggleSeg") { toggleSeg(e.target.checked); render(S.vista, true); }
     if (e.target.dataset?.segsel && S.seg.cambio(e.target)) return;
     if (e.target.dataset?.capa) return cambiarCapa(e.target.dataset.capa, e.target.checked);

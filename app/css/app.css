@@ -933,3 +933,25 @@ html[data-tema="oscuro"] .sorpresa-caja { background: #fff7f9; }
 .frase-grande { position: fixed; inset: 0; z-index: 3000; background: var(--blanco); color: var(--tinta); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; cursor: pointer; }
 .frase-grande p { font-size: clamp(30px, 9vw, 64px); font-weight: 700; line-height: 1.2; margin: 0 0 18px; }
 .frase-grande small { color: var(--tinta-2); font-size: 14px; }
+
+/* ---------- EXPERIMENTO: Mi viaje ---------- */
+.banda-exp { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(4px, env(safe-area-inset-bottom)); z-index: 2500; pointer-events: none; background: #7a3e00; color: #fff; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; opacity: .92; }
+.vj-exp { display: inline-block; background: #fff1d6; color: #6b3f00; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; margin: 0 0 6px; }
+.vj-fechas { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+.vj-fechas label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--tinta-2); }
+.vj-fechas input, .vj-nueva { min-height: 40px; padding: 0 10px; border: 1px solid var(--linea); border-radius: 10px; background: var(--blanco); color: var(--tinta); font: inherit; font-size: 16px; }
+.vj-nueva { flex: 1; min-width: 0; }
+.vj-cuenta { font-size: 18px; font-weight: 700; margin: 6px 0 10px; }
+.vj-etapas { display: flex; flex-wrap: wrap; gap: 6px; }
+.vj-progreso { margin: 14px 0 4px; font-size: 13px; color: var(--tinta-2); }
+.vj-barra { height: 8px; border-radius: 4px; background: var(--linea); overflow: hidden; margin-top: 6px; }
+.vj-relleno { display: block; height: 100%; width: 0; background: var(--rio); border-radius: 4px; }
+.vj-lista { list-style: none; margin: 0; padding: 0; }
+.vj-lista li { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--linea); }
+.vj-tarea { flex: 1; display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 8px 0; font-size: 14px; cursor: pointer; }
+.vj-tarea input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--rio); }
+.vj-tarea input:checked + span { color: var(--tinta-2); text-decoration: line-through; }
+.vj-ir { flex: none; min-height: 40px; padding: 0 8px; display: inline-flex; align-items: center; border: 0; background: none; color: var(--rio); font: inherit; font-size: 13px; font-weight: 600; text-decoration: underline; }
+.vj-llegada { margin: 12px 0; }
+.trans-btn.urgente b { color: var(--mal); }
+@media print, (prefers-reduced-motion: reduce) { .banda-exp { opacity: 1; } }
