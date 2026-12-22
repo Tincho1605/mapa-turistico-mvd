@@ -21,7 +21,7 @@ services:
         value: strict-origin-when-cross-origin
       - path: /*
         name: Permissions-Policy
-        value: "geolocation=(self), camera=(), microphone=(), payment=(), usb=(), interest-cohort=()"
+        value: "geolocation=(self), camera=(), microphone=(self), payment=(), usb=(), interest-cohort=()"
       - path: /*
         name: Cross-Origin-Opener-Policy
         value: same-origin

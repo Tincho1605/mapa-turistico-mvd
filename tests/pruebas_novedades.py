@@ -10,7 +10,7 @@ def ok(n, c, x=""): c = bool(c); RES.append(c); print(("OK   " if c else "FALLA"
 
 DISP = {"celular": dict(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True), "escritorio": dict(viewport={"width": 1280, "height": 800})}
 OFICIALES = {"https://denuncia.minterior.gub.uy/", "https://apps.apple.com/uy/app/emergencia-9-1-1/id1190346513",
-             "https://www.gub.uy/ministerio-turismo/comunicacion/comunicados/beneficios-para-no-residentes"}
+             "https://www.gub.uy/ministerio-turismo/beneficios", "https://impo.com.uy/bases/decretos/271-2026"}
 
 def nueva(b, disp, locale="es-UY", extra=None, init=""):
     ctx = b.new_context(locale=locale, **DISP[disp], **(extra or {}))
@@ -64,7 +64,7 @@ with sync_playwright() as p:
         # ---------- beneficios ----------
         vista(pg, "beneficios"); txt = pg.locator("#panelCuerpo").inner_text()
         ok(f"[{disp}] beneficios: IVA cero en alojamiento todo el año, el resto cambia por temporada, con fuente oficial y fecha", "todo el año" in txt and "temporada" in txt and "diciembre de 2026" in txt
-           and pg.locator('#panelCuerpo a[href="https://www.gub.uy/ministerio-turismo/comunicacion/comunicados/beneficios-para-no-residentes"]').count() == 1)
+           and pg.locator('#panelCuerpo a[href="https://www.gub.uy/ministerio-turismo/beneficios"]').count() == 1 and pg.locator('#panelCuerpo a[href="https://impo.com.uy/bases/decretos/271-2026"]').count() == 1)
         vista(pg, "info")
         ok(f"[{disp}] información turística lleva a beneficios", pg.locator('#panelCuerpo [data-ir="beneficios"]').count() == 1)
 

@@ -1,7 +1,7 @@
 // Descubrí Montevideo (guía independiente) — aplicación principal.
 // Sin cuentas ni rastreo. La ubicación se usa solo en el dispositivo.
 import { TXT, PAGINAS } from "./i18n.js";
-import { $, esc, fmt, urlSegura, telSeguro, distancia, normalizar, almacen, debounce, gmapsLugar, gmapsRuta, COMO_IR, PLAYAS_OFICIAL, icono, iconoLugar, CATS, abiertoAhora } from "./util.js";
+import { $, esc, fmt, urlSegura, telSeguro, distancia, normalizar, almacen, debounce, gmapsLugar, gmapsNavegar, wazeNavegar, gmapsRuta, COMO_IR, PLAYAS_OFICIAL, icono, iconoLugar, CATS, abiertoAhora } from "./util.js";
 import { crearSeguridad } from "./seguridad.js";
 
 const LIMITES = L.latLngBounds([-35.12, -56.46], [-34.68, -55.98]);   // incluye parte del Río de la Plata para poder ver la ciudad encima del panel
@@ -15,7 +15,7 @@ const S = {
 };
 
 // ---------- capas de servicios y complementarias (preferencias guardadas solo en el dispositivo) ----------
-const SERV = ["comisaria", "hospital", "banio", "cajero", "cambio", "alojamiento", "alquiler_autos", "alquiler_bici", "estacionamiento", "terminal", "info_turistica"];
+const SERV = ["comisaria", "hospital", "farmacia", "banio", "supermercado", "cajero", "cambio", "alojamiento", "alquiler_autos", "alquiler_bici", "estacionamiento", "terminal", "info_turistica"];
 const TUR = CATS.filter((k) => k !== "servicios");
 const CAPAS_INICIALES = { seg: false, paradas: false, serv: Object.fromEntries(SERV.map((k) => [k, false])) };   // todo apagado: al entrar se ve solo el mapa
 function leerCapas() {
@@ -87,7 +87,7 @@ const PESO = { atraccion: 60, museo: 55, playa: 55, mirador: 55, edificio_histor
   centro_cultural: 35, carnaval: 35, feria: 35, centro_comercial: 30, jardin: 30, galeria: 25, memoria: 25, plaza: 25, biblioteca: 20,
   artesanias: 20, familiar: 20, monumento: 15, parrilla: 12, restaurante: 10, cafe: 10, bar: 8, heladeria: 6, centro_barrial: 0,
   // servicios: solo se ven si la persona encendió su capa, así que van alto
-  info_turistica: 70, hospital: 66, comisaria: 64, terminal: 62, alquiler_autos: 58, banio: 56, cajero: 55, cambio: 54, alojamiento: 53, alquiler_bici: 53, estacionamiento: 52 };
+  info_turistica: 70, hospital: 66, comisaria: 64, terminal: 62, alquiler_autos: 58, banio: 56, farmacia: 56, supermercado: 52, cajero: 55, cambio: 54, alojamiento: 53, alquiler_bici: 53, estacionamiento: 52 };
 const IC_SERV = { terminal: "bus" };
 const puntaje = (p) => (p._pt ??= (p.destacado ? 1000 : 0) + (PESO[p.sub] ?? 10) + (p.foto ? 20 : 0) + (p.porque ? 15 : 0) + (p.validacion === "oficial" ? 4 : 0));
 const reducido = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -269,7 +269,7 @@ function abrirMini(p, { enfocarla = false, refrescar = false } = {}) {
       <button type="button" class="icono-btn mf-cerrar" data-accion="cerrarMini" aria-label="${esc(t("cerrar"))}">×</button></div>
     <div class="mf-acc">
       <button type="button" class="btn" data-accion="verFicha" data-id="${esc(p.id)}">${esc(t("verFicha"))}</button>
-      <a class="btn sec" href="${esc(gmapsLugar(p))}" target="_blank" rel="noopener">${icono("llegar")}${esc(t("comoLlegar"))}</a>
+      <a class="btn sec" href="${esc(gmapsNavegar(p))}" target="_blank" rel="noopener">${icono("llegar")}${esc(t("comoLlegar"))}</a>
       <button type="button" class="btn sec mf-fav" data-accion="fav" data-id="${esc(p.id)}" aria-pressed="${fav}">${icono("corazon")}<span>${esc(t(fav ? "guardado" : "guardar"))}</span></button></div>`;
   S.mini = p.id;
   if (refrescar) return;
@@ -446,7 +446,7 @@ function abrir(vista, { reemplazar = false } = {}) {
 function volver() { const v = S.pila.pop() || { v: "inicio" }; render(v); history.replaceState(null, "", hashDe(v) || location.pathname); }
 function hashDe(v) {
   return { lugar: "#l=" + v.id, recorrido: "#r=" + v.id, barrio: "#b=" + v.cod, inicio: "", favoritos: "#favoritos", mirec: "#mi-recorrido" }[v.v] ??
-    (["recorridos", "barrios", "playas", "seguridad", "accesibilidad", "fuentes", "privacidad", "creditos", "info", "cerca", "arma", "ahora", "segcomparar", "segmetodo", "actividades", "transporte"].includes(v.v) ? "#" + v.v : null);
+    (["recorridos", "barrios", "playas", "seguridad", "accesibilidad", "fuentes", "privacidad", "creditos", "info", "cerca", "arma", "ahora", "segcomparar", "segmetodo", "actividades", "transporte", "traductor", "moneda", "lluvia", "crucero", "ayuda", "beneficios"].includes(v.v) ? "#" + v.v : null);
 }
 function render(vista, silencioso = false) {
   S.vista = vista;
@@ -459,7 +459,21 @@ function render(vista, silencioso = false) {
   if (vista.v !== "actividades") quitarPunto();
   VISTAS_POST[vista.v]?.(vista);
   cuerpo.querySelectorAll(".carrusel").forEach(prepararCarrusel);
+  diferirFotos(cuerpo);
   if (!silencioso && (estadoPanel === "min" || estadoPanel === "oculto") && vista.v !== "inicio") panel("medio");
+}
+// Fotos de listas y carruseles: se bajan recién cuando se ven dentro del panel (con el panel abajo no se baja ninguna:
+// ahorra datos móviles y hace que la app abra más rápido con mala señal).
+let obsFotos = null;
+function diferirFotos(raiz) {
+  const fotos = raiz.querySelectorAll("img[data-src]");
+  if (!fotos.length) return;
+  if (!("IntersectionObserver" in window)) { fotos.forEach((i) => { i.src = i.dataset.src; i.removeAttribute("data-src"); }); return; }
+  obsFotos ||= new IntersectionObserver((es) => es.forEach((e) => {
+    if (!e.isIntersecting) return;
+    const i = e.target; i.src = i.dataset.src; i.removeAttribute("data-src"); obsFotos.unobserve(i);
+  }), { root: $("panelCuerpo"), rootMargin: "0px 300px 160px 300px" });
+  fotos.forEach((i) => obsFotos.observe(i));
 }
 // Carruseles: sin barra de desplazamiento visible; con mouse aparecen flechas, en pantallas táctiles se desliza.
 function prepararCarrusel(c) {
@@ -474,12 +488,12 @@ function prepararCarrusel(c) {
 const cab = (titulo, conVolver = true) => `<div class="cab">${conVolver ? `<button class="volver" type="button" data-accion="volver" aria-label="${esc(t("volver"))}">${icono("flecha")}</button>` : ""}<h2>${esc(titulo)}</h2></div>`;
 
 function tarjeta(p) {
-  const img = p.foto ? `<img src="${esc(p.foto.src)}" alt="" loading="lazy" decoding="async">` : `<span class="reserva-ic">${iconoLugar(p)}</span>`;
+  const img = p.foto ? `<img data-src="${esc(p.foto.src)}" alt="" decoding="async">` : `<span class="reserva-ic">${iconoLugar(p)}</span>`;
   return `<button type="button" class="tarjeta c-${p.cat}" data-lugar="${esc(p.id)}"><div class="img${p.foto ? "" : " sin-foto"}">${img}</div><div class="txt"><b>${esc(nombreDe(p))}</b><small>${esc(subDe(p))}${p.barrio ? " · " + esc(p.barrio) : ""}</small></div></button>`;
 }
 function fila(p, { origen = S.pos, ahora = false } = {}) {
   const d = origen ? distancia(origen, [p.lat, p.lon]) : null;
-  const img = p.foto ? `<img src="${esc(p.foto.src)}" alt="" loading="lazy" decoding="async">` : iconoLugar(p);
+  const img = p.foto ? `<img data-src="${esc(p.foto.src)}" alt="" decoding="async">` : iconoLugar(p);
   const ab = ahora ? abiertoAhora(p.horario) : null;
   return `<li><button type="button" class="fila c-${p.cat}" data-lugar="${esc(p.id)}"><span class="mini${p.foto ? "" : " sin-foto"}">${img}</span><span class="info"><b>${esc(nombreDe(p))}</b><small>${esc(subDe(p))}${p.barrio ? " · " + esc(p.barrio) : ""}</small>${ab != null ? `<small class="estado ${ab ? "abierto" : "cerrado"}">${esc(t(ab ? "abiertoAhora" : "cerradoAhora"))}</small>` : ""}</span>${d != null ? `<span class="dist">${esc(fDist(d))}</span>` : ""}</button></li>`;
 }
@@ -505,10 +519,40 @@ const vacio = (msg, ic = "pin") => `<div class="estado-vacio">${icono(ic)}<p>${e
 
 // ---------- vistas ----------
 // Accesos del inicio (en el panel cerrado se ve solo esta fila)
-const ATAJOS = [["cerca", "pin"], ["ahora", "reloj"], ["transporte", "auto"], ["crucero", "barco"], ["actividades", "ola"], ["lluvia", "paraguas"], ["moneda", "cambio"], ["ayuda", "alerta"]];
+const ATAJOS = [["cerca", "pin"], ["ahora", "reloj"], ["transporte", "auto"], ["crucero", "barco"], ["actividades", "ola"], ["lluvia", "paraguas"], ["moneda", "cambio"], ["traductor", "traducir"], ["ayuda", "alerta"]];
 const UBER = "https://m.uber.com/ul/?action=setPickup&pickup=my_location";
 const uberHasta = (p) => UBER + `&dropoff[latitude]=${p.lat}&dropoff[longitude]=${p.lon}&dropoff[nickname]=${encodeURIComponent(nombreDe(p).slice(0, 60))}`;
-const TRANSPORTE = { cabify: "https://cabify.com/uy", taxi141app: "https://apps.apple.com/app/id1524856142", voyEnTaxi: "https://apps.apple.com/app/id939470696" };
+// Google Traductor con el texto ya escrito (se abre aparte; esta guía no manda nada a ningún servidor)
+const googleTraductor = (texto, a) => `https://translate.google.com/?sl=auto&tl=${a === "zh" ? "zh-CN" : a}&text=${encodeURIComponent(String(texto).slice(0, 500))}&op=translate`;
+function hablarEs(texto) {
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(texto), voces = speechSynthesis.getVoices();
+    u.lang = "es-UY"; u.voice = voces.find((v) => /^es[-_](UY|AR)/i.test(v.lang)) || voces.find((v) => /^es/i.test(v.lang)) || null; u.rate = 0.9;
+    speechSynthesis.speak(u);
+  } catch { /* sin voz en este dispositivo */ }
+}
+function fraseGrande(texto) {
+  const d = document.createElement("div"); d.className = "frase-grande"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.tabIndex = -1;
+  d.innerHTML = `<p lang="es">${esc(texto)}</p><small>${esc(t("trTocaCerrar"))}</small>`;
+  const cerrar = () => { d.remove(); document.removeEventListener("keydown", tecla, true); };
+  const tecla = (e) => { if (e.key === "Escape") { e.stopPropagation(); cerrar(); } };
+  d.addEventListener("click", cerrar); document.addEventListener("keydown", tecla, true);
+  document.body.append(d); d.focus();
+}
+function dictar(btn) {
+  const R = window.SpeechRecognition || window.webkitSpeechRecognition; if (!R) return;
+  if (dictar.r) { dictar.r.stop(); return; }
+  const r = new R(); dictar.r = r;
+  r.lang = { es: "es-UY", en: "en-US", pt: "pt-BR", fr: "fr-FR", zh: "zh-CN" }[S.lang] || "en-US"; r.interimResults = false; r.maxAlternatives = 1;
+  btn.setAttribute("aria-pressed", "true"); aviso(t("trDictando"), 4000);
+  r.onresult = (e) => { const txt = $("trTexto"); if (!txt) return; txt.value = (txt.value ? txt.value + " " : "") + e.results[0][0].transcript; txt.dispatchEvent(new Event("input")); };
+  r.onerror = () => aviso(t("trDictadoError"), 4000);
+  r.onend = () => { dictar.r = null; btn.setAttribute("aria-pressed", "false"); };
+  try { r.start(); } catch { dictar.r = null; btn.setAttribute("aria-pressed", "false"); aviso(t("trDictadoError"), 4000); }
+}
+const TRANSPORTE = { cabify: "https://cabify.com/uy", taxi141app: "https://apps.apple.com/app/id1524856142", voyEnTaxi: "https://apps.apple.com/app/id939470696",
+  aeropuerto: "https://aeropuertodecarrasco.com.uy/", buquebus: "https://www.buquebus.com/", coloniaExpress: "https://www.coloniaexpress.com/" };
 const VISTAS = {
   inicio() {
     const dest = S.lugares.filter((p) => p.destacado && p.foto);
@@ -588,7 +632,7 @@ const VISTAS = {
   mirec() {
     const ls = S.miRec.ids.map((i) => S.porId.get(i)).filter(Boolean);
     const modo = S.miRec.modo; const calc = S.miRec.calc;
-    let h = cab(t("miRecorrido")) + `<div class="segmentado" role="group" aria-label="${esc(t("modo"))}">${["pie", "transporte", "auto"].map((m) => `<button type="button" data-modo="${m}" aria-pressed="${m === modo}">${esc(t(m))}</button>`).join("")}</div>`;
+    let h = cab(t("miRecorrido")) + chipCrucero() + `<div class="segmentado" role="group" aria-label="${esc(t("modo"))}">${["pie", "transporte", "auto"].map((m) => `<button type="button" data-modo="${m}" aria-pressed="${m === modo}">${esc(t(m))}</button>`).join("")}</div>`;
     if (!ls.length) return h + vacio(t("vacioRec"), "ruta");
     if (calc && calc.firma === firmaRec()) h += resumenRuta(calc.distancia_m, calc.duracion_s, modo);
     h += pasos(ls, calc && calc.firma === firmaRec() ? calc.tramos : null, true);
@@ -636,7 +680,11 @@ const VISTAS = {
   info() {
     const ls = S.lugares.filter((p) => p.sub === "info_turistica" || p.sub === "terminal");
     return cab(t("m.info")) + `<p class="nota">${esc(t("infoTurNota"))}</p><ul class="lista">${ls.map(fila).join("")}</ul>
-      <p><a class="btn sec ancho" href="https://www.descubrimontevideo.uy/" target="_blank" rel="noopener">${icono("web")}descubrimontevideo.uy (Intendencia de Montevideo)</a></p>
+      <h3>${esc(t("infoPaginas"))}</h3>
+      <div class="trans-grid"><a class="trans-btn" href="https://www.descubrimontevideo.uy/" target="_blank" rel="noopener">${icono("web")}<span><b>Descubrí Montevideo</b><small>Intendencia de Montevideo</small></span></a>
+        <a class="trans-btn" href="https://www.gub.uy/ministerio-turismo/" target="_blank" rel="noopener">${icono("web")}<span><b>${esc(t("infoMintur"))}</b><small>gub.uy</small></span></a></div>
+      <h3>${esc(t("infoAgencias"))}</h3><p class="nota">${esc(t("infoAgenciasTxt"))}</p>
+      <p><a class="btn sec ancho" href="https://www.gub.uy/ministerio-turismo/prestadores-servicios-turisticos" target="_blank" rel="noopener">${icono("web")}${esc(t("infoRegistro"))}</a></p>
       <p><button class="btn sec ancho" type="button" data-ir="beneficios">${esc(t("benefTit"))}</button></p><p><button class="btn sec ancho" type="button" data-ir="moneda">${esc(t("monedaTit"))}</button></p>`;
   },
   accesibilidad() {
@@ -689,11 +737,33 @@ const VISTAS = {
       <a class="btn ancho" href="tel:141">${icono("tel")}${esc(t("transLlamar141"))}</a>
       <div class="trans-grid">${ext(TRANSPORTE.taxi141app, "taxi", "Taxi 141", t("transIphone"))}${ext(TRANSPORTE.voyEnTaxi, "taxi", "Voy en Taxi", t("transIphone"))}</div>
       <p class="nota">${esc(t("transAndroid"))}</p>
-      <h3>${esc(t("transBus"))}</h3><p class="nota">${esc(t("transBusTxt"))}</p>
+      <h3>${esc(t("transBus"))}</h3><p class="nota">${esc(t("transBusTxt"))}</p><p class="nota">${esc(t("transPago"))}</p>
       <div class="trans-grid">${ext(COMO_IR, "bus", t("transComoIr"), t("transOficial"))}<button type="button" class="trans-btn" data-accion="verParadas">${icono("bus")}<span><b>${esc(t("transParadas"))}</b><small>${esc(t("transEnMapa"))}</small></span></button></div>
+      <h3>${esc(t("transAeroTit"))}</h3><p class="nota">${esc(t("transAeroTxt"))}</p>
+      <div class="trans-grid">${ext(TRANSPORTE.aeropuerto, "web", t("transAeroBtn"), "aeropuertodecarrasco.com.uy")}</div>
+      <h3>${esc(t("transBarcoTit"))}</h3><p class="nota">${esc(t("transBarcoTxt"))}</p>
+      <div class="trans-grid">${ext(TRANSPORTE.buquebus, "barco", "Buquebus", "buquebus.com")}${ext(TRANSPORTE.coloniaExpress, "barco", "Colonia Express", "coloniaexpress.com")}</div>
       <h3>${esc(t("transAutos"))}</h3>${autos.length ? `<ul class="lista">${autos.map((p) => fila(p)).join("")}</ul>` : `<p class="nota">${esc(t("capaSinDatos"))}</p>`}
       ${bicis.length ? `<h3>${esc(t("transBicis"))}</h3><ul class="lista">${bicis.map((p) => fila(p)).join("")}</ul>` : ""}
       <p class="nota">${esc(t("transFuente"))}</p>`;
+  },
+  // ---------- traductor: frases útiles (con voz del dispositivo, sin conexión) y texto libre hacia Google Traductor ----------
+  traductor() {
+    if (!S.frases) { import("./frases.js").then((m) => { S.frases = m; if (S.vista?.v === "traductor") render(S.vista, true); }).catch(() => aviso(t("offline"), 4000)); return cab(t("m.traductor")) + `<p class="nota">${esc(t("cargando"))}</p>`; }
+    const k = Math.max(0, S.frases.IDIOMAS.indexOf(S.lang)), destino = S.trA || (S.lang === "es" ? "en" : "es");
+    const voz = "speechSynthesis" in window, dictado = !!(window.SpeechRecognition || window.webkitSpeechRecognition) && (!document.featurePolicy || document.featurePolicy.allowsFeature("microphone"));
+    const nombresIdioma = { es: "Español", en: "English", pt: "Português", fr: "Français", zh: "中文" };
+    return cab(t("m.traductor")) + `<p class="nota">${esc(t("trIntro"))}</p>
+      <div class="form-grupo"><label for="trTexto"><b>${esc(t("trEscribi"))}</b></label><textarea id="trTexto" class="tr-texto" rows="3" maxlength="500" lang="${esc(S.lang)}">${esc(S.trTexto || "")}</textarea></div>
+      <div class="tr-fila"><label for="trA">${esc(t("trA"))}</label><select id="trA">${Object.entries(nombresIdioma).map(([c, n]) => `<option value="${c}"${c === destino ? " selected" : ""}>${n}</option>`).join("")}</select>
+        ${dictado ? `<button type="button" class="btn sec" data-accion="dictar" aria-pressed="false">${icono("mic")}${esc(t("trDictar"))}</button>` : ""}</div>
+      <p><a class="btn ancho" id="trLink" href="${esc(googleTraductor(S.trTexto || "", destino))}" target="_blank" rel="noopener">${icono("web")}${esc(t("trBtn"))}</a></p>
+      <p class="nota">${esc(t("trNota"))}</p>
+      <h3>${esc(t("trFrases"))}</h3>
+      <ul class="frases">${S.frases.FRASES.map((f, i) => `<li><div class="fr-tx"><b lang="es">${esc(f[0])}</b>${k ? `<small>${esc(f[k])}</small>` : ""}</div>
+        <div class="fr-acc">${voz ? `<button type="button" class="icono-btn" data-accion="hablar" data-i="${i}" aria-label="${esc(t("trEscuchar"))}: ${esc(f[0])}">${icono("parlante")}</button>` : ""}<button type="button" class="icono-btn" data-accion="fraseGrande" data-i="${i}" aria-label="${esc(t("trMostrar"))}: ${esc(f[0])}">${icono("agrandar")}</button></div></li>`).join("")}</ul>
+      <h3>${esc(t("trModismos"))}</h3>
+      <ul class="consejos">${S.frases.MODISMOS.map((m) => `<li><b lang="es">${esc(m[0])}</b>: ${esc(m[1 + k])}</li>`).join("")}</ul>`;
   },
   // ---------- planes bajo techo (por si llueve) ----------
   lluvia() {
@@ -708,6 +778,7 @@ const VISTAS = {
   beneficios() {
     return cab(t("benefTit")) + `<p>${esc(t("benefIntro"))}</p>
       <ul class="consejos"><li><b>${esc(t("benefAlojTit"))}</b> ${esc(t("benefAlojTxt"))}</li><li><b>${esc(t("benefOtrosTit"))}</b> ${esc(t("benefOtrosTxt"))}</li></ul>
+      <p class="nota">${esc(t("benefTemporada"))} <a href="${AYUDA.beneficiosDecreto}" target="_blank" rel="noopener">${esc(t("benefDecreto"))}</a></p>
       <p><a class="btn ancho" href="${AYUDA.beneficios}" target="_blank" rel="noopener">${icono("web")}${esc(t("benefBtn"))}</a></p>
       <p class="nota">${esc(t("benefNota"))}</p><p><button class="btn sec ancho" type="button" data-ir="moneda">${esc(t("monedaTit"))}</button></p>`;
   },
@@ -774,6 +845,11 @@ const VISTAS = {
 };
 
 const VISTAS_POST = {
+  traductor() {
+    const txt = $("trTexto"), sel = $("trA"); if (!txt) return;
+    const act = () => { S.trTexto = txt.value; S.trA = sel.value; $("trLink").href = googleTraductor(txt.value, sel.value); };
+    txt.addEventListener("input", act); sel.addEventListener("change", act);
+  },
   actividades(v) { if (v.foco) document.getElementById("act-" + v.foco)?.scrollIntoView({ block: "center", behavior: reducido() ? "auto" : "smooth" }); },
   lugar(v) { const p = S.porId.get(v.id); if (!p) return; cerrarMini({ restaurar: false }); resaltar(p); if (!v.sinZoom) enfocar(p.lat, p.lon, v.zoomActual ? S.mapa.getZoom() : 16); cargarParadas().then(() => pintarParadasCerca(p)); },
   recorrido(v) { const r = S.recorridos.find((x) => x.id === v.id); if (r) dibujarRuta(r.lugares.map((i) => S.porId.get(i)).filter(Boolean), r.geometria); },
@@ -789,7 +865,7 @@ const codBarrio = (n) => Object.keys(S.datosSeg.barrios).find((c) => S.datosSeg.
 const nombreBarrio = (c) => S.datosSeg.barrios[c]?.nombre || "";
 function fotoRec(r) {   // portada elegida a mano para cada recorrido; si falta, la primera parada con foto
   const p = (r.portada && S.porId.get(r.portada)?.foto ? S.porId.get(r.portada) : null) || r.lugares.map((i) => S.porId.get(i)).find((x) => x && x.foto);
-  return p ? `<img src="${esc(p.foto.src)}" alt="" loading="lazy">` : icono("ruta");
+  return p ? `<img data-src="${esc(p.foto.src)}" alt="" decoding="async">` : icono("ruta");
 }
 function tarjetaRec(r) {
   return `<button type="button" class="tarjeta rec c-tinta" data-rec="${esc(r.id)}"><div class="img">${fotoRec(r)}</div><div class="txt"><b>${esc(deIdioma(r.nombre))}</b><small>${esc(t("paradas", { n: r.lugares.length }))} · ${esc(fDist(r.distancia_m))}</small></div></button>`;
@@ -828,7 +904,7 @@ function fichaLugar(p) {
   const acc = p.acceso?.estado || "no_confirmada";
   h += `<div class="etiquetas"><span class="etq cat c-${p.cat}">${esc(subDe(p))}</span>${p.barrio ? `<button type="button" class="etq" data-barrio="${esc(p.barrio_cod)}">${esc(p.barrio)}</button>` : ""}${p.destacado ? `<span class="etq dest">★ ${esc(t("destacado"))}</span>` : ""}${p.aviso_cierre ? `<span class="etq aviso">${esc(t("puedeCerrado"))}</span>` : estadoHorario(p)}<span class="etq acc-${acc}">${esc(t("acc." + acc))}</span></div>`;
   h += `<div class="acciones">
-    <a class="accion" href="${esc(gmapsLugar(p))}" target="_blank" rel="noopener">${icono("llegar")}${esc(t("comoLlegar"))}</a>
+    <a class="accion" href="${esc(gmapsNavegar(p))}" target="_blank" rel="noopener">${icono("llegar")}${esc(t("comoLlegar"))}</a>
     <button type="button" class="accion" data-accion="fav" data-id="${esc(p.id)}" aria-pressed="${fav}">${icono("corazon")}${esc(t(fav ? "guardado" : "guardar"))}</button>
     <button type="button" class="accion" data-accion="compartir" data-id="${esc(p.id)}">${icono("compartir")}${esc(t("compartir"))}</button>
     <button type="button" class="accion" data-accion="aRec" data-id="${esc(p.id)}">${icono("mas")}${esc(t("agregarRec"))}</button></div>`;
@@ -858,7 +934,7 @@ function fichaLugar(p) {
   if (p.sub === "playa") h += dato("agua", t("agua"), datoAgua(p));
   h += '</div><div id="paradasCerca"></div>';
   const wiki = p.datos?.wiki && deIdioma(p.datos.wiki);
-  h += `<div class="btn-fila">${wiki && urlSegura(wiki) && !ctx ? `<a class="btn sec" href="${esc(urlSegura(wiki))}" target="_blank" rel="noopener">${esc(t("leerMas"))}</a>` : ""}<a class="btn sec" href="${esc(gmapsLugar(p))}" target="_blank" rel="noopener">${esc(t("abrirMaps"))}</a><a class="btn sec" href="${esc(uberHasta(p))}" target="_blank" rel="noopener">${icono("auto")}${esc(t("uberHasta"))}</a></div>`;
+  h += `<div class="btn-fila">${wiki && urlSegura(wiki) && !ctx ? `<a class="btn sec" href="${esc(urlSegura(wiki))}" target="_blank" rel="noopener">${esc(t("leerMas"))}</a>` : ""}<a class="btn sec" href="${esc(gmapsLugar(p))}" target="_blank" rel="noopener">${esc(t("abrirMaps"))}</a><a class="btn sec" href="${esc(wazeNavegar(p))}" target="_blank" rel="noopener">${icono("llegar")}${esc(t("irWaze"))}</a><a class="btn sec" href="${esc(uberHasta(p))}" target="_blank" rel="noopener">${icono("auto")}${esc(t("uberHasta"))}</a></div>`;
   // Origen y confiabilidad del dato
   const ref = urlSegura(p.url_ref), ff = fechaFuente(p.fuente), conf = p.validacion === "oficial";
   h += `<div class="fuente"><span class="etq ${conf ? "conf" : "noconf"}">${esc(t(conf ? "confirmado" : "noConfirmado"))}</span>
@@ -996,7 +1072,7 @@ async function cargarDiarios() {
 }
 // Se suman a los lugares como servicios: se ven en el mapa solo si la persona enciende su capa, y se encuentran en el buscador.
 // nombres que pone el script cuando el lugar no tiene nombre en OpenStreetMap: en otros idiomas se muestra el tipo traducido
-const NOMBRES_GENERICOS = ["Cajero automático", "Casa de cambio", "Alquiler de bicicletas"];
+const NOMBRES_GENERICOS = ["Cajero automático", "Casa de cambio", "Alquiler de bicicletas", "Farmacia", "Supermercado"];
 function agregarServiciosOsm(d) {
   const fecha = String(d.generado || "").slice(0, 10), tipos = { n: "node", w: "way", r: "relation" };
   for (const x of d.lugares || []) {
@@ -1004,7 +1080,7 @@ function agregarServiciosOsm(d) {
     const b = barrioEn([x.lat, x.lon]);
     const p = { id: x.id, nombre: x.nombre, cat: "servicios", sub: x.sub, tipo: x.tipo, lat: x.lat, lon: x.lon, web: x.web, tel: x.tel, horario: x.horario, direccion: x.direccion,
       fuente: "OpenStreetMap", url_ref: tipos[x.id[4]] ? `https://www.openstreetmap.org/${tipos[x.id[4]]}/${x.id.slice(5)}` : null, verificado: fecha, validacion: "colaborativa",
-      barrio: b?.nombre, barrio_cod: b?.cod, generico: NOMBRES_GENERICOS.includes(x.nombre) };
+      barrio: b?.nombre, barrio_cod: b?.cod, generico: NOMBRES_GENERICOS.some((g) => normalizar(g) === normalizar(x.nombre)) };
     S.lugares.push(p); S.porId.set(p.id, p);
   }
   construirIndice(); refrescarMarcadores(); pintarChips();   // pintarChips rehace el panel de capas: las capas nuevas pasan a estar disponibles
@@ -1101,7 +1177,8 @@ const MONEDAS_APP = ["UYU", "USD", "ARS", "BRL", "EUR"];
 // Moneda de partida según el idioma o la región del navegador (no se guarda).
 function monedaInicial() {
   const l = (navigator.language || "").toLowerCase();
-  return l.endsWith("-ar") ? "ARS" : l.startsWith("pt") ? "BRL" : l.endsWith("-uy") ? "UYU" : "USD";
+  const euro = ["-es", "-fr", "-de", "-it", "-pt", "-nl", "-be", "-at", "-ie", "-fi", "-gr"];
+  return l.endsWith("-ar") ? "ARS" : l === "pt-pt" ? "EUR" : l.startsWith("pt") ? "BRL" : l.endsWith("-uy") ? "UYU" : euro.some((x) => l.endsWith(x)) || ["fr", "de", "it"].includes(l) ? "EUR" : "USD";
 }
 const uyuPor = (m) => (m === "UYU" ? 1 : S.cotiz?.monedas?.[m]?.uyu);
 function filasConversion() {
@@ -1131,7 +1208,8 @@ const CRUCERO_MARGEN = 45;                       // minutos de margen antes de l
 const AYUDA = {
   denuncia: "https://denuncia.minterior.gub.uy/",                                                   // Denuncia en línea, Ministerio del Interior
   app911: "https://apps.apple.com/uy/app/emergencia-9-1-1/id1190346513",                            // app oficial Emergencia 9-1-1 (iPhone)
-  beneficios: "https://www.gub.uy/ministerio-turismo/comunicacion/comunicados/beneficios-para-no-residentes",
+  beneficios: "https://www.gub.uy/ministerio-turismo/beneficios",   // la página anterior del comunicado pasó a dar «acceso denegado» (dic. 2026)
+  beneficiosDecreto: "https://impo.com.uy/bases/decretos/271-2026",
 };
 // Minutos que faltan para la hora de volver a bordo (hoy; si ya pasó, negativo).
 function faltaCrucero(c = S.crucero) {
@@ -1203,9 +1281,10 @@ function pedirUbicacion(alObtener, alFallar) {
 let indice = [];
 function construirIndice() {
   indice = S.lugares.map((p) => ({ tipo: "lugar", id: p.id, txt: normalizar([p.nombre, p.nombre_en, p.nombre_pt, t("sub." + p.sub), p.tipo || "", p.barrio].join(" ")), alias: " " + normalizar(ALIAS_SUB[p.sub] || ""), p }))
-    .concat(Object.entries(S.datosSeg.barrios).map(([c, b]) => ({ tipo: "barrio", id: c, txt: normalizar(b.nombre), nombre: b.nombre })))
+    .concat(Object.entries(S.datosSeg.barrios).map(([c, b]) => ({ tipo: "barrio", id: c, txt: normalizar(b.nombre + " " + (ALIAS_BARRIO[normalizar(b.nombre)] || "")), nombre: b.nombre })))
     .concat(S.recorridos.map((r) => ({ tipo: "rec", id: r.id, txt: normalizar(Object.values(r.nombre).join(" ")), nombre: r.nombre })))
     .concat(Object.entries(SECCIONES).map(([v, [ic, claves]]) => ({ tipo: "seccion", id: v, ic, txt: normalizar(t("m." + v) + " " + claves), nombre: t("m." + v) })))
+    .concat(SERV.filter((k) => S.lugares.some((p) => p.sub === k)).map((k) => ({ tipo: "capa", id: k, txt: normalizar(t("capa." + k) + " " + t("sub." + k)), alias: " " + normalizar(ALIAS_SUB[k] || ""), nombre: t("capa." + k) })))
     .concat(actividadesVigentes().map((a) => ({ tipo: "act", id: a.id, txt: normalizar([a.titulo, a.resumen, a.donde, t("actCat." + a.categoria)].join(" ")), nombre: a.titulo })))
     .concat((S.acts?.osm?.lugares || []).map((d) => ({ tipo: "dep", id: d.id, txt: normalizar([d.nombre, t("actTipo." + d.tipo), PALABRAS_DEP[d.tipo] || ""].join(" ")), nombre: d.nombre, d })));
 }
@@ -1218,46 +1297,61 @@ const SECCIONES = {
   lluvia: ["agua", "lluvia bajo techo llueve museos rain indoor chuva coberto"],
   beneficios: ["ticket", "beneficios iva extranjeros tax free devolucion impuestos benefits vat refund tourists beneficios imposto estrangeiros"],
   moneda: ["ticket", "moneda cambio dolar dolares peso pesos real reales euro cotizacion currency exchange dollar moeda cambio dolar"],
-  transporte: ["auto", "transporte taxi uber cabify omnibus bus colectivo alquiler auto rent car transport transporte aluguel voiture 交通 出租车"],
+  transporte: ["auto", "transporte taxi uber cabify omnibus bus colectivo alquiler auto rent car transport transporte aluguel voiture buenos aires aeropuerto airport aeroporto aeroport flughafen buquebus ferry barco balsa colonia stm boleto ticket 交通 出租车 机场 渡轮"],
   familia: ["mas", "ninos niños familia chicos infantil kids family children criancas crianças familia enfants famille 儿童 亲子"],
   seguridad: ["grafico", "seguridad zonas safety seguranca securite 安全"],
+  traductor: ["traducir", "traductor traducir traduccion idioma frases translate translator translation phrases language tradutor traduzir frases traducteur traduire phrases ubersetzer traduttore 翻译 常用语"],
 };
 // Palabras con las que la gente busca cada tipo de lugar (en los cinco idiomas)
 const ALIAS_SUB = {
-  bar: "bares pub pubs nightlife noche vida nocturna boliche balada vie nocturne 酒吧", restaurante: "restaurantes comer comida food restaurant restaurants restaurante 餐厅",
-  cafe: "cafes cafeterias coffee cafe café 咖啡", heladeria: "helado helados ice cream sorvete glace 冰淇淋", parrilla: "asado carne steak churrasco grill 烤肉",
-  cajero: "cajeros atm cash dinero banco caixa eletronico distributeur 取款机", cambio: "cambio exchange dolares currency cambio change 换钱",
-  alojamiento: "hotel hoteles hostel hostal hostels alojamiento lodging hospedagem pousada hotel auberge 酒店 住宿", alquiler_autos: "rent a car alquiler autos car rental aluguel carro location voiture 租车",
-  alquiler_bici: "bicicleta bici bike rental aluguel bicicleta velo 自行车", banio: "bano baños toilet restroom wc banheiro toilettes 厕所", hospital: "hospital emergencia urgencias emergency hopital 医院",
-  comisaria: "policia police comisaria delegacia 警察", museo: "museos museum museums museu musee 博物馆", playa: "playas beach beaches praia plage 海滩", parque: "parques park parks parque parc 公园",
-  familiar: "ninos niños kids family crianças enfants 儿童",
+  bar: "bares pub pubs nightlife noche vida nocturna boliche balada vie nocturne kneipe cerveza beer craft artesanal cerveja biere birra 酒吧", restaurante: "restaurantes comer comida food restaurant restaurants restaurante ristorante 餐厅 饭店",
+  cafe: "cafes cafeterias coffee cafe café kaffee caffe 咖啡", heladeria: "helado helados ice cream sorvete glace gelato eis 冰淇淋", parrilla: "asado carne steak steakhouse churrasco grill churrascaria 烤肉",
+  farmacia: "farmacias pharmacy pharmacies drugstore chemist farmacia farmacias pharmacie apotheke 药店 药房", supermercado: "supermercados supermarket supermarkets grocery almacen mercado supermercado supermarche supermercato 超市",
+  cajero: "cajeros atm cash dinero banco caixa eletronico distributeur geldautomat bancomat 取款机 提款机", cambio: "cambio exchange dolares currency cambio change wechselstube 换钱 兑换",
+  alojamiento: "hotel hoteles hostel hostal hostels alojamiento lodging hospedagem pousada hotel auberge albergo 酒店 住宿", alquiler_autos: "rent a car alquiler autos car rental aluguel carro location voiture autovermietung 租车",
+  alquiler_bici: "bicicleta bici bike rental aluguel bicicleta velo fahrrad 自行车", banio: "bano baños toilet toilets restroom wc banheiro toilettes bagno 厕所 洗手间", hospital: "hospital emergencia urgencias emergency hopital krankenhaus ospedale 医院",
+  comisaria: "policia police comisaria delegacia polizei polizia 警察", museo: "museos museum museums museu musee museo 博物馆", playa: "playas beach beaches praia plage strand spiaggia 海滩 沙滩", parque: "parques park parks parque parc parco 公园",
+  estadio: "stadium stadiums stade stadion stadio futbol football soccer futebol fussball calcio 体育场 足球", teatro: "theatre theater teatro theatre 剧院", mercado: "market markets mercado marche markt mercato 市场",
+  feria: "feria market flea fair feira marche flohmarkt mercatino 集市", mirador: "mirador viewpoint view mirante belvedere aussicht 观景台", familiar: "ninos niños kids family crianças enfants kinder bambini 儿童",
+  terminal: "terminal bus station rodoviaria gare routiere busbahnhof stazione 车站 汽车站",
 };
+const CJK = /[\u3400-\u9fff]/;
+const RELLENO = new Set(["show", "shows", "near", "me", "to", "the", "best", "good", "a", "in", "de", "la", "el", "los", "las", "en", "un", "una", "para", "cerca", "mejor", "mejores", "do", "da", "no", "na", "perto", "melhor", "le", "les", "du", "des", "pres", "meilleur", "der", "die", "das", "il", "di"]);
+// otros nombres con los que los visitantes buscan algunos barrios
+const ALIAS_BARRIO = { "ciudad vieja": "old town old city casco historico centro historico cidade velha vieille ville altstadt citta vecchia 老城 旧城", centro: "downtown city centre city center centre ville innenstadt 市中心" };
 const FAMILIA = ["familiar", "parque", "playa", "jardin", "heladeria", "museo"];
 const PALABRAS_DEP = { escalada: "escalada climbing muro", kayak: "kayak canoa paddle sup caiaque", surf: "surf surfe windsurf kitesurf kite", vela: "vela sailing velero", remo: "remo rowing", buceo: "buceo diving mergulho", skate: "skate skatepark patineta", puerto: "puerto deportivo marina yate", tienda: "tienda deportes outdoor shop loja" };
 const actividadesVigentes = () => (S.acts?.agenda?.actividades || []).filter((a) => diasDesde(a.hasta) <= 0);
 // variantes de una palabra para aceptar plurales simples (bares → bar, museos → museo, hostels → hostel)
-const variantes = (w) => [w, w.length > 4 && w.endsWith("es") ? w.slice(0, -2) : null, w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : null].filter(Boolean);
+// y palabras de otros idiomas que en los nombres de los lugares están en español («mercado do porto» → «mercado del puerto»)
+const SINONIMOS = { porto: "puerto", port: "puerto", hafen: "puerto", praca: "plaza", place: "plaza", square: "plaza", piazza: "plaza", rodoviaria: "terminal", velha: "vieja", vieille: "vieja", old: "vieja",
+  museu: "museo", musee: "museo", teatre: "teatro", theatre: "teatro", theater: "teatro", igreja: "iglesia", eglise: "iglesia", church: "iglesia", catedral: "catedral", cathedral: "catedral", palacio: "palacio", palace: "palacio" };
+const variantes = (w) => [w, SINONIMOS[w], w.length > 4 && w.endsWith("es") ? w.slice(0, -2) : null, w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : null].filter(Boolean);
 function buscar(q) {
   const n = normalizar(q).slice(0, 80); if (n.length < 2) return [];
-  const pal = n.split(" ").map(variantes), conEspacio = (txt) => " " + txt;
+  // palabras de relleno («show», «near», «to», «best»…): se ignoran si queda alguna otra
+  const palabras = n.split(" "), utiles = palabras.filter((w) => !RELLENO.has(w));
+  const pal = (utiles.length ? utiles : palabras).map(variantes), conEspacio = (txt) => " " + txt;
   return indice.map((it) => {
     // las secciones y los barrios coinciden por el comienzo de una palabra (así «bar» no trae «barco» ni «robaron»)
     // los alias de cada tipo de lugar («atm», «hostel», «nightlife»…) también coinciden solo por el comienzo de una palabra
-    const ok = it.tipo === "seccion" ? pal.every((vs) => vs[0].length <= 2 || vs.some((w) => conEspacio(it.txt).includes(" " + w))) && pal.some((vs) => vs[0].length > 2) : pal.every((vs) => vs.some((w) => (/[a-z0-9]/.test(w) ? conEspacio(it.txt).includes(" " + w) : it.txt.includes(w)) || (it.alias && it.alias.includes(" " + w))));   // por el comienzo de una palabra («taxi» no trae «Sintaxis»); en chino, en cualquier parte
+    const ok = it.tipo === "seccion" ? pal.every((vs) => (vs[0].length <= 2 && !CJK.test(vs[0])) || vs.some((w) => conEspacio(it.txt).includes(" " + w))) && pal.some((vs) => vs[0].length > 2 || CJK.test(vs[0])) : pal.every((vs) => vs.some((w) => (/[a-z0-9]/.test(w) ? conEspacio(it.txt).includes(" " + w) : it.txt.includes(w)) || (it.alias && it.alias.includes(" " + w))));   // por el comienzo de una palabra («taxi» no trae «Sintaxis»); en chino, en cualquier parte
     if (!ok) return null;
     let s = it.txt.startsWith(n) ? 3 : it.txt.includes(" " + n) ? 2 : 1;
     if (it.tipo === "rec" || it.tipo === "act") s += 2;
     if (it.tipo === "barrio") s += it.txt.startsWith(n) && it.txt.length - n.length < 4 ? 3 : 1;   // el barrio, sobre todo si se escribió su nombre completo
     if (it.tipo === "seccion") s += 3;
+    if (it.tipo === "capa") s += 4;   // «farmacia» → primero «Farmacias · ver todas en el mapa», después cada una
     if (it.tipo === "lugar" && pal.length === 1 && pal[0].some((w) => normalizar(t("sub." + it.p.sub) || "") === w)) s += 3;   // «bar», «hotel»: el tipo de lugar pesa
     if (it.tipo === "lugar" && it.p.sub === "playa" && it.txt.includes(n)) s += 2;   // «pocitos» → también la playa, arriba
     if (it.p?.destacado) s += 2; if (it.p?.foto) s += 0.5;
+    if (it.p?.generico) s -= 2; if (it.p?.cat === "servicios" && !it.p.barrio) s -= 1;   // sin nombre propio o fuera de Montevideo: abajo
     return [it, s];
   }).filter(Boolean).sort((a, b) => b[1] - a[1]).map((x) => x[0]);
 }
-const sugIcono = (it) => (it.tipo === "lugar" ? iconoLugar(it.p) : icono({ barrio: "pin", rec: "ruta", act: "reloj", dep: "pin" }[it.tipo] || SECCIONES[it.id]?.[0] || "ruta"));
+const sugIcono = (it) => (it.tipo === "lugar" ? iconoLugar(it.p) : icono(it.tipo === "capa" ? it.id : { barrio: "pin", rec: "ruta", act: "reloj", dep: "pin" }[it.tipo] || SECCIONES[it.id]?.[0] || "ruta"));
 const sugNombre = (it) => (it.tipo === "lugar" ? nombreDe(it.p) : it.tipo === "rec" ? deIdioma(it.nombre) : it.nombre);
-const sugTipo = (it) => (it.tipo === "lugar" ? subDe(it.p) + (it.p.cat === "servicios" && it.p.barrio ? " · " + it.p.barrio : "") : it.tipo === "barrio" ? t("barrios") : it.tipo === "seccion" ? t("busqSeccion") : it.tipo === "act" ? t("busqActividad") : it.tipo === "dep" ? t("actTipo." + it.d.tipo) : t("recorridos"));
+const sugTipo = (it) => (it.tipo === "lugar" ? subDe(it.p) + (it.p.cat === "servicios" && it.p.barrio ? " · " + it.p.barrio : "") : it.tipo === "barrio" ? t("barrios") : it.tipo === "seccion" ? t("busqSeccion") : it.tipo === "capa" ? t("busqCapa") : it.tipo === "act" ? t("busqActividad") : it.tipo === "dep" ? t("actTipo." + it.d.tipo) : t("recorridos"));
 function initBuscador() {
   const inp = $("buscar"), ul = $("sugerencias"); let sel = -1, res = [];
   const pintar = () => {
@@ -1277,6 +1371,11 @@ function initBuscador() {
     ul.hidden = true; inp.blur();
     if (it.tipo === "lugar") abrir({ v: "lugar", id: it.id }); else if (it.tipo === "barrio") abrir({ v: "barrio", cod: it.id });
     else if (it.tipo === "seccion" && it.id === "familia") abrir({ v: "lista", ids: S.lugares.filter((p) => FAMILIA.includes(p.sub)).sort((a, b) => puntaje(b) - puntaje(a)).map((p) => p.id), titulo: t("m.familia") });
+    else if (it.tipo === "capa") {   // prende la capa y lista los más cercanos (a la persona o al centro del mapa)
+      aplicarCapa(it.id, true);
+      const c = S.pos || [S.mapa.getCenter().lat, S.mapa.getCenter().lng];
+      abrir({ v: "lista", ids: S.lugares.filter((p) => p.sub === it.id).sort((a, b) => distancia(c, [a.lat, a.lon]) - distancia(c, [b.lat, b.lon])).slice(0, 60).map((p) => p.id), titulo: t("capa." + it.id) });
+    }
     else if (it.tipo === "seccion") abrir({ v: it.id }); else if (it.tipo === "act") abrir({ v: "actividades", foco: it.id });
     else if (it.tipo === "dep") { abrir({ v: "actividades", foco: it.id }); verPunto(it.d); } else abrir({ v: "recorrido", id: it.id });
   };
@@ -1377,6 +1476,9 @@ function initEventos() {
       case "cerrarMini": return cerrarMini();
       case "cerrarZona": $("avisoZona").hidden = true; return;
       case "infoZona": $("avisoZona").hidden = true; return abrir({ v: "segzona", tipo: "barrio", cod: String(ds.cod) });
+      case "hablar": return S.frases && hablarEs(S.frases.FRASES[Number(ds.i)]?.[0] || "");
+      case "fraseGrande": return S.frases && fraseGrande(S.frases.FRASES[Number(ds.i)]?.[0] || "");
+      case "dictar": return dictar(el);
       case "verParadas": aplicarCapa("paradas", true); if (S.mapa.getZoom() < 16) S.mapa.flyTo(S.pos || CENTRO, 16, { duration: 0.6 }); if (!lateral()) panel("min"); return;
       case "verPunto": { const d = S.acts?.osm?.lugares?.find((x) => x.id === ds.id); return d && verPunto(d); }
       case "tema": return aplicarTema(temaActual() === "oscuro" ? "claro" : "oscuro", true);
@@ -1446,7 +1548,7 @@ function initEventos() {
 }
 // El tutorial se carga solo cuando se usa, para no hacer más pesada la carga inicial del mapa.
 async function abrirTutorial() {
-  const m = await import("./tutorial.js");
+  let m; try { m = await import("./tutorial.js"); } catch { return aviso(t("offline"), 4000); }   // sin conexión y sin la guía guardada
   m.abrir({ lang: S.lang, htmlCapas: () => htmlCapas(false), alCerrar: (estado) => { almacen.guardar("tutorial", estado); },
     pedirUbicacion: (ok, mal) => pedirUbicacion(ok, mal), tienePos: () => !!S.pos, panelMin: () => !lateral() && panel("min"), icono });
 }

@@ -910,3 +910,26 @@ html[data-tema="oscuro"] .sorpresa-caja { background: #fff7f9; }
 .atajo-r { font-size: 12px; }
 .panel-plegar { top: -16px; }
 @media (max-width: 899px) and (orientation: portrait), (max-width: 559px), (max-width: 899px) and (min-height: 601px) { .flotantes { bottom: calc(var(--panel-alto, 118px) + 26px); } }
+/* ficha compacta en pantallas angostas: los botones en una línea (el de guardar queda solo con el corazón) */
+@media (max-width: 380px) {
+  .mf-acc { gap: 6px; }
+  .mf-acc .btn { padding: 8px 10px; font-size: 13.5px; white-space: nowrap; }
+  .mf-acc .mf-fav { flex: 0 0 44px; padding: 0; justify-content: center; }
+  .mf-acc .mf-fav span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+
+/* ---------- Traductor y frases ---------- */
+.tr-texto { width: 100%; box-sizing: border-box; min-height: 84px; padding: 10px 12px; border: 1px solid var(--linea); border-radius: 12px; font: inherit; font-size: 16px; color: var(--tinta); background: var(--blanco); resize: vertical; }
+.tr-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.tr-fila select { min-height: 40px; padding: 0 10px; border: 1px solid var(--linea); border-radius: 10px; background: var(--blanco); color: var(--tinta); font: inherit; }
+.tr-fila .btn[aria-pressed="true"] { background: var(--mal); border-color: var(--mal); color: #fff; }
+.frases { list-style: none; margin: 0; padding: 0; }
+.frases li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--linea); }
+.fr-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fr-tx b { font-size: 15px; }
+.fr-tx small { color: var(--tinta-2); font-size: 13px; }
+.fr-acc { display: flex; gap: 4px; }
+.fr-acc .icono-btn { width: 40px; height: 40px; }
+.frase-grande { position: fixed; inset: 0; z-index: 3000; background: var(--blanco); color: var(--tinta); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; cursor: pointer; }
+.frase-grande p { font-size: clamp(30px, 9vw, 64px); font-weight: 700; line-height: 1.2; margin: 0 0 18px; }
+.frase-grande small { color: var(--tinta-2); font-size: 14px; }

@@ -3,7 +3,7 @@
 
   · app/data/playas.json        último muestreo de cada playa (Intendencia de Montevideo, datos abiertos)
   · app/data/cotizaciones.json  cotizaciones de billete del Banco Central del Uruguay (servicio web público)
-  · app/data/servicios_osm.json cajeros, casas de cambio, alojamiento y alquiler de autos y bicis de OpenStreetMap
+  · app/data/servicios_osm.json cajeros, casas de cambio, farmacias, supermercados, alojamiento y alquiler de autos y bicis de OpenStreetMap
   · app/data/actividades.json   actividades de deporte, recreación y paseos de la agenda oficial de la Intendencia que todavía
                                 no terminaron (se renuevan solas cada temporada) y lugares para hacer deporte al aire libre
                                 cargados en OpenStreetMap (clubes náuticos, escalada, skate, etc.)
@@ -155,7 +155,8 @@ CONSULTA_OSM = f"""[out:json][timeout:150];
   nwr["sport"~"climbing|canoe|kayak|surfing|windsurfing|kitesurfing|sailing|rowing|scuba_diving|skateboard|stand_up_paddleboarding"]["name"]({BBOX_MVD});
   nwr["leisure"="marina"]["name"]({BBOX_MVD});
   nwr["shop"~"^(water_sports|outdoor|surf)$"]["name"]({BBOX_MVD});
-  nwr["amenity"~"^(car_rental|atm|bureau_de_change|bicycle_rental)$"]({BBOX_MVD});
+  nwr["amenity"~"^(car_rental|atm|bureau_de_change|bicycle_rental|pharmacy)$"]({BBOX_MVD});
+  nwr["shop"="supermarket"]({BBOX_MVD});
   nwr["tourism"~"^(hotel|hostel|guest_house|apartment|motel)$"]["name"]({BBOX_MVD});
 );
 out center tags;"""
@@ -336,8 +337,9 @@ def actualizar_osm():
     return lugares
 
 
-SUB_SERVICIO = {"atm": "cajero", "bureau_de_change": "cambio", "car_rental": "alquiler_autos", "bicycle_rental": "alquiler_bici"}
-NOMBRE_GENERICO = {"cajero": "Cajero automático", "cambio": "Casa de cambio", "alquiler_bici": "Alquiler de bicicletas"}
+SUB_SERVICIO = {"atm": "cajero", "bureau_de_change": "cambio", "car_rental": "alquiler_autos", "bicycle_rental": "alquiler_bici", "pharmacy": "farmacia"}
+SUB_TIENDA = {"supermarket": "supermercado"}
+NOMBRE_GENERICO = {"cajero": "Cajero automático", "cambio": "Casa de cambio", "alquiler_bici": "Alquiler de bicicletas", "farmacia": "Farmacia", "supermercado": "Supermercado"}
 ERRORES_CONOCIDOS = re.compile(r"motor oils?|aceites?", re.I)   # etiquetas mal puestas en OSM (no son alquiler de autos)
 
 
@@ -348,7 +350,7 @@ def resumir_servicios(elementos):
         lat, lon = (e.get("lat"), e.get("lon")) if "lat" in e else ((e.get("center") or {}).get("lat"), (e.get("center") or {}).get("lon"))
         if lat is None:
             continue
-        sub = SUB_SERVICIO.get(t.get("amenity")) or ("alojamiento" if t.get("tourism") in ("hotel", "hostel", "guest_house", "apartment", "motel") else None)
+        sub = SUB_SERVICIO.get(t.get("amenity")) or SUB_TIENDA.get(t.get("shop")) or ("alojamiento" if t.get("tourism") in ("hotel", "hostel", "guest_house", "apartment", "motel") else None)
         if not sub:
             continue
         nombre = (t.get("name") or t.get("brand") or t.get("operator") or NOMBRE_GENERICO.get(sub) or "").strip()

@@ -85,6 +85,9 @@ export const almacen = {
 export function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
 
 export const gmapsLugar = (p) => `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`;
+// navegación paso a paso en la app de Google Maps o Waze (si no están instaladas, abren la web)
+export const gmapsNavegar = (p) => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=walking`;
+export const wazeNavegar = (p) => `https://waze.com/ul?ll=${p.lat},${p.lon}&navigate=yes`;
 export const gmapsRuta = (puntos, modo) => {
   const m = { pie: "walking", auto: "driving", transporte: "transit" }[modo] || "walking";
   const pts = puntos.map((p) => `${p.lat},${p.lon}`);
@@ -131,6 +134,12 @@ const P = {
   cambio: "M7 7h12l-3-3M17 17H5l3 3M12 10v4",
   alerta: "M12 4 2.5 20h19zM12 10v4.5M12 17.5h.01",
   cajero: "M3 6h18v12H3zM3 10h18M7 15h3",
+  farmacia: "M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z",
+  traducir: "M4 5h9M8.5 3v2M6 5c.8 3.5 3 6 6 7.5M11 5c-.8 3.5-3 6-6 7.5M13 21l4-10 4 10M14.5 17.5h5",
+  mic: "M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3",
+  parlante: "M4 9h4l5-4v14l-5-4H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12",
+  agrandar: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",
+  supermercado: "M3 4h2l2.4 11h10.2L20 8H6.2M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm8 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2z",
   alojamiento: "M3 19V6M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6M7 11.5a1.5 1.5 0 1 0 0-.01",
   alquiler_autos: "M5 16V11l2-5h10l2 5v5M3 16h18v3h-3v-1H6v1H3zM7.5 13.5h.01M16.5 13.5h.01M5 11h14",
   alquiler_bici: "M6 17a3.5 3.5 0 1 0 0-.01M18 17a3.5 3.5 0 1 0 0-.01M6 17l4-8h5l3 8M10 9l-1-3H7M15 9l-2 8",
