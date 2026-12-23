@@ -189,6 +189,8 @@ with sync_playwright() as p:
         ok(f"girado (borde {borde}): plegado queda solo un botón chico", pg.locator("#panel").bounding_box()["width"] <= 60)
         ok(f"girado (borde {borde}): sin errores", not err, err[:2]); ctx.close()
     ctx, pg, err = nueva(b, 390, 664); pg.goto(URL); pg.wait_for_selector(".atajos-fila"); pg.wait_for_timeout(700)
+    f = pg.evaluate("() => { const f = document.querySelector('#btnPanel svg').getBoundingClientRect(), p = document.querySelector('#panel').getBoundingClientRect(), a = document.querySelector('.atajos-fila').getBoundingClientRect(); return [f.top - p.top, a.top - f.bottom, p.right - f.right]; }")
+    ok("la flechita del panel está separada del borde, de la derecha y de los accesos", f[0] >= 4 and f[1] >= 0 and f[2] >= 8, f)
     pg.set_viewport_size({"width": 844, "height": 280}); pg.wait_for_timeout(800)
     d = pg.evaluate("() => { const c = window.__dmvd.mapa.latLngToContainerPoint([-34.905, -56.18]), l = document.querySelector('.buscador').getBoundingClientRect().right; return [c.x, l]; }")
     ok("al girar, la ciudad queda en la parte libre del mapa y no atrás de los controles", d[1] + 100 < d[0] < 800, d); ctx.close()

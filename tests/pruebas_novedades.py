@@ -165,7 +165,7 @@ with sync_playwright() as p:
         txt = pg.locator("#panelCuerpo").inner_text()
         ok(f"[{disp}] playas: recomendación oficial (24 h después de la lluvia) y playas no habilitadas", "24 horas" in txt and "Miramar" in txt)
         con_dato = [i for i, d in pla["playas"].items() if d["temp"] is not None]
-        ok(f"[{disp}] playas: la lista muestra la temperatura medida y la fecha", pg.locator(".fila .agua-mini").count() > 0 and "°C" in pg.locator(".fila .agua-mini").first.inner_text())
+        ok(f"[{disp}] playas: la lista muestra la temperatura medida y la fecha", sum("°C" in x for x in pg.locator(".fila .agua-mini").all_inner_texts()) == len(con_dato), pg.locator(".fila .agua-mini").all_inner_texts()[:4])   # no todas las playas traen temperatura todos los días
         pg.goto(URL + "#l=" + con_dato[0]); pg.wait_for_timeout(1500)
         agua = pg.locator(".dato:has-text('Calidad del agua')").inner_text()
         ok(f"[{disp}] ficha de playa: último muestreo, temperatura, recomendación y enlace al estado de hoy", "Último muestreo" in agua and "°C" in agua and "24 horas" in agua

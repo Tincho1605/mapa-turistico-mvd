@@ -1,4 +1,4 @@
-// Faro MVD (guía independiente de Montevideo) — aplicación principal.
+// Descubrí Montevideo (guía independiente) — aplicación principal.
 // Sin cuentas ni rastreo. La ubicación se usa solo en el dispositivo.
 import { TXT, PAGINAS } from "./i18n.js";
 import { $, esc, fmt, urlSegura, telSeguro, distancia, normalizar, almacen, debounce, gmapsLugar, gmapsNavegar, wazeNavegar, gmapsRuta, COMO_IR, PLAYAS_OFICIAL, icono, iconoLugar, CATS, abiertoAhora } from "./util.js";
@@ -52,7 +52,7 @@ function aplicarIdioma() {
   document.querySelectorAll("[data-t-placeholder]").forEach((el) => { el.placeholder = t(el.dataset.tPlaceholder === "buscar" && (window.innerWidth < 430 || lateral()) ? "buscarCorto" : el.dataset.tPlaceholder); });   // en pantallas angostas, el texto corto (no se corta)
   document.querySelectorAll("[data-t-aria]").forEach((el) => el.setAttribute("aria-label", t(el.dataset.tAria)));
   document.querySelectorAll("#menuIdioma [data-lang]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.lang === S.lang)));
-  document.title = t("marca") + " · Montevideo · " + t("noOficial");
+  document.title = t("marca") + " · " + t("noOficial");
   if (S.seg) S.seg.setLang(S.lang);
   pintarChips();
   botonPanel(); aplicarTema();
@@ -400,7 +400,7 @@ function cambioFiltros() {
 
 // ---------- panel (bottom sheet) ----------
 const altoVentana = () => Math.round(window.visualViewport?.height || window.innerHeight);
-const ALTOS = { oculto: () => 30, min: () => (altoVentana() < 600 ? 100 : 108), medio: () => Math.round(altoVentana() * 0.48), max: () => altoVentana() - Math.ceil($("chips").getBoundingClientRect().bottom + 6) };
+const ALTOS = { oculto: () => 38, min: () => (altoVentana() < 600 ? 112 : 117), medio: () => Math.round(altoVentana() * 0.48), max: () => altoVentana() - Math.ceil($("chips").getBoundingClientRect().bottom + 6) };
 let estadoPanel = "min";
 // con el panel muy alto (celular), los botones flotantes del mapa se esconden para no quedar debajo del buscador
 const marcarPanelAlto = (h) => document.documentElement.classList.toggle("panel-alto", !lateral() && h > altoVentana() * 0.62);
@@ -412,7 +412,7 @@ function panel(estado) {
   $("panelCuerpo").hidden = oculto;
   botonPanel();
   if (lateral()) document.documentElement.style.setProperty("--panel-top", Math.ceil($("chips").getBoundingClientRect().bottom + 4) + "px");
-  const alto = lateral() ? 0 : Math.max(30, Math.min(ALTOS[estado](), ALTOS.max()));
+  const alto = lateral() ? 0 : Math.max(38, Math.min(ALTOS[estado](), ALTOS.max()));
   document.documentElement.style.setProperty("--panel-alto", alto + "px"); marcarPanelAlto(alto);
 }
 function botonPanel() {

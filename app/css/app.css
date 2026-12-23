@@ -969,3 +969,16 @@ html[data-tema="oscuro"] .sorpresa-caja { background: #fff7f9; }
 /* Modo nocturno: los iconos de las categorías, más claros y apagados (los colores del modo claro casi no se veían) */
 html[data-tema="oscuro"] .chip[aria-pressed="false"] svg { color: color-mix(in srgb, var(--c) 45%, #e8ebee); }
 @media (prefers-color-scheme: dark) { html:not([data-tema="claro"]) .chip[aria-pressed="false"] svg { color: color-mix(in srgb, var(--c) 45%, #e8ebee); } }
+/* Flechita para ocultar o mostrar el panel: separada del borde y con fondo propio, para que se note que es un botón */
+:root { --flecha: #eef2f4; }
+html[data-tema="oscuro"] { --flecha: #30363b; }
+@media (prefers-color-scheme: dark) { html:not([data-tema="claro"]) { --flecha: #30363b; } }
+.panel-barra { min-height: 35px; }
+.asa { height: 35px; align-items: start; padding-top: 9px; }
+.panel-plegar { top: 0; right: 8px; color: var(--tinta-2); }
+.panel-plegar svg { box-sizing: border-box; width: 29px; height: 29px; padding: 5px; border-radius: 50%; background: var(--flecha); }
+.panel-oculto .panel-plegar { top: -2px; right: 8px; color: var(--tinta); }
+@media (min-width: 900px), (orientation: landscape) and (min-width: 560px) and (max-height: 600px) {
+  .panel-barra { min-height: 42px; }
+  .panel-oculto .panel-plegar { top: 0; right: 0; }
+}

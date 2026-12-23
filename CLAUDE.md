@@ -1,7 +1,7 @@
-# Faro MVD (antes «Descubrí Montevideo») — guía para Claude Code
+# Descubrí Montevideo — guía para Claude Code
 
-Nombre: «Faro MVD» es la propuesta del 22/12/2026, puesta en la vista previa; falta que Tincho la confirme. Está en `marca` (`i18n.js`),
-`index.html`, `manifest.webmanifest` y el logo (faro) en `img/icono-*.png`. «Descubrí Montevideo» es la marca de turismo de la Intendencia: no usarla.
+Nombre: sigue «Descubrí Montevideo» con el logo original. «Faro MVD» fue una propuesta (22/12/2026) que Tincho dejó en espera: no ponerla sin que la pida. El nombre está en `marca` (`i18n.js`),
+`index.html`, `manifest.webmanifest` y `img/icono-*.png`. Ojo: «Descubrí Montevideo» también es la marca de turismo de la Intendencia; conviene cambiarlo antes de promocionar.
 
 Guía turística independiente (no oficial) de Montevideo: mapa con ~1.900 lugares, fichas, recorridos, «cerca de vos»,
 capas de servicios, transporte, aviso de precaución por zona y un mapa de denuncias opcional (apagado al entrar). Sitio estático
