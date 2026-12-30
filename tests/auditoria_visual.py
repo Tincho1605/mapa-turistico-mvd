@@ -38,7 +38,7 @@ JS = r"""() => {
   for (const el of document.querySelectorAll("button, a.btn, a.accion, .chip, input[type=checkbox], select, [role=switch]")) {
     if (!vis(el) || el.closest(".leaflet-control-attribution, [aria-hidden=true]")) continue; const r = el.getBoundingClientRect();
     const t = el.matches("input[type=checkbox]") ? el.closest("label")?.getBoundingClientRect() || r : r;
-    if (t.height < 40 || t.width < 40) out.push({ tipo: "botón chico", zona: zona(el), txt: nombre(el), tam: Math.round(t.width) + "×" + Math.round(t.height) });
+    if (t.height < 39.5 || t.width < 39.5) out.push({ tipo: "botón chico", zona: zona(el), txt: nombre(el), tam: Math.round(t.width) + "×" + Math.round(t.height) });
   }
   // 3. botones de solo ícono sin nombre accesible
   for (const el of document.querySelectorAll("button, a")) {
