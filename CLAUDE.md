@@ -55,7 +55,7 @@ bash tests/correr_todo.sh                 # todas las pruebas (tarda ~15 min)
 Requisitos para las pruebas: Node ≥20, Python 3 y Playwright (`pip install playwright && playwright install chromium`).
 Pruebas: `backend/server.test.js`, `tests/pruebas_util.mjs`, `pruebas_seguridad.py` (cabeceras HTTP),
 `pruebas_funcionales.py`, `pruebas_fase2.py`, `pruebas_seguridad_capa.py`, `pruebas_tutorial_capas.py`,
-`pruebas_mapa_lugares.py`, `pruebas_novedades.py`, `pruebas_actividades.py`, `pruebas_rediseno.py`, `pruebas_datos_diarios.py` y
+`pruebas_mapa_lugares.py`, `pruebas_novedades.py`, `pruebas_actividades.py`, `pruebas_rediseno.py`, `pruebas_cerca.py`, `pruebas_datos_diarios.py` y
 `auditoria_visual.py` (360, 768, 844×390 girado y 1280 px; es/en/pt/fr/zh: contraste, botones ≥40 px, texto ≥12 px,
 nada cortado ni superpuesto). **Todo tiene que pasar antes de hacer push.** Si una prueba vieja choca con un pedido nuevo
 de Tincho, actualizarla explicando el cambio; nunca borrarla para que pase.
@@ -74,6 +74,18 @@ y `python3 tests/pruebas_seguridad.py https://descubri-montevideo-preview.onrend
 - Accesibilidad: botones ≥40 px, letra ≥12 px, contraste ≥4,5, estados anunciados (`aria-expanded`, `aria-pressed`), teclado
   (Enter/Esc), y respetar `prefers-reduced-motion` (sin animaciones si el dispositivo lo pide).
 - Sin animaciones continuas (batería). Efectos cortos y discretos.
+
+## Cerca de mí y zonas
+
+- `js/cerca.js` (sin DOM): qué lugar es turístico (`esTuristico`), los tres grupos por distancia (`BANDAS`: ≤1,2 km, ≤5 km, más), el tiempo aproximado
+  y el estado según el horario (`estadoVisita`: abierto hasta…, cerrado y cuándo abre, al aire libre, visita guiada, cerrado por ahora, sin confirmar).
+- `data/turismo.json`: horarios revisados a mano en fuentes oficiales, con enlace y fecha (reemplazan a los de `lugares.json` al abrir), y listas
+  `incluir`/`excluir`/`aire`. Si un horario no se encontró en una fuente, **no se completa**: la app dice «Horario sin confirmar».
+- `js/zonas.js`: zonas de la guía. Solo Montevideo está `activa`. Maldonado (Punta del Este, Piriápolis, La Barra, José Ignacio) está preparada, sin publicar.
+  Si alguien abre la app ahí, se le avisa que todavía no está cubierta.
+- Para sumar una zona: `python3 scripts/preparar_zona.py maldonado` → revisar `zonas/maldonado/borrador.json` (está fuera de `app/`, no se publica) →
+  completar horarios con fuentes → copiar a `app/data/lugares_maldonado.json` (con `meta`) y sumarlo a `sw.js` → `activa: true`.
+  Ojo: barrios, denuncias, aviso de zona, playas (muestreo), agenda, paradas y taxis son datos de Montevideo; no mostrarlos como si valieran para otra zona.
 
 ## Consumo (batería y datos)
 

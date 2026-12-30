@@ -86,7 +86,7 @@ export function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t 
 
 export const gmapsLugar = (p) => `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`;
 // navegación paso a paso en la app de Google Maps o Waze (si no están instaladas, abren la web)
-export const gmapsNavegar = (p) => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=walking`;
+export const gmapsNavegar = (p, lejos = false) => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}${lejos ? "" : "&travelmode=walking"}`;   // si queda lejos, Google Maps elige cómo ir
 export const wazeNavegar = (p) => `https://waze.com/ul?ll=${p.lat},${p.lon}&navigate=yes`;
 export const gmapsRuta = (puntos, modo) => {
   const m = { pie: "walking", auto: "driving", transporte: "transit" }[modo] || "walking";
@@ -126,6 +126,7 @@ const P = {
   compartir: "M18 8a3 3 0 1 0 0-.01M6 12a3 3 0 1 0 0-.01M18 16a3 3 0 1 0 0-.01M8.6 13.5l6.8 3M15.4 7.5l-6.8 3",
   llegar: "M3 11l18-8-8 18-2-8z", mas: "M12 5v14M5 12h14", agua: "M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z",
   edificio: "M4 21V5l8-3 8 3v16M9 21v-4h6v4M8 9h.01M12 9h.01M16 9h.01M8 13h.01M12 13h.01M16 13h.01",
+  caminar: "M13 5.5a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2zM9 21l2.2-6L9 12.5l1-5 3 1.5 1.5 2.5 3 1M9.5 8 7 9.5V13M12.5 14l1.5 3v4",
   auto: "M5 16V11l2-5h10l2 5v5M3 16h18v3h-3v-1H6v1H3zM7.5 13.5h.01M16.5 13.5h.01M5 11h14",
   taxi: "M5 16V11l2-5h10l2 5v5M3 16h18v3h-3v-1H6v1H3zM7.5 13.5h.01M16.5 13.5h.01M10 3h4v3h-4z",
   barco: "M3 17c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M5 14l-1-4h16l-1 4M8 10V6h8v4M12 3v3",

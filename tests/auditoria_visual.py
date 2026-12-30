@@ -11,7 +11,7 @@ L = json.load(open(APP + "/data/lugares.json"))["lugares"]
 con_todo = next(p for p in L if p.get("foto") and p.get("contexto") and p.get("horario"))
 sin_foto = next(p for p in L if not p.get("foto") and p["cat"] == "gastronomia" and p.get("horario"))
 VISTAS = ["", "#l=" + con_todo["id"], "#l=" + sin_foto["id"], "#recorridos", "#r=ciudad_vieja", "#arma", "#mi-recorrido", "#barrios", "#b=1",
-          "#playas", "#info", "#accesibilidad", "#seguridad", "#segcomparar", "#segmetodo", "#fuentes", "#privacidad", "#creditos", "#favoritos", "#cerca", "#ahora", "#ayuda", "#lluvia", "#beneficios", "#crucero", "#moneda", "#actividades", "#transporte", "#segzona", "#l=osm-r7130760"]
+          "#playas", "#info", "#accesibilidad", "#seguridad", "#segcomparar", "#segmetodo", "#fuentes", "#privacidad", "#creditos", "#favoritos", "#cerca", "#cerca=ciudad-vieja", "#ahora", "#ayuda", "#lluvia", "#beneficios", "#crucero", "#moneda", "#actividades", "#transporte", "#segzona", "#l=osm-r7130760"]
 
 JS = r"""() => {
   const out = [];
@@ -27,7 +27,7 @@ JS = r"""() => {
     if (!vis(el) || el.closest(".leaflet-marker-pane, .carrusel, svg")) continue;
     const s = getComputedStyle(el);
     const corta = (s.overflow !== "visible" || s.textOverflow === "ellipsis" || s.webkitLineClamp !== "none") && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2);
-    if (corta && el.innerText.trim()) out.push({ tipo: "texto cortado", zona: zona(el), el: el.tagName.toLowerCase() + "." + el.className, txt: nombre(el) });
+    if (corta && el.innerText.trim() && !el.matches(".solo-lector")) out.push({ tipo: "texto cortado", zona: zona(el), el: el.tagName.toLowerCase() + "." + el.className, txt: nombre(el) });
   }
   // texto que se sale de su botón sin cortarse (desborde visible)
   for (const el of document.querySelectorAll("button, a.btn, .chip, .accion, .opcion")) {

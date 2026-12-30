@@ -174,7 +174,7 @@ p { line-height: 1.5; }
 .contexto h4 { margin: 0 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--tinta-2); }
 .contexto p, .desc p { margin: 0 0 4px; }
 .resumen-wd { margin: 12px 0; }
-.etq.aviso { background: #fdf0d2; color: #7a5200; }
+.etq.ojo { background: #fdf0d2; color: #7a5200; }
 .aviso-cierre { background: #fdf0d2; color: #5c3d00; border-radius: 12px; padding: 10px 12px; font-size: 14px; margin: 10px 0; }
 .etq.abierto, .estado.abierto { background: #e1f3e6; color: var(--ok); }
 .etq.cerrado, .estado.cerrado { background: #f1f3f5; color: var(--gris); }
@@ -803,7 +803,7 @@ html[data-tema="oscuro"] .tut-barra { background: #2b3035; }
 html[data-tema="oscuro"] .carr-btn { background: rgba(26, 29, 32, .95); color: var(--tinta); }
 html[data-tema="oscuro"] .mini-btn, html[data-tema="oscuro"] .atajo, html[data-tema="oscuro"] .conversor, html[data-tema="oscuro"] .hora-bordo, html[data-tema="oscuro"] .conv-fila input, html[data-tema="oscuro"] .conv-fila select, html[data-tema="oscuro"] .trans-btn, html[data-tema="oscuro"] .ajuste, html[data-tema="oscuro"] .menu-idioma button { border-color: #33383d; background: var(--blanco); color: var(--tinta); }
 html[data-tema="oscuro"] .etq.cat { color: #fff; }
-html[data-tema="oscuro"] .etq.aviso, html[data-tema="oscuro"] .etq.dest, html[data-tema="oscuro"] .fuente .etq.noconf, html[data-tema="oscuro"] .aviso-cierre, html[data-tema="oscuro"] .aviso-agua { background: #2c2516; color: #d8bd8a; }
+html[data-tema="oscuro"] .etq.ojo, html[data-tema="oscuro"] .etq.dest, html[data-tema="oscuro"] .fuente .etq.noconf, html[data-tema="oscuro"] .aviso-cierre, html[data-tema="oscuro"] .aviso-agua { background: #2c2516; color: #d8bd8a; }
 html[data-tema="oscuro"] .etq.abierto, html[data-tema="oscuro"] .estado.abierto, html[data-tema="oscuro"] .fuente .etq.conf, html[data-tema="oscuro"] .etq.acc-confirmada, html[data-tema="oscuro"] .tut-estado, html[data-tema="oscuro"] .etq.gratis { background: #18271e; color: #9cc8a9; }
 html[data-tema="oscuro"] .etq.cerrado, html[data-tema="oscuro"] .estado.cerrado { background: #24282c; color: var(--gris); }
 html[data-tema="oscuro"] .etq.acc-barreras, html[data-tema="oscuro"] .capa-sw[data-capa-fila="seg"] .ic { background: #2e1d1b; color: #e3a49b; }
@@ -849,7 +849,7 @@ html[data-tema="oscuro"] .sorpresa-caja { background: #fff7f9; }
   html:not([data-tema="claro"]) .carr-btn { background: rgba(26, 29, 32, .95); color: var(--tinta); }
   html:not([data-tema="claro"]) .mini-btn, html:not([data-tema="claro"]) .atajo, html:not([data-tema="claro"]) .conversor, html:not([data-tema="claro"]) .hora-bordo, html:not([data-tema="claro"]) .conv-fila input, html:not([data-tema="claro"]) .conv-fila select, html:not([data-tema="claro"]) .trans-btn, html:not([data-tema="claro"]) .ajuste, html:not([data-tema="claro"]) .menu-idioma button { border-color: #33383d; background: var(--blanco); color: var(--tinta); }
   html:not([data-tema="claro"]) .etq.cat { color: #fff; }
-  html:not([data-tema="claro"]) .etq.aviso, html:not([data-tema="claro"]) .etq.dest, html:not([data-tema="claro"]) .fuente .etq.noconf, html:not([data-tema="claro"]) .aviso-cierre, html:not([data-tema="claro"]) .aviso-agua { background: #2c2516; color: #d8bd8a; }
+  html:not([data-tema="claro"]) .etq.ojo, html:not([data-tema="claro"]) .etq.dest, html:not([data-tema="claro"]) .fuente .etq.noconf, html:not([data-tema="claro"]) .aviso-cierre, html:not([data-tema="claro"]) .aviso-agua { background: #2c2516; color: #d8bd8a; }
   html:not([data-tema="claro"]) .etq.abierto, html:not([data-tema="claro"]) .estado.abierto, html:not([data-tema="claro"]) .fuente .etq.conf, html:not([data-tema="claro"]) .etq.acc-confirmada, html:not([data-tema="claro"]) .tut-estado, html:not([data-tema="claro"]) .etq.gratis { background: #18271e; color: #9cc8a9; }
   html:not([data-tema="claro"]) .etq.cerrado, html:not([data-tema="claro"]) .estado.cerrado { background: #24282c; color: var(--gris); }
   html:not([data-tema="claro"]) .etq.acc-barreras, html:not([data-tema="claro"]) .capa-sw[data-capa-fila="seg"] .ic { background: #2e1d1b; color: #e3a49b; }
@@ -982,3 +982,26 @@ html[data-tema="oscuro"] { --flecha: #30363b; }
   .panel-barra { min-height: 42px; }
   .panel-oculto .panel-plegar { top: 0; right: 0; }
 }
+
+/* Cerca de mí: lugares para visitar por distancia */
+.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.segmentado.modos { margin: 0 0 10px; }
+.segmentado.tipos, .segmentado.puntos { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; margin-inline: -14px; padding: 0 14px 2px; }
+.segmentado.tipos::-webkit-scrollbar, .segmentado.puntos::-webkit-scrollbar { display: none; }
+.segmentado.tipos button, .segmentado.puntos button { flex: none; }
+.banda { margin-top: 18px; }
+.banda h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; }
+.banda h3 .cuantos { font-size: 12px; font-weight: 600; color: var(--tinta-2); background: var(--fondo); border-radius: 999px; padding: 2px 9px; }
+.banda > .nota { margin: 2px 0 4px; }
+.banda .btn { margin: 8px 0 0; }
+.fila.tur { align-items: flex-start; }
+.fila.tur .info small { display: block; }
+.fila.tur .info small.estado { display: inline-block; }
+.fila.tur .dist { text-align: right; padding-top: 1px; }
+.fila.tur .dist small { display: flex; align-items: center; justify-content: flex-end; gap: 3px; font-weight: 500; font-size: 12px; margin-top: 2px; color: var(--tinta-2); }
+.fila.tur .dist svg { width: 15px; height: 15px; }
+.fila small.estado.aire, .fila small.estado.info { background: var(--fondo); color: var(--tinta-2); }
+.fila small.estado.nada { background: none; padding-left: 0; color: var(--gris); font-weight: 500; }
+.fila small.estado.temporal { background: #fdf0d2; color: #5c3d00; }
+html[data-tema="oscuro"] .fila small.estado.temporal { background: #3a3222; color: #e6d3a8; }
+@media (prefers-color-scheme: dark) { html:not([data-tema="claro"]) .fila small.estado.temporal { background: #3a3222; color: #e6d3a8; } }

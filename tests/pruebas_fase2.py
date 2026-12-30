@@ -129,6 +129,8 @@ with sync_playwright() as pw:
     ctx, pg, e = nueva(b, viewport={"width": 390, "height": 844}, geolocation=CENTRO, permissions=["geolocation"]); todos_err.append(e)
     pg.goto(URL + "#cerca"); pg.wait_for_selector(".tarjeta, [data-accion=ubicacion]"); pg.wait_for_timeout(500)
     pg.locator('[data-accion="ubicacion"]').first.click(); pg.wait_for_timeout(2000)
+    if pg.locator('[data-accion="cerrarZona"]').is_visible(): pg.locator('[data-accion="cerrarZona"]').click(); pg.wait_for_timeout(300)
+    pg.locator('[data-vermodo="todo"]').click(); pg.wait_for_timeout(400)   # 30/12/2026: «Cerca» abre en lugares para visitar; lo de antes está en «Todo»
     ds = pg.locator("#panelCuerpo ul.lista").first.locator(".dist").all_inner_texts()
     num = lambda s: float(s.split()[0].replace(",", ".")) * (1000 if "km" in s else 1)
     ok("cerca: ordenado por distancia", ds and [num(x) for x in ds] == sorted(num(x) for x in ds), ds[:5])

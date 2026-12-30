@@ -1,0 +1,268 @@
+{
+ "revisado": "2026-12-30",
+ "horarios": {
+  "osm-n5979026089": {
+   "horario": "We-Sa 13:00-19:00; Su 11:00-17:00",
+   "fuente": "Ministerio de Educación y Cultura",
+   "url": "https://www.gub.uy/ministerio-educacion-cultura/comunicacion/noticias/museos-verano-direccion-nacional-cultura-informa-dias-horarios",
+   "fecha": "2025-12-31",
+   "precio": "gratis"
+  },
+  "osm-n1943212217": {
+   "horario": "Mo-Sa 10:00-17:00",
+   "fuente": "propio",
+   "url": "https://www.mna.gub.uy/",
+   "fecha": "2026-12-30",
+   "precio": "gratis"
+  },
+  "osm-n5978898986": {
+   "horario": "We-Su 12:00-18:00",
+   "fuente": "Ministerio de Educación y Cultura",
+   "url": "https://www.gub.uy/ministerio-educacion-cultura/comunicacion/noticias/museos-verano-direccion-nacional-cultura-informa-dias-horarios",
+   "fecha": "2025-12-31",
+   "precio": "gratis"
+  },
+  "osm-n807252331": {
+   "horario": "We-Su 12:00-18:00",
+   "fuente": "Ministerio de Educación y Cultura",
+   "url": "https://www.gub.uy/ministerio-educacion-cultura/comunicacion/noticias/museos-verano-direccion-nacional-cultura-informa-dias-horarios",
+   "fecha": "2025-12-31",
+   "precio": "gratis"
+  },
+  "osm-n807251957": {
+   "horario": "We-Su 12:00-18:00",
+   "fuente": "Ministerio de Educación y Cultura",
+   "url": "https://www.gub.uy/ministerio-educacion-cultura/comunicacion/noticias/museos-verano-direccion-nacional-cultura-informa-dias-horarios",
+   "fecha": "2025-12-31",
+   "precio": "gratis"
+  },
+  "osm-n5113887835": {
+   "horario": "We-Su 12:00-18:00",
+   "fuente": "Ministerio de Educación y Cultura",
+   "url": "https://www.gub.uy/ministerio-educacion-cultura/comunicacion/noticias/museos-verano-direccion-nacional-cultura-informa-dias-horarios",
+   "fecha": "2025-12-31",
+   "precio": "gratis"
+  },
+  "osm-n5113887833": {
+   "horario": null,
+   "fuente": "Ministerio de Educación y Cultura",
+   "url": "https://www.gub.uy/ministerio-educacion-cultura/comunicacion/noticias/museos-verano-direccion-nacional-cultura-informa-dias-horarios",
+   "fecha": "2025-12-31",
+   "cerrado": true
+  },
+  "osm-n5113887834": {
+   "horario": null,
+   "fuente": "Ministerio de Educación y Cultura",
+   "url": "https://www.gub.uy/ministerio-educacion-cultura/comunicacion/noticias/museos-verano-direccion-nacional-cultura-informa-dias-horarios",
+   "fecha": "2025-12-31",
+   "cerrado": true
+  },
+  "osm-n5113887836": {
+   "horario": null,
+   "fuente": "Ministerio de Educación y Cultura",
+   "url": "https://www.gub.uy/ministerio-educacion-cultura/comunicacion/noticias/museos-verano-direccion-nacional-cultura-informa-dias-horarios",
+   "fecha": "2025-12-31",
+   "cerrado": true
+  },
+  "osm-n5979026090": {
+   "horario": "We-Sa 13:00-19:00; Su 11:00-17:00",
+   "fuente": "Ministerio de Educación y Cultura",
+   "url": "https://www.gub.uy/ministerio-educacion-cultura/comunicacion/noticias/museos-verano-direccion-nacional-cultura-informa-dias-horarios",
+   "fecha": "2025-12-31",
+   "precio": "gratis"
+  },
+  "osm-n5978927072": {
+   "horario": "Tu-Sa 11:00-18:00",
+   "fuente": "Ministerio de Educación y Cultura",
+   "url": "https://www.gub.uy/ministerio-educacion-cultura/comunicacion/noticias/museos-verano-direccion-nacional-cultura-informa-dias-horarios",
+   "fecha": "2025-12-31",
+   "precio": "gratis"
+  },
+  "osm-n4972954130": {
+   "horario": "Tu-Fr 13:00-18:00; Sa 10:00-14:00",
+   "fuente": "Ministerio de Educación y Cultura",
+   "url": "https://www.gub.uy/ministerio-educacion-cultura/comunicacion/noticias/museos-verano-direccion-nacional-cultura-informa-dias-horarios",
+   "fecha": "2025-12-31",
+   "precio": "gratis"
+  },
+  "osm-n956122992": {
+   "horario": "Mo-Fr 10:00-18:00; Sa 11:00-15:00",
+   "fuente": "Ministerio de Educación y Cultura",
+   "url": "https://www.gub.uy/ministerio-educacion-cultura/comunicacion/noticias/museos-verano-direccion-nacional-cultura-informa-dias-horarios",
+   "fecha": "2025-12-31",
+   "precio": "con_costo"
+  },
+  "osm-w175956021": {
+   "horario": "Tu-Su 13:00-20:00",
+   "fuente": "propio",
+   "url": "https://www.mnav.gub.uy/",
+   "fecha": "2026-12-30",
+   "precio": "gratis"
+  },
+  "im-cul-71": {
+   "horario": "We-Su 11:00-17:00",
+   "fuente": "propio",
+   "url": "https://www.museodelcarnaval.org/visita-el-museo/",
+   "fecha": "2026-12-30",
+   "precio": "con_costo",
+   "nota": {
+    "es": "No abre el 1 y 6 de enero, 1 de mayo, 18 de julio, 25 de agosto ni 24, 25 y 31 de diciembre.",
+    "en": "Closed on 1 and 6 January, 1 May, 18 July, 25 August and 24, 25 and 31 December.",
+    "pt": "Não abre em 1 e 6 de janeiro, 1 de maio, 18 de julho, 25 de agosto nem em 24, 25 e 31 de dezembro.",
+    "fr": "Fermé les 1er et 6 janvier, 1er mai, 18 juillet, 25 août et les 24, 25 et 31 décembre.",
+    "zh": "1月1日和6日、5月1日、7月18日、8月25日以及12月24、25、31日闭馆。"
+   }
+  },
+  "osm-n2568442374": {
+   "horario": "Mo-Fr 14:00-19:00; Sa 11:00-16:00",
+   "fuente": "Ministerio de Educación y Cultura",
+   "url": "https://www.gub.uy/ministerio-educacion-cultura/comunicacion/noticias/museos-abiertos-turismo",
+   "fecha": "2026-03",
+   "precio": "gratis"
+  },
+  "wd-Q257698": {
+   "horario": "Mo-Sa 11:00-17:00",
+   "fuente": "Intendencia de Montevideo, publicado por Montevideo Portal",
+   "url": "https://www.montevideo.com.uy/Noticias/Limpieza-transporte-y-mas-asi-funcionaran-los-servicios-de-la-IM-esta-Semana-de-Turismo-uc957395",
+   "fecha": "2026-03-28"
+  },
+  "im-cul-187": {
+   "horario": "Mo-Su 10:00-16:00",
+   "fuente": "Intendencia de Montevideo, publicado por Montevideo Portal",
+   "url": "https://www.montevideo.com.uy/Noticias/Limpieza-transporte-y-mas-asi-funcionaran-los-servicios-de-la-IM-esta-Semana-de-Turismo-uc957395",
+   "fecha": "2026-03-28"
+  },
+  "im-cul-74": {
+   "horario": "Tu-Sa 10:00-16:00",
+   "fuente": "Intendencia de Montevideo, publicado por Montevideo Portal",
+   "url": "https://www.montevideo.com.uy/Noticias/Limpieza-transporte-y-mas-asi-funcionaran-los-servicios-de-la-IM-esta-Semana-de-Turismo-uc957395",
+   "fecha": "2026-03-28"
+  },
+  "im-cul-77": {
+   "horario": "Mo-Sa 10:30-18:00",
+   "fuente": "propio",
+   "url": "https://mapi.uy/visita/",
+   "fecha": "2026-12-30",
+   "precio": "con_costo",
+   "nota": {
+    "es": "Se entra hasta las 17:30.",
+    "en": "Last entry at 17:30.",
+    "pt": "Entrada até as 17:30.",
+    "fr": "Dernière entrée à 17 h 30.",
+    "zh": "最晚入场时间17:30。"
+   }
+  },
+  "osm-w205233646": {
+   "horario": "Mo-Su 07:00-19:00",
+   "fuente": "Intendencia de Montevideo",
+   "url": "https://montevideo.gub.uy/parques-de-montevideo/jardin-botanico",
+   "fecha": "2026-01",
+   "nota": {
+    "es": "Se entra hasta las 18:30.",
+    "en": "Last entry at 18:30.",
+    "pt": "Entrada até as 18:30.",
+    "fr": "Dernière entrée à 18 h 30.",
+    "zh": "最晚入场时间18:30。"
+   }
+  },
+  "im-cul-105": {
+   "horario": "Mo-Su 07:00-19:00",
+   "fuente": "Intendencia de Montevideo",
+   "url": "https://montevideo.gub.uy/parques-de-montevideo/jardin-botanico",
+   "fecha": "2026-01",
+   "nota": {
+    "es": "Se entra hasta las 18:30.",
+    "en": "Last entry at 18:30.",
+    "pt": "Entrada até as 18:30.",
+    "fr": "Dernière entrée à 18 h 30.",
+    "zh": "最晚入场时间18:30。"
+   }
+  },
+  "osm-w37751445": {
+   "horario": "Tu-Su 10:00-18:00",
+   "fuente": "Montevideo Portal",
+   "url": "https://www.montevideo.com.uy/Tiempo-libre/Tras-mas-de-un-mes-de-cierre-por-mantenimiento-reabrio-el-Jardin-Japones-uc962022",
+   "fecha": "2026-05-14"
+  },
+  "wd-Q5756981": {
+   "horario": "Tu-Fr 11:00-17:00; Sa,Su 15:30-19:30",
+   "fuente": "propio",
+   "url": "https://universopittamiglio.com/",
+   "fecha": "2026-12-30",
+   "precio": "con_costo"
+  },
+  "osm-n3000665176": {
+   "horario": null,
+   "fuente": "propio",
+   "url": "http://www.torresgarcia.org.uy/visita.php",
+   "fecha": "2026-12-30",
+   "precio": "con_costo",
+   "cerrado": true,
+   "nota": {
+    "es": "El museo avisa en su web que está momentáneamente cerrado. Cuando abre: lunes a sábado de 10 a 18 h.",
+    "en": "The museum's website says it is temporarily closed. When open: Monday to Saturday, 10:00 to 18:00.",
+    "pt": "O museu avisa em seu site que está temporariamente fechado. Quando abre: segunda a sábado, das 10h às 18h.",
+    "fr": "Le site du musée indique qu'il est temporairement fermé. Quand il ouvre : du lundi au samedi, de 10 h à 18 h.",
+    "zh": "博物馆网站称暂时关闭。开放时：周一至周六 10:00–18:00。"
+   }
+  },
+  "im-cul-72": {
+   "horario": null,
+   "fuente": "propio",
+   "url": "https://www.teatrosolis.org.uy/MAS-SOLIS/Visitas-Guiadas-uc1390",
+   "fecha": "2026-12-30",
+   "precio": "con_costo",
+   "visitas": true,
+   "nota": {
+    "es": "Visitas guiadas en 2027: del 6 al 31 de enero, martes a domingo a las 11, 12, 15 y 16 h; en febrero, martes a domingo a las 16 h. Para otras fechas, mirá su web.",
+    "en": "Guided tours in 2027: 6 to 31 January, Tuesday to Sunday at 11:00, 12:00, 15:00 and 16:00; in February, Tuesday to Sunday at 16:00. For other dates, check the website.",
+    "pt": "Visitas guiadas em 2027: de 6 a 31 de janeiro, terça a domingo às 11h, 12h, 15h e 16h; em fevereiro, terça a domingo às 16h. Para outras datas, veja o site.",
+    "fr": "Visites guidées en 2027 : du 6 au 31 janvier, du mardi au dimanche à 11 h, 12 h, 15 h et 16 h ; en février, du mardi au dimanche à 16 h. Pour d'autres dates, voir le site.",
+    "zh": "2027年导览：1月6日至31日，周二至周日 11:00、12:00、15:00、16:00；2月，周二至周日 16:00。其他日期请查看官网。"
+   }
+  },
+  "osm-r20800840": {
+   "horario": null,
+   "fuente": "Avygeo (guía de viajes)",
+   "url": "https://www.avygeo.com/es/guia/actividades/17511-palacio-legislativo",
+   "fecha": "2026-12-30",
+   "visitas": true,
+   "nota": {
+    "es": "Se recorre con visita guiada, de lunes a viernes. Consultá los horarios con el Parlamento antes de ir.",
+    "en": "Visited on a guided tour, Monday to Friday. Check the times with the Parliament before you go.",
+    "pt": "Conhece-se em visita guiada, de segunda a sexta. Consulte os horários com o Parlamento antes de ir.",
+    "fr": "Se découvre en visite guidée, du lundi au vendredi. Vérifiez les horaires auprès du Parlement avant d'y aller.",
+    "zh": "周一至周五需参加导览参观。出发前请向议会确认时间。"
+   }
+  }
+ },
+ "incluir": [
+  "osm-n956119416",
+  "osm-n13979111701",
+  "osm-n7060421511",
+  "osm-n6122332362",
+  "osm-n3197496561",
+  "osm-n956119415",
+  "osm-n6364959701",
+  "osm-w1164968496",
+  "osm-n3392497833",
+  "osm-n9709744511",
+  "osm-r15959025"
+ ],
+ "excluir": [
+  "im-cul-207",
+  "osm-n14370713851",
+  "osm-n1908481049",
+  "osm-n2700688711",
+  "im-cul-105"
+ ],
+ "aire": [
+  "osm-n7060421511",
+  "osm-n6122332362",
+  "osm-n3197496561",
+  "osm-n956119415",
+  "osm-n6364959701",
+  "osm-n3392497833",
+  "osm-n9709744511"
+ ]
+}

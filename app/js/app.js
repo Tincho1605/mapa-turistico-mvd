@@ -3,8 +3,10 @@
 import { TXT, PAGINAS } from "./i18n.js";
 import { $, esc, fmt, urlSegura, telSeguro, distancia, normalizar, almacen, debounce, gmapsLugar, gmapsNavegar, wazeNavegar, gmapsRuta, COMO_IR, PLAYAS_OFICIAL, icono, iconoLugar, CATS, abiertoAhora } from "./util.js";
 import { crearSeguridad } from "./seguridad.js";
+import { ACTIVAS, enZona, zonaDe } from "./zonas.js";
+import { agrupar, tiempoHasta, estadoVisita, esTuristico, esFeriado, hora } from "./cerca.js";
 
-const LIMITES = L.latLngBounds([-35.12, -56.46], [-34.68, -55.98]);   // incluye parte del Río de la Plata para poder ver la ciudad encima del panel
+const LIMITES = ACTIVAS.reduce((b, z) => b.extend(z.limites), L.latLngBounds(ACTIVAS[0].limites));   // incluye parte del Río de la Plata para poder ver la ciudad encima del panel
 const CENTRO = [-34.9065, -56.1998]; // Plaza Independencia
 const S = {
   lang: "es", lugares: [], porId: new Map(), geo: null, datosSeg: null, barriosInfo: {}, recorridos: [], paradas: null, metaLugares: null,
@@ -65,7 +67,7 @@ function aplicarIdioma() {
 // ---------- formato ----------
 const fDist = (m) => (m < 1000 ? t("metros", { n: Math.round(m / 10) * 10 }) : t("km", { n: (m / 1000).toLocaleString(S.lang, { maximumFractionDigits: 1 }) }));
 const fDur = (s) => { const m = Math.round(s / 60); return m < 60 ? t("min", { n: m }) : t("h", { h: Math.floor(m / 60), m: m % 60 }); };
-const fFecha = (iso) => { try { return new Date(iso + (iso.length === 10 ? "T12:00:00" : "")).toLocaleDateString(S.lang, { day: "numeric", month: "long", year: "numeric" }); } catch { return iso; } };
+const fFecha = (iso) => { try { if (iso.length === 7) return new Date(iso + "-15T12:00:00").toLocaleDateString(S.lang, { month: "long", year: "numeric" }); return new Date(iso + (iso.length === 10 ? "T12:00:00" : "")).toLocaleDateString(S.lang, { day: "numeric", month: "long", year: "numeric" }); } catch { return iso; } };
 const subDe = (p) => t("sub." + p.sub) || t("cat." + p.cat);
 const distA = (p) => (S.pos ? distancia(S.pos, [p.lat, p.lon]) : null);
 function aviso(msg, ms = 2600) { const a = $("aviso"); a.textContent = msg; a.hidden = false; clearTimeout(aviso.t); aviso.t = setTimeout(() => { a.hidden = true; }, ms); }
@@ -270,7 +272,7 @@ function abrirMini(p, { enfocarla = false, refrescar = false } = {}) {
       <button type="button" class="icono-btn mf-cerrar" data-accion="cerrarMini" aria-label="${esc(t("cerrar"))}">×</button></div>
     <div class="mf-acc">
       <button type="button" class="btn" data-accion="verFicha" data-id="${esc(p.id)}">${esc(t("verFicha"))}</button>
-      <a class="btn sec" href="${esc(gmapsNavegar(p))}" target="_blank" rel="noopener">${icono("llegar")}${esc(t("comoLlegar"))}</a>
+      <a class="btn sec" href="${esc(gmapsNavegar(p, distA(p) > 3000))}" target="_blank" rel="noopener">${icono("llegar")}${esc(t("comoLlegar"))}</a>
       <button type="button" class="btn sec mf-fav" data-accion="fav" data-id="${esc(p.id)}" aria-pressed="${fav}">${icono("corazon")}<span>${esc(t(fav ? "guardado" : "guardar"))}</span></button></div>`;
   S.mini = p.id;
   if (refrescar) return;
@@ -576,7 +578,7 @@ const VISTAS = {
     const dest = S.lugares.filter((p) => p.destacado && p.foto);
     return `<div class="atajos-fila">${ATAJOS.map(([v, ic]) => `<button type="button" class="atajo-r${v === "ayuda" ? " urgente" : ""}" data-ir="${v}"><span class="ic">${icono(ic)}</span><span class="tx">${esc(t("atajo." + v))}</span></button>`).join("")}</div>
       ${chipCrucero()}
-      ${S.pos ? `<h3>${esc(t("cerca"))}<button type="button" data-ir="cerca">${esc(t("verTodos"))}</button></h3><div class="carrusel">${filtrados({ radio: 1500 }).sort((a, b) => distA(a) - distA(b)).slice(0, 10).map(tarjeta).join("") || `<p class="nota">${esc(t("sinResultados"))}</p>`}</div>` : ""}
+      ${S.pos ? `<h3>${esc(t("cerca"))}<button type="button" data-ir="cerca">${esc(t("verTodos"))}</button></h3><div class="carrusel">${sinDuplicados(S.lugares.filter((p) => esTuristico(p, S.turismo) && distA(p) <= 1500)).sort((a, b) => distA(a) - distA(b)).slice(0, 10).map(tarjeta).join("") || `<p class="nota">${esc(t("sinResultados"))}</p>`}</div>` : ""}
       <h3>${esc(t("destacados"))}<button type="button" data-ir="lista">${esc(t("verTodos"))}</button></h3><div class="carrusel">${dest.slice(0, 14).map(tarjeta).join("")}</div>
       ${pie()}`;
   },
@@ -591,11 +593,30 @@ const VISTAS = {
   lugar(v) { const p = S.porId.get(v.id); return p ? fichaLugar(p) : vacio(t("sinResultados")); },
   cerca(v) {
     const botonAhora = `<button class="btn sec ancho ahora-btn" type="button" data-ir="ahora">${icono("reloj")}${esc(t("ahora"))}</button>`;
-    if (!S.pos) return cab(t("cerca")) + `<p>${esc(t("ubicExplica"))}</p><button class="btn ancho" type="button" data-accion="ubicacion">${icono("pin")}${esc(t("activarUbic"))}</button><p></p>` + botonAhora;
+    const PUNTOS = ACTIVAS.flatMap((z) => z.puntos), punto = PUNTOS.find((x) => x.id === v.desde);
+    const enLaZona = !!S.pos && ACTIVAS.some((z) => enZona(z, S.pos)), modo = enLaZona && v.verModo === "todo" ? "todo" : "tur";
+    const puntos = `<div class="form-grupo"><b>${esc(t(enLaZona ? "mirarDesdeOtro" : "mirarDesde"))}</b><div class="segmentado puntos">${enLaZona ? `<button type="button" data-desde="" aria-pressed="${!punto}">${esc(t("miUbicacion"))}</button>` : ""}${PUNTOS.map((x) => `<button type="button" data-desde="${x.id}" aria-pressed="${x === punto}">${esc(x.nombre)}</button>`).join("")}</div></div>`;
+    const pedir = S.pos ? "" : `<p>${esc(t("cercaIntro"))}</p><button class="btn ancho" type="button" data-accion="ubicacion">${icono("pin")}${esc(t("activarUbic"))}</button><p class="nota">${esc(t("ubicExplica"))}</p>`;
+    const fuera = S.pos && !enLaZona ? `<p class="aviso-cierre">${esc(t("fueraDeZona", { z: zonaDe(S.pos)?.nombre || t("otraZona"), c: ACTIVAS.map((z) => z.nombre).join(", "), d: fDist(distancia(S.pos, ACTIVAS[0].centro)) }))}</p>` : "";
+    const origen = punto?.en || (enLaZona ? S.pos : null);
+    if (!origen) return cab(t("cerca")) + pedir + fuera + puntos + botonAhora;
+    const modos = enLaZona ? `<div class="segmentado modos" role="group" aria-label="${esc(t("cerca"))}">${["tur", "todo"].map((k) => `<button type="button" data-vermodo="${k}" aria-pressed="${modo === k}">${esc(t("verModo." + k))}</button>`).join("")}</div>` : "";
+    if (modo === "tur") {
+      const tipo = v.tipo || "todo", abiertas = v.abiertas || [];
+      const bandas = agrupar(sinDuplicados(S.lugares.filter((p) => esTuristico(p, S.turismo))), origen, { tipo, extra: S.turismo });
+      return cab(punto ? t("cercaDe", { p: punto.nombre }) : t("cerca")) + (punto ? "" : pedir) + fuera + modos +
+        `<div class="segmentado tipos" role="group" aria-label="${esc(t("categorias"))}">${["todo", "ahora", "cultura", "aire"].map((k) => `<button type="button" data-tipotur="${k}" aria-pressed="${k === tipo}">${esc(t("tipoTur." + k))}</button>`).join("")}</div>
+        ${esFeriado() ? `<p class="aviso-cierre">${esc(t("hoyFeriado"))}</p>` : ""}
+        ${bandas.map(({ id, todos, ver }) => { const abierta = abiertas.includes(id), ls = abierta ? todos : ver;
+          return `<section class="banda" data-banda-sec="${id}"><h3>${esc(t("banda." + id))}<span class="cuantos">${todos.length}</span></h3><p class="nota">${esc(t("bandaTxt." + id))}</p>
+          ${ls.length ? `<ul class="lista">${ls.map(filaTur).join("")}</ul>` : `<p class="nota">${esc(t("bandaVacia"))}</p>`}
+          ${todos.length > ver.length ? `<button type="button" class="btn sec ancho" data-banda="${id}" aria-expanded="${abierta}">${esc(abierta ? t("verMenos") : t("verLosN", { n: todos.length }))}</button>` : ""}</section>`; }).join("")}
+        <p class="nota">${esc(t("cercaNota"))}</p>${puntos}${botonAhora}`;
+    }
     const r = v.radio || 1000, orden = v.orden || "dist";
     let ls = sinDuplicados(filtrados({ radio: r }));
     ls.sort(orden === "relev" ? (a, b) => relevancia(b) - relevancia(a) || distA(a) - distA(b) : (a, b) => distA(a) - distA(b));
-    return cab(t("cerca")) + botonAhora +
+    return cab(t("cerca")) + modos + botonAhora +
       `<div class="form-grupo"><b>${esc(t("radio"))}</b><div class="segmentado" role="group" aria-label="${esc(t("radio"))}">${[500, 1000, 3000, 5000].map((x) => `<button type="button" data-radio="${x}" aria-pressed="${x === r}">${esc(fDist(x))}</button>`).join("")}</div></div>
       <div class="form-grupo"><b>${esc(t("categorias"))}</b><div class="segmentado chips-in">${CATS.map((k) => `<button type="button" class="c-${k}" data-cat="${k}" aria-pressed="${S.filtros.cats.has(k)}">${esc(t("catCorta." + k))}</button>`).join("")}</div></div>
       <div class="form-grupo"><b>${esc(t("ordenar"))}</b><div class="segmentado" role="group">${[["dist", "ordenDist"], ["relev", "ordenRelev"]].map(([k, e]) => `<button type="button" data-corden="${k}" aria-pressed="${k === orden}">${esc(t(e))}</button>`).join("")}</div></div>
@@ -897,10 +918,33 @@ function horarioLegible(oh) {
   const D = { Mo: 0, Tu: 1, We: 2, Th: 3, Fr: 4, Sa: 5, Su: 6 }, nom = t("dias");
   if (oh.trim() === "24/7") return "24 h";
   return oh.split(";").map((r) => r.trim()).filter(Boolean).map((r) => r
-    .replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su)\b/g, (d) => nom[D[d]]).replace(/\bPH\b/g, t("feriados")).replace(/\b(off|closed)\b/g, t("cerrado"))
+    .replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su)\b/g, (d) => nom[D[d]]).replace(/\bPH\b/g, t("feriados")).replace(/\b(off|closed)\b/g, t("cerrado")).replace(/-?\b(sunrise|sunset)\b/g, (x) => (x[0] === "-" ? "–" : "") + t(x.endsWith("sunset") ? "atardecer" : "amanecer"))
     .replace(/(\d{2}:\d{2})-(\d{2}:\d{2})/g, "$1–$2").replace(/([a-zá-ú]{3})-([a-zá-ú]{3})/gi, "$1–$2").replace(/,(?=\S)/g, ", ")).join(" · ");
 }
+function datoHorario(p) {
+  const r = p.horario_ref, u = r && urlSegura(r.url), nota = r?.nota && deIdioma(r.nota);
+  const fuente = r ? `${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">` : ""}${esc(r.fuente === "propio" ? t("suSitioWeb") : r.fuente)}${u ? "</a>" : ""} · ${esc(fFecha(r.fecha))}` : esc(p.id.startsWith("osm-") ? t("horarioOsm") : t("fuentePrecio", { f: p.fuente }));
+  return [p.horario ? esc(horarioLegible(p.horario)) : p.cerrado ? `<b>${esc(t("cerradoPorAhora"))}</b>` : "", nota ? esc(nota) : "", `<small class="nota">${fuente}. ${esc(t("confirmaAntes"))}</small>`].filter(Boolean).join("<br>");
+}
+// Una línea clara para quien está de paseo: si está abierto, hasta qué hora; si no, cuándo abre.
+function lineaVisita(p) {
+  const e = estadoVisita(p);
+  if (e.k === "abierto") return ["abierto", t("abiertoAhora") + (e.hasta != null ? " · " + t("hastaLas", { h: hora(e.hasta) }) : "")];
+  if (e.k === "cerrado") return ["cerrado", t("cerradoCorto") + (e.abre == null ? "" : " · " + (e.en === 0 ? t("abreHoy", { h: hora(e.abre) }) : e.en === 1 ? t("abreManana", { h: hora(e.abre) }) : t("abreDia", { d: t("dias")[e.dia], h: hora(e.abre) })))];
+  if (e.k === "temporal") return ["temporal", t(p.cerrado ? "cerradoPorAhora" : "puedeCerrado")];
+  if (e.k === "visitas") return ["info", t("conVisitas")];
+  if (e.k === "aire") return ["aire", t("alAireLibre")];
+  if (e.k === "texto") return ["info", horarioLegible(p.horario).slice(0, 60)];
+  return ["nada", t("sinHorario")];
+}
+function filaTur({ p, m }) {
+  const [k, txt] = lineaVisita(p), ti = tiempoHasta(m);
+  const img = p.foto ? `<img data-src="${esc(p.foto.src)}" alt="" decoding="async">` : iconoLugar(p);
+  const precio = p.precio && p.sub !== "playa" ? " · " + t(p.precio === "gratis" ? "gratis" : "conCosto") : "";
+  return `<li><button type="button" class="fila tur c-${p.cat}" data-lugar="${esc(p.id)}"><span class="mini${p.foto ? "" : " sin-foto"}">${img}</span><span class="info"><b>${esc(nombreDe(p))}</b><small>${esc(subDe(p) + (p.barrio ? " · " + p.barrio : "") + precio)}</small><small class="estado ${k}">${esc(txt)}</small></span><span class="dist">${esc(fDist(m))}<small>${icono(ti.modo === "pie" ? "caminar" : "auto")}<span class="solo-lector">${esc(t(ti.modo === "pie" ? "pie" : "auto"))} </span>${esc(t("min", { n: ti.min }))}</small></span></button></li>`;
+}
 function estadoHorario(p) {
+  if (p.cerrado) return `<span class="etq ojo">${esc(t("cerradoPorAhora"))}</span>`;
   const a = abiertoAhora(p.horario);
   return a == null ? "" : `<span class="etq ${a ? "abierto" : "cerrado"}">${esc(t(a ? "abiertoAhora" : "cerradoAhora"))}</span>`;
 }
@@ -913,9 +957,9 @@ function fichaLugar(p) {
     h += `<figure class="foto"><img src="${esc(p.foto.src)}" alt="${esc(nombreDe(p))}" decoding="async"><figcaption>${pag ? `<a href="${esc(pag)}" target="_blank" rel="noopener">` : ""}${esc(t("fotoDe", { a: p.foto.autor, l: p.foto.licencia }))}${pag ? "</a>" : ""}${lic ? ` · <a href="${esc(lic)}" target="_blank" rel="noopener">${esc(t("licencia"))}</a>` : ""}</figcaption></figure>`;
   } else h += reserva(p);
   const acc = p.acceso?.estado || "no_confirmada";
-  h += `<div class="etiquetas"><span class="etq cat c-${p.cat}">${esc(subDe(p))}</span>${p.barrio ? `<button type="button" class="etq" data-barrio="${esc(p.barrio_cod)}">${esc(p.barrio)}</button>` : ""}${p.destacado ? `<span class="etq dest">★ ${esc(t("destacado"))}</span>` : ""}${p.aviso_cierre ? `<span class="etq aviso">${esc(t("puedeCerrado"))}</span>` : estadoHorario(p)}<span class="etq acc-${acc}">${esc(t("acc." + acc))}</span></div>`;
+  h += `<div class="etiquetas"><span class="etq cat c-${p.cat}">${esc(subDe(p))}</span>${p.barrio ? `<button type="button" class="etq" data-barrio="${esc(p.barrio_cod)}">${esc(p.barrio)}</button>` : ""}${p.destacado ? `<span class="etq dest">★ ${esc(t("destacado"))}</span>` : ""}${p.aviso_cierre ? `<span class="etq ojo">${esc(t("puedeCerrado"))}</span>` : estadoHorario(p)}<span class="etq acc-${acc}">${esc(t("acc." + acc))}</span></div>`;
   h += `<div class="acciones">
-    <a class="accion" href="${esc(gmapsNavegar(p))}" target="_blank" rel="noopener">${icono("llegar")}${esc(t("comoLlegar"))}</a>
+    <a class="accion" href="${esc(gmapsNavegar(p, distA(p) > 3000))}" target="_blank" rel="noopener">${icono("llegar")}${esc(t("comoLlegar"))}</a>
     <button type="button" class="accion" data-accion="fav" data-id="${esc(p.id)}" aria-pressed="${fav}">${icono("corazon")}${esc(t(fav ? "guardado" : "guardar"))}</button>
     <button type="button" class="accion" data-accion="compartir" data-id="${esc(p.id)}">${icono("compartir")}${esc(t("compartir"))}</button>
     <button type="button" class="accion" data-accion="aRec" data-id="${esc(p.id)}">${icono("mas")}${esc(t("agregarRec"))}</button></div>`;
@@ -934,7 +978,7 @@ function fichaLugar(p) {
   if (p.direccion) h += dato("pin", t("direccion"), `${esc(p.direccion)}<button type="button" class="mini-btn" data-accion="copiar" data-txt="${esc(p.direccion)}">${esc(t("copiarDir"))}</button>`);
   else if (p.direccion_aprox) h += dato("pin", t("direccion"), `${esc(t("dirAprox", { c: p.direccion_aprox }))}<br><small class="nota">${esc(t("dirAproxNota"))}</small>`);
   if (d != null) h += dato("dist", t("distancia"), esc(t("aDist", { d: fDist(d) })));
-  if (p.horario) h += dato("reloj", t("horario"), `${esc(horarioLegible(p.horario))}<br><small class="nota">${esc(p.id.startsWith("osm-") ? t("horarioOsm") : t("fuentePrecio", { f: p.fuente }))}. ${esc(t("confirmaAntes"))}</small>`);
+  if (p.horario || p.horario_ref) h += dato("reloj", t("horario"), datoHorario(p));
   if (p.precio && ["turismo", "cultura", "experiencias", "naturaleza"].includes(p.cat)) h += dato("ticket", t("precio"), `${esc(t(p.precio === "gratis" ? "gratis" : "conCosto"))} <small class="nota">(${esc(t("fuentePrecio", { f: "OpenStreetMap" }))})</small>`);
   const a = p.acceso;
   h += dato("silla", t("accesibilidad"), a ? `<b>${esc(t("acc." + a.estado))}</b>${a.detalle ? `<br>${esc(a.detalle)}` : ""}${a.banio_accesible ? `<br>${esc(t("banioAcc"))}` : ""}<br><small class="nota">${esc(a.fuente)}${a.fecha ? " · " + esc(t("accFecha", { f: a.fecha })) : ""}</small>` : `<span class="sin">${esc(t("acc.no_confirmada"))}</span><br><small class="nota">${esc(t("accNoConf"))}</small>`);
@@ -1463,7 +1507,7 @@ function initEventos() {
     }
   });
   document.body.addEventListener("click", async (e) => {
-    const el = e.target.closest("[data-lugar],[data-accion],[data-ir],[data-rec],[data-barrio],[data-cat],[data-acc],[data-radio],[data-orden],[data-modo],[data-form],[data-form-crucero],[data-seg],[data-corden],[data-ahora]");
+    const el = e.target.closest("[data-lugar],[data-accion],[data-ir],[data-rec],[data-barrio],[data-cat],[data-acc],[data-radio],[data-orden],[data-modo],[data-form],[data-form-crucero],[data-seg],[data-corden],[data-ahora],[data-vermodo],[data-tipotur],[data-banda],[data-desde]");
     if (!el || el.matches("input")) return;
     const ds = el.dataset;
     if (ds.cat === "servicios") { const on = !SERV.some((k) => S.capas.serv[k]); SERV.forEach((k) => { S.capas.serv[k] = on; }); guardarCapas(); refrescarMarcadores(); pintarChips(); sincronizarCapas(); if (["lista", "cerca"].includes(S.vista?.v)) render(S.vista, true); return; }
@@ -1475,6 +1519,14 @@ function initEventos() {
     if (ds.barrio) return abrir({ v: "barrio", cod: String(ds.barrio) });
     if (ds.ir === "ahora" && !S.pos && S.vigia == null && S.ahora.desde === "yo") pedirUbicacion();
     if (ds.ir) { if (ds.ir === "lista") { S.filtros.barrio = null; return abrir({ v: "lista", ids: S.lugares.filter((p) => p.destacado).map((p) => p.id), titulo: t("destacados") }); } return abrir({ v: ds.ir }); }
+    if (ds.vermodo) return render({ ...S.vista, v: "cerca", verModo: ds.vermodo, desde: null }, true);
+    if (ds.tipotur) return render({ ...S.vista, tipo: ds.tipotur }, true);
+    if (ds.banda) { const a = S.vista.abiertas || []; return render({ ...S.vista, abiertas: a.includes(ds.banda) ? a.filter((x) => x !== ds.banda) : [...a, ds.banda] }, true); }
+    if (ds.desde !== undefined) {
+      const pto = ACTIVAS.flatMap((z) => z.puntos).find((x) => x.id === ds.desde);
+      if (pto || S.pos) ir(pto?.en || S.pos, 14);
+      return render({ ...S.vista, desde: ds.desde || null, abiertas: [] });
+    }
     if (ds.radio) return render({ ...S.vista, v: "cerca", radio: Number(ds.radio) }, true);
     if (ds.corden) return render({ ...S.vista, v: "cerca", orden: ds.corden }, true);
     if (ds.ahora) {
@@ -1601,6 +1653,7 @@ function irAHash() {
   if (k === "l" && S.porId.has(v)) return render({ v: "lugar", id: v });
   if (k === "r" && S.recorridos.some((r) => r.id === v)) return render({ v: "recorrido", id: v });
   if (k === "b" && S.datosSeg.barrios[v]) return render({ v: "barrio", cod: v });
+  if (k === "cerca" && ACTIVAS.some((z) => z.puntos.some((x) => x.id === v))) return render({ v: "cerca", desde: v });   // «qué hay cerca de…», para compartir
   const mapa = { "favoritos": "favoritos", "mi-recorrido": "mirec" };
   const vista = mapa[k] || k;
   if (VISTAS[vista]) { if (S.vista) S.pila.push(S.vista); render({ v: vista }); }
@@ -1615,9 +1668,13 @@ async function iniciar() {
   S.crucero = almacen.leer("crucero"); relojCrucero();
   $("panelCuerpo").innerHTML = '<p class="nota">…</p>';
   try {
-    const [lug, geo, seg, bi, rec] = await Promise.all(["data/lugares.json", "data/barrios.json", "data/datos.json", "data/barrios_info.json", "data/recorridos.json"].map(cargar));
-    S.lugares = lug.lugares.filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon) && LIMITES.contains([p.lat, p.lon]));
+    const [geo, seg, bi, rec, tur, lug, ...otras] = await Promise.all(["data/barrios.json", "data/datos.json", "data/barrios_info.json", "data/recorridos.json", "data/turismo.json", ...ACTIVAS.map((z) => z.lugares)].map(cargar));
+    S.lugares = [lug, ...otras].flatMap((x) => x.lugares).filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon) && LIMITES.contains([p.lat, p.lon]));
     S.metaLugares = lug.meta; S.lugares.forEach((p) => S.porId.set(p.id, p));
+    // horarios revisados a mano en fuentes oficiales: reemplazan a los que venían con el lugar
+    S.turismo = { revisado: tur.revisado, incluir: new Set(tur.incluir), excluir: new Set(tur.excluir) };
+    tur.aire.forEach((id) => { const p = S.porId.get(id); if (p) p.aire = true; });
+    for (const [id, h] of Object.entries(tur.horarios)) { const p = S.porId.get(id); if (p) Object.assign(p, { horario: h.horario, horario_ref: h }, h.precio && { precio: h.precio }, h.cerrado && { cerrado: true }, h.visitas && { visitas: true }); }
     S.geo = geo; S.datosSeg = seg; S.barriosInfo = bi; S.recorridos = rec.recorridos;
   } catch (err) {
     $("panelCuerpo").innerHTML = `<div class="estado-vacio">${icono("web")}<p>${esc(t("errorCarga"))}</p><button class="btn" type="button" id="reintentar">${esc(t("reintentar"))}</button></div>`;

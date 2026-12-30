@@ -15,5 +15,6 @@ python3 tests/pruebas_mapa_lugares.py http://127.0.0.1:8790/
 python3 tests/pruebas_novedades.py http://127.0.0.1:8790/
 python3 tests/pruebas_actividades.py http://127.0.0.1:8790/
 python3 tests/pruebas_rediseno.py http://127.0.0.1:8790/
+python3 tests/pruebas_cerca.py http://127.0.0.1:8790/
 python3 tests/auditoria_visual.py http://127.0.0.1:8790/
 python3 tests/auditoria_visual.py http://127.0.0.1:8790/ --oscuro

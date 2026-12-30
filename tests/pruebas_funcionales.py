@@ -140,6 +140,8 @@ with sync_playwright() as p:
     ok("cerca de vos explica para qué se usa la ubicación antes de pedirla", "no se guarda ni se envía" in pg.locator("#panelCuerpo").inner_text().lower())
     pg.locator('[data-accion="ubicacion"]').first.click(); pg.wait_for_timeout(1500)
     ok("geolocalización: punto en el mapa y lista por distancia", pg.locator(".punto-yo").count() == 1 and pg.locator(".fila .dist").count() > 0)
+    if pg.locator('[data-accion="cerrarZona"]').is_visible(): pg.locator('[data-accion="cerrarZona"]').click(); pg.wait_for_timeout(300)
+    pg.locator('[data-vermodo="todo"]').click(); pg.wait_for_timeout(400)   # 30/12/2026: «Cerca» abre en lugares para visitar; lo de antes está en «Todo»
     cuentas = []
     for r in (500, 1000, 3000, 5000):
         pg.locator(f'[data-radio="{r}"]').click(); pg.wait_for_timeout(250); cuentas.append(int(re.search(r"\d+", pg.locator(".contador-res").inner_text()).group()))
